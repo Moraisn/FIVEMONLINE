@@ -19,4 +19,6 @@
 | K-018 | Moyenne | fw-ui : version exacte du CEF de FiveM non confirmée (build ciblant Chrome 103) ; `backdrop-filter` et polices à vérifier en jeu. Rendu vérifié uniquement dans un navigateur de bureau. | test en jeu |
 | K-016 | Basse | Création de crew : en cas d'échec après paiement, le crew partiel est marqué `dissolved` et renommé, puis remboursé (compensation) — laisse une ligne orpheline. | acceptable |
 | K-017 | Info | Dissolution de crew non disponible (le fondateur seul ne peut pas quitter) en attente de V-4. | V-4 |
+| K-019 | Moyenne | Sérialisation Lua → serveur d'une table vide (`overlays = {}`) supposée en tableau JSON ; si elle arrive en objet, `character.create` répondra `INVALID_PAYLOAD`. | test CORE_SMOKE 6.2 |
+| K-020 | Basse | Créateur : lieu de la scène (arrivée LSIA) et cadrage des caméras à ajuster visuellement ; pas encore d'intérieur dédié. | test en jeu |
 | K-012 | Basse | Rapport d'activité AFK basé sur un indice client (falsifiable par un client modifié) ; à recouper avec la position serveur. | Phase 1 |

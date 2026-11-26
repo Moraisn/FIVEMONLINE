@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.3.0] — 2026-11-26 — Créateur de personnage
+### Ajouté
+- Format d'apparence v1 strict (`packages/domain/src/character/appearance.ts`) validé côté serveur : modèle freemode uniquement, bornes des natives, tableaux uniquement, pas de doublons.
+- Écran de création dans fw-ui (identité, hérédité, 20 traits du visage, pilosité/yeux, tenue) avec limites lues sur le ped réel.
+- Ressource `fw-character` : scène, caméras visage/silhouette avec transitions, rotation, aperçu en direct, envoi à `character.create`.
+- Instance privée (routing bucket) avant le chargement du personnage ; retour au monde commun à la sélection.
+- fw-ui : relais d'événements locaux `fw-ui:<écran>:<action>`, export `Send`, écrans verrouillés (Échap inactif).
+
 ## [0.2.0] — 2026-11-26 — Interface et robustesse
 ### Ajouté
 - Ressource `fw-ui` : React 18 + Vite 5 + Tailwind 3 + Framer Motion, tokens du design system, polices locales (OFL).

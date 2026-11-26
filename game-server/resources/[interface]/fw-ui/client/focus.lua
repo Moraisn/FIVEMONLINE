@@ -26,7 +26,8 @@ local function open(id, opts)
   opts = opts or {}
   local i = indexOf(id)
   if i then table.remove(stack, i) end
-  stack[#stack + 1] = { id = id, cursor = opts.cursor ~= false, keepInput = opts.keepInput == true }
+  -- locked = true : Échap ne ferme pas (écran obligatoire, ex. création du premier personnage).
+  stack[#stack + 1] = { id = id, cursor = opts.cursor ~= false, keepInput = opts.keepInput == true, locked = opts.locked == true }
   apply()
   SendNUIMessage({ type = 'focus', id = id, open = true })
 end
@@ -50,7 +51,8 @@ exports('Close', close)
 exports('HasFocus', FWUI.HasFocus)
 
 RegisterNUICallback('close', function(_, cb)
-  close(nil)
+  local top = stack[#stack]
+  if top and not top.locked then close(nil) end
   cb({ ok = true })
 end)
 

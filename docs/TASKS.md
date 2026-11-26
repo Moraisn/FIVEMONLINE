@@ -18,7 +18,8 @@
 - [ ] T-04 Tests d'intégration SQL du registre (concurrence réelle, rejeu, verrous) contre MariaDB.
 - [ ] T-05 Tests natifs prioritaires (liste dans NATIVE_RESEARCH).
 - [x] T-06 fw-ui : squelette Vite + React + Tailwind + Motion, HUD argent/crew/étoiles, notifications, pile de focus NUI.
-- [ ] T-07 fw-character : créateur (hérédité, traits, vêtements) branché sur `character.create`.
+- [x] T-07 fw-character : créateur branché sur `character.create` (code écrit, interface vérifiée en navigateur, non testé en jeu).
+- [ ] T-13 Écran de chargement (`loadscreen` NUI) et cinématique d'arrivée.
 - [x] T-08 Service crews SQL (création, invitations, grades, exclusion, transfert) reprenant `CrewRegistry`.
 - [ ] T-09 Implémenter la contrepartie des crédits/débits LB Phone (actuellement refusés).
 - [ ] T-10 Vérifier la forme exacte du `subject` des webhooks Tebex (`transaction_id`, `last_payment`) sur un webhook de test réel.

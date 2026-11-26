@@ -8,6 +8,7 @@ import * as sessions from './sessions.ts';
 import { audit } from './audit.ts';
 import { loadPublicCrew } from './crews.ts';
 import * as presence from './presence.ts';
+import type { Appearance } from '@domain/character/appearance.ts';
 
 export interface CharacterSummary { id: number; slot: number; firstName: string; lastName: string; level: number }
 
@@ -18,7 +19,7 @@ export async function list(accountId: number): Promise<CharacterSummary[]> {
   );
 }
 
-export async function create(src: number, input: { firstName: string; lastName: string; appearance: Record<string, unknown> }): Promise<{ id: number }> {
+export async function create(src: number, input: { firstName: string; lastName: string; appearance: Appearance }): Promise<{ id: number }> {
   const s = sessions.get(src);
   if (!s || s.characterId !== null) throw new RpcError('INVALID_STATE');
   const existing = await list(s.accountId);
@@ -68,6 +69,7 @@ export async function select(src: number, characterId: number, now: number) {
 
   const crew = await loadPublicCrew(ch.id);
   sessions.attachCharacter(src, ch.id, crew?.id ?? null);
+  SetPlayerRoutingBucket(String(src), 0); // retour dans le monde commun
   await db.query('UPDATE game_sessions SET character_id = ? WHERE id = ?', [ch.id, s.sessionId]);
 
   Player(src).state.set('fw:char', { id: ch.id, name: `${ch.first_name} ${ch.last_name}` }, true);

@@ -46,6 +46,14 @@ Puis `ensure oxmysql` et `ensure fw-core` dans server.cfg. Au démarrage, la con
 | 4.3 | B se déconnecte | `ended_at` renseigné, `last_member_left` | ☐ |
 | 4.4 | Tuer FXServer (pas d'arrêt propre) avec un membre connecté, relancer | période fermée `recovered_after_crash` au dernier battement | ☐ |
 
+## 6. Créateur de personnage (fw-character démarré)
+| 6.1 | Premier compte sans personnage | Écran « Qui débarque en ville ? », ped visible à droite, curseur actif, Échap sans effet | ☐ |
+| 6.2 | Changer silhouette, hérédité, traits, coupe, tenue | Le ped change en direct ; pas d'erreur F8 | ☐ |
+| 6.3 | Caméras Visage / Silhouette, rotation | Transitions fluides, cadrage correct | ☐ |
+| 6.4 | Un 2e joueur passe à côté de la scène | Il ne voit pas le personnage en création (instance privée) | ☐ |
+| 6.5 | « Entrer à Los Santos » avec un nom déjà pris | Message « nom déjà porté », rien n'est créé | ☐ |
+| 6.6 | Nom valide | Fondu, apparition avec l'apparence choisie, HUD visible, monde commun (bucket 0) | ☐ |
+
 ## 5. Robustesse
 | 5.1 | Depuis F8 : `TriggerServerEvent('fw:rpc', 1, 'bank.deposit', {amount=1.5, requestId='aaaaaaaa'})` | `INVALID_PAYLOAD`, violation loggée | ☐ |
 | 5.2 | Boucle de 50 `/fwbal` rapides | `RATE_LIMITED` après la rafale | ☐ |

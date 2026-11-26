@@ -47,11 +47,14 @@ local function boot()
     return
   end
   if #res.data == 0 then
-    ShutdownLoadingScreen()
-    ShutdownLoadingScreenNui()
-    DoScreenFadeIn(500)
-    print('[fw-core] aucun personnage. Créateur à venir (fw-character). En dev : /fwcreate Prénom Nom [f]')
-    TriggerEvent('fw:client:needsCharacter')
+    if GetResourceState('fw-character') == 'started' then
+      TriggerEvent('fw:client:needsCharacter') -- le créateur gère l'écran de chargement et les fondus
+    else
+      ShutdownLoadingScreen()
+      ShutdownLoadingScreenNui()
+      DoScreenFadeIn(500)
+      print('[fw-core] aucun personnage et fw-character absent. En dev : /fwcreate Prénom Nom [f]')
+    end
     return
   end
   FW.SelectCharacter(res.data[1].id)

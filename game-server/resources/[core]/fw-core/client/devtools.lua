@@ -19,7 +19,7 @@ local function run(fn) CreateThread(fn) end
 
 RegisterCommand('fwcreate', function(_, args)
   run(function()
-    local model = args[3] == 'f' and 'mp_f_freemode_01' or 'mp_m_freemode_01'
+    local model = args[3] == 'f' and 'f' or 'm'
     local res = FW.Rpc('character.create', { firstName = args[1] or '', lastName = args[2] or '', appearance = FW.Appearance.Default(model) })
     show('character.create', res)
     if res.ok then TriggerEvent('fw:client:characterCreated', res.data.id) end

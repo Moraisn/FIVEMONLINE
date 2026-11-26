@@ -32,8 +32,8 @@
 | Ressource | Langage | Rôle | Statut |
 |---|---|---|---|
 | `fw-core` | TS serveur, Lua client | Identité, sessions, personnages, registre, permissions, présence/AFK, callbacks, rate-limit, journal d'audit | squelette écrit |
-| `fw-ui` | React/Vite (NUI) | HUD, notifications, menus, créateur de personnage | à faire |
-| `fw-character` | Lua | Créateur de personnage (natives freemode) | à faire |
+| `fw-ui` | React/Vite (NUI) | HUD, notifications, focus, écrans (créateur…) ; relais `fw-ui:<écran>:<action>` vers les autres ressources, export `Send` | HUD + créateur vérifiés en navigateur |
+| `fw-character` | Lua | Créateur de personnage : scène, caméras, aperçu ; UI dans fw-ui | écrit, non testé en jeu |
 | `fw-crews` | Lua + exports core | Crews, grades, invitations, banque collective | domaine écrit |
 | `fw-business` | Lua + core | Moteur d'entreprises, production | domaine écrit |
 | `fw-vehicles` | Lua + core | Garages, immatriculations, sortie unique | à faire |

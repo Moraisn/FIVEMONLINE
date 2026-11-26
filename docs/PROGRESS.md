@@ -1,5 +1,21 @@
 # PROGRESS — Reprise du développement
 
+## État au 2026-11-26 (session 4 — créateur de personnage)
+**Phase 1 ≈ 65 %.** Toujours aucun test en jeu.
+
+### Fait
+- Format d'apparence v1 strict et testé (5 tests), appliqué par le serveur à `character.create` et par `fw-core/client/appearance.lua`.
+- Écran de création (fw-ui) : 5 étapes, curseurs/sélecteurs, validation du nom, erreurs serveur traduites ; limites (coupes, vêtements, pilosité) lues sur le ped réel par le client.
+- `fw-character` : scène éclairée (heure/météo locales), caméras avec transitions, rotation, aperçu en direct, création puis apparition.
+- Instance privée (bucket `100000 + src`) jusqu'au chargement du personnage.
+
+### Vérifications réellement exécutées
+- `npm test` : **59/59** · `tsc` fw-core : 0 erreur · build fw-ui : OK.
+- Créateur vérifié dans le navigateur (données fictives) : navigation des étapes, saisie du nom, limites affichées, état « Enregistrement… », message « nom déjà porté » ; aucune erreur console. **Rien de vérifié en jeu** (natives, caméras, sérialisation K-019).
+
+### Prochaine tâche
+T-13 écran de chargement + cinématique d'arrivée, puis interface Banque / Crew (Phase 2) sur les RPC existantes. En parallèle côté équipe : CORE_SMOKE (sections 1 à 6).
+
 ## État au 2026-11-26 (session 3 — interface et robustesse)
 **Phase 1 ≈ 55 %.** Toujours aucun test en jeu (environnement en cours d'installation par l'équipe).
 

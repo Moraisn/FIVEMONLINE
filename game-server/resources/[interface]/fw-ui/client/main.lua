@@ -27,6 +27,21 @@ RegisterNUICallback('rpc', function(data, cb)
   end)
 end)
 
+-- Relais générique UI → autres ressources clientes : l'écran `x` émet `x:action`, reçu via
+-- AddEventHandler('fw-ui:x:action', handler). Événement LOCAL (jamais réseau). Nom borné.
+RegisterNUICallback('emit', function(data, cb)
+  if type(data) ~= 'table' or type(data.event) ~= 'string' or not data.event:match('^[a-z]+:[a-zA-Z]+$') then
+    return cb({ ok = false })
+  end
+  TriggerEvent('fw-ui:' .. data.event, data.data)
+  cb({ ok = true })
+end)
+
+--- Message vers l'interface depuis une autre ressource (ex. fw-character).
+exports('Send', function(msg)
+  if type(msg) == 'table' and type(msg.type) == 'string' then send(msg) end
+end)
+
 local function setHud(visible)
   if visible == hudVisible then return end
   hudVisible = visible

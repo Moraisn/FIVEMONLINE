@@ -15,10 +15,13 @@ import { readIdentifiers, resolveAccount, activeBan, ipHash } from './services/i
 import { audit } from './services/audit.ts';
 import { obj, str, int, bool, num, json, literal, money as amount, requestId } from '@domain/security/schema.ts';
 import type { TransactionRequest } from '@domain/ledger/ledger.ts';
+import type { Schema } from '@domain/security/schema.ts';
+import { validateAppearance, type Appearance } from '@domain/character/appearance.ts';
 
 const log = logger('main');
 const pendingByLicense = new Map<string, { accountId: number; at: number }>(); // entre connecting et joining
 const PENDING_TTL_MS = 5 * 60_000;
+const PRIVATE_BUCKET_BASE = 100_000; // buckets 100000+src : avant chargement du personnage
 
 // ── Connexion ────────────────────────────────────────────────────────────────
 on('playerConnecting', (_name: string, _setKick: unknown, deferrals: any) => {
@@ -53,6 +56,8 @@ on('playerJoining', async () => {
   const sessionId = await db.insert('INSERT INTO game_sessions (account_id, ip_hash) VALUES (?, ?)', [pending.accountId, config.ipSalt ? ipHash(String(src), config.ipSalt) : null]);
   await db.query('UPDATE user_accounts SET last_seen_at = UTC_TIMESTAMP(3) WHERE id = ?', [pending.accountId]);
   sessions.open(src, pending.accountId, sessionId);
+  // Instance privée tant qu'aucun personnage n'est chargé (création, sélection) : invisible des autres joueurs.
+  SetPlayerRoutingBucket(String(src), PRIVATE_BUCKET_BASE + src);
 });
 
 on('playerDropped', async (reason: string) => {
@@ -79,7 +84,8 @@ rpc.register('character.list', { schema: empty, requireCharacter: false }, (ctx)
   const s = sessions.get(ctx.src);
   return s ? characters.list(s.accountId) : [];
 });
-rpc.register('character.create', { schema: obj({ firstName: NAME, lastName: NAME, appearance: json({ maxBytes: 8000 }) }), requireCharacter: false, rate: slow },
+const appearance: Schema<Appearance> = { parse: (v) => validateAppearance(v) };
+rpc.register('character.create', { schema: obj({ firstName: NAME, lastName: NAME, appearance }), requireCharacter: false, rate: slow },
   (ctx, p) => characters.create(ctx.src, p));
 rpc.register('character.select', { schema: obj({ id: id() }), requireCharacter: false, rate: slow },
   (ctx, p) => characters.select(ctx.src, p.id, ctx.now));

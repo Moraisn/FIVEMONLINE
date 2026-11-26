@@ -15,6 +15,7 @@ declare function DoesEntityExist(entity: number): boolean;
 declare function IsPlayerAceAllowed(src: string | number, ace: string): boolean;
 declare function GetConvar(name: string, def: string): string;
 declare function GetConvarInt(name: string, def: number): number;
+declare function SetPlayerRoutingBucket(src: string, bucket: number): void;
 declare function DropPlayer(src: string, reason: string): void;
 declare function GetCurrentResourceName(): string;
 declare function GetInvokingResource(): string | null;
