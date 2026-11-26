@@ -3,14 +3,6 @@
 import { useSyncExternalStore } from 'react';
 import { onNuiMessage, type NuiMessage } from './nui';
 
-export interface Toast {
-  id: number;
-  kind: string;
-  key: string;
-  data: Record<string, unknown>;
-  at: number;
-}
-
 export interface UiState {
   hudVisible: boolean;
   cash: number | null;
@@ -19,9 +11,10 @@ export interface UiState {
   lastDelta: { field: 'cash' | 'bank'; amount: number; at: number } | null;
   wanted: number;
   crew: { id: number; name: string; tag: string; color: string } | null;
-  toasts: Toast[];
   reducedMotion: boolean;
   reducedTransparency: boolean;
+  /** Carte d'arrivée pendant la cinématique (fw-core/client/arrival.lua). */
+  arrival: { name?: string; zone?: string; street?: string; time?: string } | null;
 }
 
 let state: UiState = {
@@ -31,23 +24,16 @@ let state: UiState = {
   lastDelta: null,
   wanted: 0,
   crew: null,
-  toasts: [],
   reducedMotion: false,
   reducedTransparency: false,
+  arrival: null,
 };
 
 const listeners = new Set<() => void>();
-let toastSeq = 0;
-const MAX_TOASTS = 4;
-export const TOAST_MS = 5500;
 
 function set(patch: Partial<UiState>): void {
   state = { ...state, ...patch };
   for (const l of listeners) l();
-}
-
-export function dismissToast(id: number): void {
-  set({ toasts: state.toasts.filter((t) => t.id !== id) });
 }
 
 function reduce(m: NuiMessage): void {
@@ -66,11 +52,13 @@ function reduce(m: NuiMessage): void {
     case 'crew':
       if (m.crew) document.documentElement.style.setProperty('--crew-accent', m.crew.color);
       return set({ crew: m.crew });
-    case 'notify': {
-      const { kind, key, ...data } = m.notification;
-      const toast: Toast = { id: ++toastSeq, kind, key, data, at: Date.now() };
-      return set({ toasts: [...state.toasts, toast].slice(-MAX_TOASTS) });
+    // 'notify' : affiché par les notifications Vision (vision/fwNotifyBridge.ts).
+    case 'arrival': {
+      const { type: _t, ...arrival } = m;
+      return set({ arrival });
     }
+    case 'arrival:hide':
+      return set({ arrival: null });
     case 'settings':
       document.documentElement.classList.toggle('reduce-transparency', m.reducedTransparency);
       return set({ reducedMotion: m.reducedMotion, reducedTransparency: m.reducedTransparency });

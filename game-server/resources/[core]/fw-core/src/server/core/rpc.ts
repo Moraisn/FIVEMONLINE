@@ -74,7 +74,9 @@ export function install(): void {
     if (!limiter.take(src, name, now)) return reply(false, 'RATE_LIMITED');
     const characterId = characterOf(src);
     if (route.requireCharacter && characterId === null) return reply(false, 'NO_CHARACTER');
-    const parsed = route.schema.parse(payload ?? {});
+    // Lua sérialise une table vide `{}` en tableau `[]` (msgpack, K-019) : on la traite comme un objet vide.
+    const input = payload == null || (Array.isArray(payload) && payload.length === 0) ? {} : payload;
+    const parsed = route.schema.parse(input);
     if (!parsed.ok) {
       violation(src, `invalid:${name}:${parsed.error}`);
       return reply(false, 'INVALID_PAYLOAD');

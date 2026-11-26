@@ -1,0 +1,36 @@
+.frame { display: flex; flex-direction: column; gap: 12px; }
+.content {
+    position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden;
+    > * { min-width: 0; max-width: 100%; max-height: 100%; }
+}
+.slot {
+    flex: 0 0 auto; min-height: var(--gestion-action-height, 38px);
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 8px;
+}
+.bar.bar {
+    display: contents;
+    div:has(> button):not([title]), div:has(> input), div:has(> div > button) { display: contents; }
+    button, input {
+        flex: 0 0 auto; width: auto; max-width: 100%; min-width: 0;
+        min-height: var(--gestion-action-height, 38px); height: var(--gestion-action-height, 38px);
+        margin: 0; padding: 8px 14px; font-size: 11px; order: 2;
+        transform: none; animation: none;
+    }
+    button[data-gestion-variant='save'], button[data-gestion-variant='saved'] { order: 0; }
+    button[data-gestion-variant='danger'] { order: 3; }
+    button:not([data-gestion-button]) {
+        font-weight: 300;
+        transition: box-shadow 380ms ease, filter 380ms ease, text-shadow 380ms ease;
+        &:is(:hover,:focus-visible):not(:disabled) {
+            transform: none; filter: brightness(1.12);
+            box-shadow: 0 0 14px rgba(255,255,255,.08);
+            text-shadow: -.15px 0 currentColor, .15px 0 currentColor;
+        }
+    }
+    input { width: 160px; font-weight: 300; }
+    > span, > div:not(:has(button)):not(:has(input)) {
+        order: 1; font-size: 10px; line-height: 1.4; color: rgba(255,255,255,.5); max-width: 35%;
+    }
+    > div:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bar.bar button:not([data-gestion-button]) { transition: none; } }

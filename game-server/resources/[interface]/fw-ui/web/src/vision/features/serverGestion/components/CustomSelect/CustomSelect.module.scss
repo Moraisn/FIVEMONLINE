@@ -1,0 +1,140 @@
+.select {
+	position: relative;
+	width: 100%;
+	min-width: 0;
+	z-index: 1;
+
+	&.selectOpen {
+		z-index: 500;
+	}
+}
+
+.trigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	background: rgba(0, 0, 0, 0.25);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 4px;
+	color: #fff;
+	font-family: Montserrat;
+	font-size: 12px;
+	font-weight: 500;
+	padding: 5px 8px;
+	// Sans valeur sélectionnée, le libellé est vide et le déclencheur s'écrasait
+	// à la hauteur de ses seuls paddings, bien plus bas que les champs voisins.
+	// La valeur correspond à la hauteur naturelle une fois rempli : aucun effet
+	// sur un select qui a déjà du texte.
+	min-height: 27px;
+	box-sizing: border-box;
+	cursor: pointer;
+	transition: border-color 0.2s, background-color 0.15s;
+	user-select: none;
+
+	&:hover {
+		border-color: rgba(255, 255, 255, 0.18);
+	}
+
+	&.open {
+		border-color: rgba(85, 102, 193, 0.5);
+		background: rgba(0, 0, 0, 0.35);
+	}
+}
+
+.triggerLabel {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.arrow {
+	flex-shrink: 0;
+	color: rgba(255, 255, 255, 0.4);
+	transition: transform 0.2s;
+
+	.open & {
+		transform: rotate(180deg);
+	}
+}
+
+.dropdown {
+	background: rgba(10, 12, 15, 0.88);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 4px;
+	max-height: 30vh;
+	overflow-y: auto;
+	z-index: 100003;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+	animation: dropIn 0.15s ease;
+}
+
+@keyframes dropIn {
+	from { opacity: 0; transform: translateY(4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+.search {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: 6px;
+	background: rgba(10, 12, 15, 0.88);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+	input {
+		width: 100%;
+		background: rgba(0, 0, 0, 0.35);
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: 4px;
+		color: #fff;
+		font-family: Montserrat;
+		font-size: 11px;
+		font-weight: 500;
+		padding: 5px 8px;
+		outline: none;
+
+		&:focus {
+			border-color: rgba(85, 102, 193, 0.5);
+		}
+
+		&::placeholder {
+			color: rgba(255, 255, 255, 0.35);
+		}
+	}
+}
+
+.option {
+	padding: 7px 10px;
+	font-family: Montserrat;
+	font-size: 11px;
+	font-weight: 400;
+	color: rgba(255, 255, 255, 0.7);
+	cursor: pointer;
+	transition: background-color 0.12s, color 0.12s;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+
+	&:last-child {
+		border-bottom: none;
+	}
+
+	&:hover {
+		background: rgba(94, 108, 182, 0.42);
+		color: #fff;
+	}
+
+	&.active {
+		background: rgba(94, 108, 182, 0.3);
+		color: #fff;
+		font-weight: 500;
+	}
+
+	.check {
+		display: inline-block;
+		width: 12px;
+		margin-right: 6px;
+		color: #55c76a;
+		font-weight: 700;
+	}
+}

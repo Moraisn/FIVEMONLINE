@@ -1,0 +1,128 @@
+@keyframes rowSlideIn {
+	from { opacity: 0; transform: translateX(-6px); }
+	to { opacity: 1; transform: translateX(0); }
+}
+
+.row {
+	min-width: 0;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.6vw;
+	background: rgba(255, 255, 255, 0.04);
+	color: #FFF;
+	font-family: Montserrat, sans-serif;
+	font-weight: 400;
+	padding: 0.8vh 0.7vw;
+	position: relative;
+	animation: rowSlideIn 0.2s ease-out both;
+	flex-shrink: 0;
+	border-left: 2px solid transparent;
+	transition: background-color 0.15s, border-color 0.15s;
+
+	@for $i from 1 through 20 {
+		&:nth-child(#{$i}) {
+			animation-delay: #{0.05 + $i * 0.03}s;
+			z-index: #{20 - $i};
+		}
+	}
+
+	&:nth-child(odd) {
+		background: rgba(255, 255, 255, 0.06);
+	}
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.08);
+	}
+}
+
+.icon {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 2.2vh;
+	height: 2.2vh;
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.06);
+	flex-shrink: 0;
+
+	img {
+		width: 1.2vh;
+		height: 1.2vh;
+		opacity: 0.7;
+		filter: brightness(0) invert(1);
+	}
+}
+
+.iconText {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 2.2vh;
+	height: 2.2vh;
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.06);
+	flex-shrink: 0;
+	font-family: 'JetBrains Mono', monospace;
+	font-size: 1vh;
+	font-weight: 600;
+	color: rgba(255, 255, 255, 0.5);
+}
+
+.label {
+	min-width: 0;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+	flex: 1.5;
+	display: flex;
+	align-items: center;
+	color: rgba(255, 255, 255, 0.6);
+	font-size: 1.2vh;
+	font-weight: 400;
+	white-space: normal;
+}
+
+.dirtyDot {
+	display: inline-block;
+	width: 0.6vh;
+	height: 0.6vh;
+	border-radius: 50%;
+	background-color: rgba(85, 102, 193, 0.8);
+	margin-left: 0.3vw;
+}
+
+.value {
+	min-width: 0;
+	gap: .4vw;
+	flex-wrap: wrap;
+	flex: 2;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+
+	input[type="text"], input[type="number"] {
+		width: 100%;
+		border: 1px solid rgba(255, 255, 255, 0.06);
+		background: rgba(0, 0, 0, 0.25);
+		color: #FFF;
+		font-family: Montserrat, sans-serif;
+		font-size: 1.2vh;
+		font-weight: 500;
+		padding: 0.5vh 0.5vw;
+		border-radius: 4px;
+		outline: none;
+		transition: border-color 0.2s, background-color 0.2s;
+		box-sizing: border-box;
+
+		&:hover {
+			background: rgba(0, 0, 0, 0.3);
+			border-color: rgba(255, 255, 255, 0.12);
+		}
+
+		&:focus {
+			border-color: rgba(85, 102, 193, 0.5);
+			background: rgba(0, 0, 0, 0.35);
+		}
+	}
+}

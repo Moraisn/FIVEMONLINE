@@ -12,7 +12,11 @@
     "skipLibCheck": true,
     "types": ["node"],
     "baseUrl": ".",
-    "paths": { "@domain/*": ["../../../../packages/domain/src/*"] },
+    "resolveJsonModule": true,
+    "paths": {
+      "@domain/*": ["../../../../packages/domain/src/*"],
+      "@shared/*": ["../../../../packages/shared-config/*"]
+    },
     "lib": ["ES2022"]
   },
   "include": ["src/**/*.ts", "../../../../packages/domain/src/**/*.ts"]

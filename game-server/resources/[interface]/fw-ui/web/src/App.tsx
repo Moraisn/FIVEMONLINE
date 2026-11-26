@@ -2,9 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { MoneyHud } from './hud/MoneyHud';
 import { WantedStars } from './hud/WantedStars';
-import { Toasts } from './components/Toasts';
 import { MockPanel } from './dev/MockPanel';
-import { Creator } from './creator/Creator';
+import { VisionScreens } from './vision/VisionScreens';
+import { ArrivalCard } from './hud/ArrivalCard';
 import { fetchNui, isNui } from './lib/nui';
 import { useUi } from './lib/store';
 
@@ -25,6 +25,8 @@ export function App() {
 
   return (
     <div className={`relative h-full w-full ${showMock ? 'dev-backdrop' : ''}`}>
+      {/* Écrans plein cadre (hors zone sûre) ; rendus d'abord pour que les notifications restent au-dessus. */}
+      <VisionScreens />
       {/* Zone sûre 16:9 centrée : le HUD reste lisible sur écran ultrawide. */}
       <div className="pointer-events-none absolute inset-y-0 left-1/2 aspect-video max-w-full -translate-x-1/2" style={{ height: '100%' }}>
         <AnimatePresence>
@@ -37,13 +39,8 @@ export function App() {
             </motion.div>
           )}
         </AnimatePresence>
-        {/* Notifications au-dessus de la mini-carte (coin inférieur gauche). */}
-        <div className="absolute bottom-[30%] left-[1.5%]">
-          <Toasts />
-        </div>
+        <ArrivalCard />
       </div>
-      {/* Écrans plein cadre (hors zone sûre : ils gèrent leur propre mise en page). */}
-      <Creator />
       {showMock && <MockPanel />}
     </div>
   );

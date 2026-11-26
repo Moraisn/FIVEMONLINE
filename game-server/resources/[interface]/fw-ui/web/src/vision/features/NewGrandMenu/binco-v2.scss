@@ -1,0 +1,24 @@
+.newgrandcatalogue.bincoV2 {
+ .newgrandcatalogue__navbar {background:rgba(8,9,11,.20);z-index:1;}
+ .newgrandcatalogue__navbar__banner {object-fit:cover;}
+ .newgrandcatalogue__mouseEvents {z-index:0;}
+ .newgrandcatalogue__navbar__button {position:relative;z-index:2;pointer-events:auto;}
+ .newgrandcatalogue__navbar__container__item.active {background:rgba(184,217,255,.25);border-color:#b8d9ff;}
+ .clothingCart {position:absolute;z-index:10;left:29vw;bottom:2vh;display:flex;align-items:center;gap:8px;color:white;font:13px Montserrat,sans-serif;}
+ .clothingCart button {color:white;border:1px solid #ffffff33;background:#16191f;cursor:pointer;padding:10px;border-radius:3px;}
+ .clothingCart button:disabled {opacity:.4;cursor:default;}
+ .clothingCartCheckout {background:#245c3b!important;}
+ .clothingCartIconWrap {position:relative;}
+ .clothingCartAdd {display:flex;align-items:center;}
+ .clothingCartAdd img {width:22px;filter:brightness(0) invert(1);}
+ .clothingCartPlus {width:14px;fill:none;stroke:currentColor;stroke-width:2;}
+ .clothingCartBadge {position:absolute;right:-8px;top:-12px;padding:3px 6px!important;}
+ .clothingCartPanel {position:absolute;bottom:55px;left:0;width:310px;padding:12px;background:#0b0d11;border:1px solid #ffffff33;}
+ .clothingCartItems {max-height:35vh;overflow:auto;}
+ .clothingCartItems>div {display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+ .clothingCartThumbnail {width:52px;height:52px;object-fit:contain;}
+ .clothingCartReference {flex:1;}
+ .clothingKeyHints {display:flex;gap:6px;}
+ .clothingKeyHints[hidden] {display:none;}
+ .clothingKeyHints kbd {margin-left:6px;font-size:10px;}
+}

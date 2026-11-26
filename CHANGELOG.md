@@ -1,5 +1,86 @@
 # CHANGELOG
 
+## [0.12.0] — 2026-11-26 — Inventaire, vêtements et banque (repris de Vision, D-118)
+### Ajouté
+- Migration 0006 `items` + `inventories` ; import du catalogue Vision (`npm run import:items`, 1143 items) ; rapatriement des images (`npm run cdn:items`).
+- Domaine `inventory/inventory.ts` (grille Vision 4 colonnes par catégorie, poids, empilement) et `inventory/clothing.ts` (pièces, porter / retirer, tenue) ; `bank/iban.ts`. Tests 88/88.
+- fw-core : services `items`, `inventory`, `clothes`, `bank` ; routes `inventory.*`, `clothes.*`, `bank.screen`, `bank.transferIban`, `bank.locations`, `gestion.items*`, `staff.giveItem`.
+- fw-ui : écran d'inventaire Vision (TAB), HUD de l'arme, raccourcis 1–5, roulette d'armes désactivée, objets au sol ; catalogue NewGrandMenu (relais `fw-ui:catalogue`) ; écran Banque ; Gestion → Items.
+- Ressource `fw-clothing` (magasins, essayage, achat, tenue) ; Gestion → Vêtements.
+- Dépendance fw-ui : `recharts` 2.15.1 (graphique de la banque, comme Vision).
+
+## [0.11.1] — 2026-11-26 — Correctifs après le premier test en jeu
+### Corrigé
+- K-019 : une table Lua vide arrivait en `[]` et faisait échouer `character.list` (chargement bloqué) — le serveur l'accepte désormais comme objet vide ; en cas d'échec, l'écran de chargement se ferme avec un message.
+- Créateur : traductions françaises complètes (clés construites dynamiquement).
+### Ajouté
+- Discord par `server.cfg` : `fw_discord_guild` et `fw_discord_admin_role` (rôle lié au grade Fondateur au démarrage).
+- Contenus streamés Vision (`[contrib]`, `[mapping]`) branchés.
+
+## [0.11.0] — 2026-11-26 — Véhicules (critère M1 n° 8)
+### Ajouté
+- Domaine `vehicles/vehicles.ts` (3 tests) : plaques sans lettres ambiguës, anti-duplication (un exemplaire dans le monde), règles de sortie / rangement, garage le plus proche.
+- Gestion → **Véhicules** : concession, garages (accès + point de sortie), catalogue avec prix et catégories (valeurs par défaut fournies) ; les listes de config acceptent désormais des valeurs par défaut.
+- fw-core `services/vehicles.ts` + 6 routes `vehicle.*` : achat personnel ou sur la banque du crew (vehicle.buy + plafonds, idempotent via le registre), sortie créée par le serveur (OneSync, plaque serveur, compare-and-set), rangement (plaque + zone), verrouillage, retour au garage après redémarrage / suppression de l'entité.
+- Ressource `fw-vehicles` : blips, menus VUI concession / garage, rangement (E), verrouillage (U).
+
+## [0.10.0] — 2026-11-26 — Police PNJ, directeur v0 (Phase 5) + premier environnement réel
+### Ajouté
+- `police/director.ts` (repérage par proximité, réglages, équipages, armement ; 1 test) ; service `fw-core/services/police.ts` : recherche par joueur (escalade, perte après délai hors de vue), infractions détectées serveur (`weaponDamageEvent` : agression / meurtre de civil ou d'agent), incidents et budget global (dispatch), unités déclarées par netId, suppression serveur en fin d'incident ; route `police.units`.
+- Ressource `fw-police` : véhicules et agents réseau apparaissant hors de vue sur la route, poursuite (sirènes), combat à pied, renforts, nettoyage.
+- Gestion → **Police** : agents par niveau, budget, distance de repérage, délais pour semer, effacement à la mort.
+- Le niveau de recherche des braquages et missions passe par le directeur (plus de valeur figée).
+- Environnement : FXServer, MariaDB 12.2 dédiée (3307), `secrets.cfg`, LB Phone (copie Vision adaptée), `start-dev.cmd`, `start-mariadb-dev.cmd`.
+
+## [0.9.0] — 2026-11-26 — Moteur de missions v0 (Phase 4)
+### Ajouté
+- Domaine `missions/missions.ts` (3 tests) : démarrage (contact, recharge, crew à proximité plafonné), étapes « se rendre » / « rester sur place » validées par position et durée, marchandise perdue à la mort du porteur, délai, décroissance de répétition (−15 %, plancher 25 %), partage exact (part crew puis parts égales).
+- Gestion → **Missions** : missions et étapes éditables (liste imbriquée, ordre modifiable, « à ma position »).
+- fw-core `services/missions.ts` + 6 routes `mission.*` : instance privée optionnelle, mort détectée côté serveur, paiements idempotents (joueurs → banque, part crew → banque du crew), historique `mission_runs` (migration 0005) pour recharges et répétitions, runs interrompus clos au redémarrage.
+- Ressource `fw-missions` : contacts PNJ, GPS, objectif à l'écran avec compte à rebours, interactions, `/abandonmission`.
+- `services/wanted.ts` : relèvement provisoire du niveau de recherche partagé (braquages, missions).
+
+## [0.8.0] — 2026-11-26 — Moteur de braquage
+### Ajouté
+- Domaine `robbery/robbery.ts` (4 tests) : démarrage (actif, recharge, distance, joueurs min.), butin tiré au démarrage et réparti en entiers (60 % caisses / 40 % coffre), fouille vérifiée (présence, durée, un point à la fois, pas de double butin), abandon (zone quittée, délai), recharge.
+- fw-core `services/robbery.ts` + routes `robbery.start / lootBegin / lootFinish` : positions serveur, horloge serveur, butin en liquide via le registre (clé par point), niveau de recherche relevé, audit, état diffusé (GlobalState).
+- Ressource `fw-robbery` : caissier local, menace en visant avec une arme, marqueurs, fouille avec annulation, notifications.
+
+## [0.7.0] — 2026-11-26 — Gestion (touche G), D-116
+### Ajouté
+- Configuration à chaud par schémas partagés serveur/interface (`packages/domain/src/config`, 5 tests) : modules Écran de chargement, Discord, Variables de jeu, Braquages (lieux, PNJ, caisses, coffre, butin, recharge, niveau de recherche).
+- fw-core : `services/config.ts` (validation, compare-and-set, historique, audit, GlobalState), `services/discord.ts` (rôles via bot, jeton en secret), `services/server.ts` (ressources, redémarrage programmé), 10 routes `gestion.*` ; grades staff liés aux rôles Discord (migration `0004`), anti-escalade (`canGrant`, 2 tests).
+- fw-ui : Gestion Vision (fenêtre, onglets, tableau de bord) avec éditeur générique, pages Permissions et Serveur ; `client/gestion.lua` (G, position, téléportation).
+- fw-loadscreen : accent, diaporama, astuces et étapes pilotés par la Gestion.
+
+## [0.6.0] — 2026-11-26 — Interfaces Vision, phase 1 (D-114, D-116, D-117)
+### Ajouté
+- **Notifications Vision** (notistack) à la place des toasts fw-ui : nos clés serveur sont converties (texte échappé, couleurs Vision), annonces staff (présentation « annonce » au nom du projet), alertes de report staff ; export `fw-ui:Notify`.
+- **Menu Échap Vision** (`fw-ui/client/escape.lua` + écran) : carte, paramètres, support (report) ; Personnage et Boutique affichés « Bientôt » (phase 3 / V-5). Menu pause natif remplacé une fois le personnage chargé.
+- **fw-vui** : bibliothèque de menus VUI de Vision (sources reprises, sans CDN ni Google Fonts).
+- **Staff** : migration `0003_staff.sql` (grades, attribution, reports, configuration à chaud historisée), domaine `staff/permissions.ts` (4 tests), service `fw-core/services/staff.ts` + 21 routes `staff.*` / `report.create` — permission vérifiée côté serveur, hiérarchie stricte, audit de chaque action ; argent staff via le registre (MINT/SINK, idempotent).
+- **fw-admin** : menu staff F10 (joueurs, fiche joueur : aller à / ramener / geler / soigner / spectate / argent / avertir / expulser / bannir / historique ; reports ; outils : noclip, gamertags, TP marqueur, coordonnées ; annonce) et commande `/report`.
+- Visuels supplémentaires rapatriés (Échap, notifications) — `npm run cdn:mirror:static`.
+
+## [0.5.0] — 2026-11-26 — Créateur de personnage Vision (D-114)
+### Ajouté
+- Créateur de personnage repris de l'interface Vision (identité, héritage, visage, apparence, vêtements, caméras, rotation, apparence aléatoire) dans `fw-ui/web/src/vision/`, avec couche de compatibilité (appels NUI, traductions françaises embarquées, ressources locales).
+- `fw-ui/client/vision.lua` : relais des callbacks d'origine vers les ressources de jeu (réponse garantie sous 3 s) ; export `SendAction`.
+- `fw-character` réécrit : catalogues construits à partir du ped réel, conversion vers l'apparence v1, envoi à `character.create`, erreurs affichées en notification.
+- Visuels du créateur servis par CDN (convar `fw_cdn_url`, D-115) ; script `npm run cdn:mirror` (rapatriement depuis le CDN Vision, reprise, manifeste sha256) et `npm run cdn:serve` (miroir local en dev).
+### Supprimé
+- Ancien créateur fw-ui (`src/creator/`).
+
+## [0.4.0] — 2026-11-26 — Écran de chargement et arrivée
+### Ajouté
+- Ressource `fw-loadscreen` (HTML/CSS/JS statiques, sans build, polices OFL locales) : nom et accroche reçus du serveur (`deferrals.handover`, source `identity.json`), progression réelle du client (jamais simulée en jeu), étapes Ressources / Monde / Session / Personnage, astuces limitées aux règles déjà implémentées, mode « mouvement réduit ».
+- Fermeture manuelle (`loadscreen_manual_shutdown`) : fw-core indique l'étape (`SendLoadingScreenMessage`) puis ferme l'écran une fois le personnage prêt.
+- Cinématique d'arrivée (`fw-core/client/arrival.lua`) à la première apparition de la session : descente de caméra de 160 m vers le personnage, passable (Entrée / Espace), désactivable (`FW.Config.arrivalCinematic`).
+- fw-ui : carte d'arrivée (nom, quartier, rue, heure du jeu) ; HUD masqué pendant la cinématique.
+- fw-core : alias `@shared/*` vers `packages/shared-config`.
+### Corrigé
+- Notification « Invitation de crew » : ne renvoie plus vers un gestionnaire de crew qui n'existe pas encore.
+
 ## [0.3.0] — 2026-11-26 — Créateur de personnage
 ### Ajouté
 - Format d'apparence v1 strict (`packages/domain/src/character/appearance.ts`) validé côté serveur : modèle freemode uniquement, bornes des natives, tableaux uniquement, pas de doublons.

@@ -1,0 +1,62 @@
+.foodDrink {
+    position: absolute;
+    bottom: 2.5%;
+    left: 16.1%;
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    z-index: 5;
+
+    .foodDrink__gauge {
+        position: relative;
+        width: 3.2vh;
+        height: 3.2vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.40) 0%, rgba(0, 0, 0, 0.10) 100%);
+        //box-shadow: 0 0 0.6vh rgba(0, 0, 0, 0.55);
+    }
+
+    .foodDrink__ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        transform: rotate(90deg);
+
+        .foodDrink__ringTrack {
+            stroke: rgba(255, 255, 255, 0.1);
+        }
+
+        .foodDrink__ringProgress {
+            transition: stroke-dasharray 400ms ease-out;
+            filter: drop-shadow(0 0 0.3vh currentColor);
+        }
+    }
+
+    .foodDrink__icon {
+        position: relative;
+        width: 1.5vh;
+        height: 1.5vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.9);
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    .foodDrink__gauge--food .foodDrink__icon {
+        color: #ffb684;
+    }
+
+    .foodDrink__gauge--drink .foodDrink__icon {
+        color: #a1dcff;
+    }
+}

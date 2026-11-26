@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chargement</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="slides" id="slides" hidden aria-hidden="true"></div>
+  <div class="bg" aria-hidden="true">
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+    <div class="grid"></div>
+    <div class="scan"></div>
+    <div class="grain"></div>
+  </div>
+
+  <main class="frame">
+    <header class="top">
+      <div class="mark" id="mark" hidden></div>
+      <div class="coords mono" aria-hidden="true">
+        <span>34.0522&deg; N</span><span class="sep">/</span><span>118.2437&deg; W</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow mono" id="eyebrow">Connexion au serveur</p>
+      <h1 class="title" id="title"></h1>
+      <p class="tagline" id="tagline"></p>
+    </section>
+
+    <footer class="bottom">
+      <div class="progress-block">
+        <div class="status">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="mono" id="status" aria-live="polite">Initialisation</span>
+          <span class="mono pct" id="pct">0 %</span>
+        </div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar">
+          <div class="bar-fill" id="barFill"></div>
+          <div class="bar-shine" aria-hidden="true"></div>
+        </div>
+        <ol class="steps mono" id="steps" aria-hidden="true">
+          <li data-step="init">Ressources</li>
+          <li data-step="map">Monde</li>
+          <li data-step="session">Session</li>
+          <li data-step="character">Personnage</li>
+        </ol>
+      </div>
+
+      <aside class="tip" id="tipCard">
+        <p class="tip-label mono">À savoir</p>
+        <p class="tip-text" id="tipText"></p>
+        <div class="tip-dots" id="tipDots" aria-hidden="true"></div>
+      </aside>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

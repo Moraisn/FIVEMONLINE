@@ -10,12 +10,12 @@ Légende : ✅ fait et vérifié · 🟡 code écrit, non vérifié en jeu · �
 - ⬜ Lecture humaine des conditions Cfx.re/Rockstar/Tebex (bloquant Phase 7)
 - ⬜ Tests natifs prioritaires (NATIVE_RESEARCH, fin de document)
 
-## Phase 1 — Fondations (≈ 55 %)
+## Phase 1 — Fondations (≈ 70 %)
 - ✅ Domaine : registre, permissions, rate-limit (testés unitairement)
 - 🟡 fw-core : identité, sessions, personnages, argent, crews, RPC, présence, registre SQL (compilé et typé, non exécuté sur FXServer)
 - 🟡 Migrations 0001–0002 (non exécutées)
 - ✅ Runner de migrations (testé unitairement) · ⬜ Docker MariaDB de dev · ⬜ CI
-- 🟡 fw-ui : HUD, notifications, focus (rendu vérifié en navigateur, pas en jeu) · ⬜ écran de chargement · 🟡 Créateur de personnage (fw-character)
+- 🟡 fw-ui : HUD, notifications, focus (rendu vérifié en navigateur, pas en jeu) · 🟡 écran de chargement + cinématique d'arrivée · 🟡 Créateur de personnage (fw-character)
 - 🟡 Sauvegarde position (serveur), journal d'audit côté service
 
 ## Phase 2 — Gameplay collectif (≈ 30 %)

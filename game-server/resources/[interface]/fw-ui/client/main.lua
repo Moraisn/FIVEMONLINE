@@ -5,6 +5,7 @@ local core = exports['fw-core']
 local ready = false
 local queue = {}
 local hudVisible = false
+local inCinematic = false -- cinématique d'arrivée (fw-core/client/arrival.lua) : HUD masqué
 
 local function send(msg)
   if ready then SendNUIMessage(msg) else queue[#queue + 1] = msg end
@@ -12,6 +13,8 @@ end
 
 RegisterNUICallback('ready', function(_, cb)
   ready = true
+  -- Racine du CDN des visuels (convar répliquée, publique) — D-115.
+  SendNUIMessage({ action = 'fw:config', data = { cdnUrl = GetConvar('fw_cdn_url', '') } })
   for _, m in ipairs(queue) do SendNUIMessage(m) end
   queue = {}
   cb({ ok = true })
@@ -35,6 +38,23 @@ RegisterNUICallback('emit', function(data, cb)
   end
   TriggerEvent('fw-ui:' .. data.event, data.data)
   cb({ ok = true })
+end)
+
+--- Message au format des écrans importés de Vision ({ action, data }), D-114.
+exports('SendAction', function(action, data)
+  if type(action) == 'string' and #action <= 64 then send({ action = action, data = data }) end
+end)
+
+--- Notification au format Vision (type, content, duration, name, subject…) depuis une autre ressource.
+--- ATTENTION : `content` est interprété comme du HTML par la présentation par défaut → texte de confiance uniquement.
+exports('Notify', function(data)
+  if type(data) == 'table' then send({ action = 'nui:hud:create-notifications', data = data }) end
+end)
+
+-- Annonce du staff (serveur, permission vérifiée côté serveur) : présentation « annonce » de Vision.
+RegisterNetEvent('fw:announce', function(a)
+  if type(a) ~= 'table' or type(a.message) ~= 'string' then return end
+  send({ action = 'nui:hud:create-notifications', data = { type = 'VISION', labeltype = tostring(a.by or 'Staff'), typeannonce = 'annonce', content = a.message, duration = 12 } })
 end)
 
 --- Message vers l'interface depuis une autre ressource (ex. fw-character).
@@ -80,11 +100,22 @@ AddStateBagChangeHandler('fw:crew', ('player:%d'):format(GetPlayerServerId(Playe
   send({ type = 'crew', crew = value })
 end)
 
+-- Cinématique d'arrivée : HUD masqué, carte d'arrivée affichée puis retirée.
+AddEventHandler('fw:client:cinematic', function(active)
+  inCinematic = active == true
+  if inCinematic then setHud(false) else send({ type = 'arrival:hide' }) end
+end)
+
+AddEventHandler('fw:client:arrival', function(a)
+  if type(a) ~= 'table' then return end
+  send({ type = 'arrival', name = a.name, zone = a.zone, street = a.street, time = a.time })
+end)
+
 -- Masquer le HUD pendant le menu pause et les écrans de chargement (boucle unique, 4 Hz).
 CreateThread(function()
   while true do
     Wait(250)
-    local shouldShow = LocalPlayer.state['fw:char'] ~= nil and not IsPauseMenuActive() and not IsScreenFadedOut()
+    local shouldShow = LocalPlayer.state['fw:char'] ~= nil and not IsPauseMenuActive() and not IsScreenFadedOut() and not inCinematic and not FWUI.escapeOpen
     setHud(shouldShow)
   end
 end)

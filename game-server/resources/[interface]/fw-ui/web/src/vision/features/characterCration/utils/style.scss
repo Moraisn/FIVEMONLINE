@@ -1,0 +1,156 @@
+.apperanceSelector {
+    .colorPicker {
+        width: 314px;
+        height: fit-content;
+        flex-direction: column;
+        display: flex;
+        background: rgba(0, 0, 0, 0.55);
+        box-sizing: border-box;
+        position: absolute;
+        right: 48px;
+        top: calc(50%);
+        transform: translateY(-50%);
+        padding: 15px 20px;
+        padding-top: 0px;
+        backface-visibility: hidden;
+        gap: 7px;
+        -webkit-font-smoothing: antialiased;
+
+        & .span {
+            font-family: 'Montserrat';
+            font-style: normal;
+            font-size: 12px;
+            line-height: 16px;
+            display: flex;
+            align-items: center;
+            color: #FFFFFF;
+            opacity: 0.9;
+            margin: 15px 0 8px 0;
+            margin-bottom: 6px;
+        }
+
+        & .color {
+            width: 23px;
+            height: 23px;
+            min-width: 23px;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+
+            &:hover {
+                cursor: pointer;
+                filter: brightness(1.1)
+            }
+
+            &.selected {
+                border-image-slice: 1;
+                position: relative;
+                border-radius: 2px;
+                padding: 1.5px;
+                background: linear-gradient(to bottom, white, rgb(255, 255, 255, 0)) !important;
+
+                div {
+                    width: 100%;
+                    height: 100%;
+                    border-radius: 1px;
+                }
+
+                &::after {
+                    content: "";
+                    width: 10px;
+                    position: absolute;
+                    width: 23px;
+                    height: 23px;
+                    z-index: 1000;
+                    left: 0;
+                    bottom: 0;
+                    translate: 0px;
+                    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23FFC83D' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") /* fw : coche locale */;
+                    background-size: 45%;
+                    background-position: 55% 50%;
+                    background-repeat: no-repeat;
+                    filter: brightness(0) invert(1);
+                }
+            }
+        }
+
+        & .colorPick {
+            display: flex;
+            overflow: hidden;
+            flex-wrap: unset;
+            max-width: 277px;
+            gap: 2px;
+            margin: 5px 0;
+            margin-bottom: 4px;
+        }
+
+        & .left,
+        & .right {
+            position: absolute;
+        }
+
+        & .opacity {
+            width: 230px;
+            min-width: 230px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            * {
+                box-shadow: none !important;
+            }
+
+            &Container {
+                width: 100%;
+                display: flex;
+            }
+
+            .MuiSlider {
+                &-root {
+                    padding: 0;
+                }
+
+                &-thumb {
+                    background-color: white;
+                    width: 21px;
+                    height: 21px;
+
+                    &:hover,
+                    &.Mui-active {
+                        width: 23px;
+                        height: 23px;
+                    }
+                }
+
+                &-rail {
+                    height: 10px;
+                    border-radius: 1px;
+                    background-color: rgba(255, 255, 255, 0.4);
+                }
+
+                &-track {
+                    background: linear-gradient(to left, #FFFFFF 0%, #898989 100%);
+                    border: none;
+                    height: 10px;
+                    width: 10px;
+                    border-radius: 1px;
+                }
+            }
+        }
+
+        & .opacityValue {
+            font-family: 'Montserrat';
+            font-style: normal;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            color: #FFFFFF;
+            opacity: 1;
+            pointer-events: none;
+            width: 25px;
+            justify-content: end;
+            margin-left: auto;
+            text-align: right;
+        }
+    }
+}

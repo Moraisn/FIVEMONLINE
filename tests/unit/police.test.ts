@@ -58,3 +58,17 @@ test('directeur : 10 suspects groupés coûtent bien moins que 10 incidents isol
   assert.equal(grouped.incidents.length, 1);
   assert.ok(grouped.totalAllocated < spread.totalAllocated / 3);
 });
+
+import { DEFAULT_POLICE, isSighted, validPoliceSettings, vehiclesFor, weaponFor, wantedConfigOf } from '../../packages/domain/src/police/director.ts';
+
+test('directeur : vue par proximité, équipages, armement, réglages', () => {
+  assert.equal(isSighted({ x: 0, y: 0 }, [{ x: 60, y: 30 }], 70), true);
+  assert.equal(isSighted({ x: 0, y: 0 }, [{ x: 80, y: 0 }], 70), false);
+  assert.equal(isSighted({ x: 0, y: 0 }, [], 70), false);
+  assert.equal(vehiclesFor(5), 3);
+  assert.equal(weaponFor(1), 'WEAPON_PISTOL');
+  assert.equal(weaponFor(4), 'WEAPON_CARBINERIFLE');
+  assert.equal(validPoliceSettings(DEFAULT_POLICE), null);
+  assert.notEqual(validPoliceSettings({ ...DEFAULT_POLICE, unitsPerLevel: [1, 4, 8, 12, 18, 24] }), null);
+  assert.equal(wantedConfigOf(DEFAULT_POLICE).escapeMs[3], 55_000);
+});

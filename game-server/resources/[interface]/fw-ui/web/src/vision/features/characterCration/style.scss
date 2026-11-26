@@ -1,0 +1,2507 @@
+/* fw : Montserrat chargée localement (@fontsource, VisionScreens.tsx). */
+.creationPersonnage {
+    --creator-heading-inset: 31px;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    .specialLabel {
+        position: absolute;
+        top: 0;
+        left: calc(50% - 48px);
+    }
+    .menu {
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.4455) 100%);
+        width: fit-content;
+        height: 100%;
+        position: relative;
+        width: 45.6vh;
+        &Header {
+            width: 100%;
+            height: 9.2vh;
+            & img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+        }
+        &Navigation {
+            display: flex;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, .15), rgba(0, 0, 0, 0.1215));
+            height: 5.48vh;
+        }
+        .navigationItem {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            cursor: pointer;
+            position: relative;
+            justify-content: center;
+            &:nth-child(odd) {
+                background: linear-gradient(to bottom, rgba(0, 0, 0, .15), rgba(0, 0, 0, 0.1215));
+            }
+            &.currentStep {
+                background: linear-gradient(to bottom, rgba(94, 108, 182, .3) 0%, rgba(94, 108, 182, .3) 65%, rgba(94, 108, 182, 0.186) 100%);
+            }
+            &:hover {
+                background: linear-gradient(to bottom, rgba(94, 108, 182, .2) 0%, rgba(94, 108, 182, .3) 65%, rgba(94, 108, 182, 0.09) 100%);
+            }
+        }
+        .disabled {
+            filter: brightness(0.7);
+            pointer-events: none;
+        }
+        &Content {
+            overflow-y: auto;
+            font-family: "Montserrat", serif;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            .stepTitle {
+                font-weight: bold;
+                font-size: 1.98vh;
+                color: white;
+            }
+            .identityStep {
+                display: flex;
+                flex-direction: column;
+                padding: var(--creator-heading-inset) 42px;
+                gap: 10px;
+                max-height: calc(100vh - 60px - 99px - 190px);
+                overflow: auto;
+                .characterTypeButton {
+                    position: relative;
+                    width: 11.64vh;
+                    height: 18.5vh;
+                    margin-right: 5px;
+                    margin-top: -4.9vh;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    &.blocked {
+                        opacity: .0.8;
+                        pointer-events: none;
+                    }
+                    img {
+                        position: absolute;
+                        width: 100%;
+                        height: 100%;
+                        z-index: 0;
+                        opacity: .2;
+                        transition: .2s;
+                        cursor: pointer;
+                        filter: grayscale(100%);
+                    }
+                    label {
+                        position: relative;
+                        font-style: lighter;
+                        margin-top: 3vh;
+                        font-size: 1.1vh;
+                        pointer-events: none;
+                    }
+                    &.selected img,
+                    &:hover img {
+                        opacity: 1;
+                        filter: grayscale(0%);
+                    }
+                }
+                .recoverable {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 3px;
+                    &Character {
+                        background: rgba(0, 0, 0, 0.15);
+                        color: white;
+                        height: 32px;
+                        font-size: 12px;
+                        font-weight: lighter;
+                        display: flex;
+                        justify-content: center;
+                        text-align: center;
+                        align-items: center;
+                        position: relative;
+                        cursor: pointer;
+                        &:hover {
+                            background: linear-gradient(to top, rgba(94, 108, 182, .5) 0%, rgba(94, 108, 182, 0.31) 33%, rgba(94, 108, 182, 0.31) 100%)
+                        }
+                        &.selected {
+                            background: linear-gradient(to top, rgba(94, 108, 182, .5) 0%, rgba(94, 108, 182, 0.31) 33%, rgba(94, 108, 182, 0.31) 100%)
+                        }
+                        & .locked {
+                            background-color: rgba(0, 0, 0, .15);
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 100%;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            position: absolute;
+                            right: 9px;
+                            cursor: initial;
+                        }
+                    }
+                }
+                .xmlToast {
+                    margin-top: 8px;
+                    font-size: 11px;
+                    text-align: center;
+                    padding: 6px 8px;
+                    color: white;
+                    background: rgba(0, 0, 0, 0.25);
+                }
+            }
+            .xmlImportOverlay {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                background: rgba(0, 0, 0, 0.65);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .xmlImportModal {
+                width: min(560px, 90vw);
+                max-height: 80vh;
+                background: rgba(0, 0, 0, 0.55);
+                padding: 22px 26px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                color: white;
+                textarea {
+                    min-height: 220px;
+                    max-height: 45vh;
+                    background: rgba(0, 0, 0, 0.35);
+                    border: none;
+                    color: white;
+                    padding: 10px;
+                    font-family: ui-monospace, "Courier New", monospace;
+                    font-size: 11px;
+                    resize: vertical;
+                    outline: none;
+                }
+                .xmlFeedback {
+                    font-size: 11px;
+                    padding: 4px 0;
+                    color: white;
+                    opacity: 0.85;
+                }
+                .xmlImportActions {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 8px;
+                    margin-top: 6px;
+                }
+            }
+            .characterStep {
+                display: flex;
+                flex-direction: column;
+                padding: var(--creator-heading-inset) 42px;
+                gap: 18px;
+                max-height: calc(100vh - 60px - 99px - 200px);
+                overflow: auto;
+                .selectedParents {
+                    width: 100%;
+                    height: 205px;
+                    background: linear-gradient(to top, rgba(81, 89, 131, .15) 0%, rgba(56, 73, 163, .15) 40%, rgba(56, 73, 163, .15) 100%);
+                    position: relative;
+                    overflow: hidden;
+                    min-height: 205px;
+                    &Background {
+                        opacity: .15;
+                    }
+                    &Image {
+                        position: absolute;
+                        width: 197px;
+                        height: 197px;
+                        bottom: 0;
+                    }
+                }
+                .parentSelector {
+                    position: relative;
+                    .arrow {
+                        width: 10px;
+                        height: 13px;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        cursor: pointer;
+                        width: fit-content;
+                        position: absolute;
+                        img {
+                            width: 100%;
+                            height: 100%;
+                        }
+                        &.left {
+                            left: -14px;
+                            top: calc(50% + 10px);
+                        }
+                        &.right {
+                            right: -25px;
+                            top: calc(50% + 10px);
+                        }
+                    }
+                }
+                .parentList {
+                    display: flex;
+                    overflow: hidden;
+                    flex-direction: row;
+                    gap: 15px;
+                    min-width: 100%;
+                    margin-top: 10px;
+                }
+                .skinRange {
+                    .rangeLabel {
+                        font-size: 14px;
+                        transform: translateY(-1px);
+                    }
+                }
+                .lookingRange {
+                    .rangeLabel {
+                        font-size: 14px;
+                        transform: translateY(-1px);
+                    }
+                }
+                .character {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    position: relative;
+                    width: 91px;
+                    height: 91px;
+                    user-select: none;
+                    cursor: pointer;
+                    background: linear-gradient(to bottom, rgba(32, 32, 32, .4), rgba(0, 0, 0, .4));
+                    &.selected {
+                        background: linear-gradient(to top, rgba(20, 28, 68, .4), rgba(94, 108, 182, .4)), linear-gradient(to top, rgba(94, 108, 182, .3) 0%, rgba(94, 108, 182, 0.186) 40%, rgba(94, 108, 182, 0.186) 100%);
+                        .characterName {
+                            font-weight: bold;
+                        }
+                    }
+                    img {
+                        height: 100%;
+                        width: 100%;
+                        position: absolute;
+                    }
+                    .characterName {
+                        position: absolute;
+                        bottom: 5px;
+                        width: 100%;
+                        color: white;
+                        font-size: 10px;
+                        font-weight: light;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                    }
+                }
+            }
+            .apparenceStep {
+                display: flex;
+                flex-direction: column;
+                overflow: auto;
+                box-sizing: border-box;
+                flex-direction: column;
+                padding: 30px 29px;
+                max-height: calc(100vh - 60px - 99px - 120px);
+                label {
+                    margin-left: 3px;
+                    font-size: 14px;
+                    padding-bottom: 0px;
+                    position: relative;
+                }
+                .apparenceLargeButton {
+                    position: relative;
+                    width: 101px;
+                    height: 234px;
+                    margin-right: 5px;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    &Container {
+                        display: flex;
+                        gap: 6px;
+                        margin-bottom: 14px;
+                    }
+                    img {
+                        position: absolute;
+                        width: 100%;
+                        height: 100%;
+                        z-index: 0;
+                        transition: .2s;
+                        cursor: pointer;
+                        opacity: .2;
+                        filter: grayscale(100%);
+                    }
+                    label {
+                        position: relative;
+                        margin-top: 8px;
+                        font-size: 12px;
+                    }
+                    &:hover img {
+                        opacity: 1;
+                        filter: grayscale(0%);
+                    }
+                }
+                .apparenceButton {
+                    width: calc(100% - 5px);
+                    display: flex;
+                    margin: auto;
+                    justify-content: center;
+                    align-items: center;
+                    background-color: rgba(0, 0, 0, 0.15);
+                    height: 29px;
+                    color: white;
+                    cursor: pointer;
+                    font-weight: 300;
+                    font-size: 13px;
+                    &:hover {
+                        background: linear-gradient(to top, rgba(94, 108, 182, .5) 0%, rgba(94, 108, 182, 0.31) 33%, rgba(94, 108, 182, 0.31) 100%)
+                    }
+                    &Container {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 8px;
+                        margin-top: 5px;
+                        margin-bottom: 13px;
+                    }
+                }
+                .apperanceSelector {
+                    width: 100%;
+                    left: 0;
+                    top: 100px;
+                    border-radius: 6px;
+                    display: flex;
+                    flex-direction: column;
+                    .VisionMenu-itemList {
+                        max-height: calc(100vh - 60px - 99px - 200px);
+                        overflow: auto;
+                    }
+                }
+                .colorPicker {
+                    position: fixed;
+                }
+                .tattooSelector {
+                    display: flex;
+                    flex-direction: column;
+                    margin-top: 8px;
+                    &__grid {
+                        display: grid;
+                        grid-template-columns: repeat(2, 1fr);
+                        gap: 8px;
+                        max-height: calc(100vh - 60px - 99px - 220px);
+                        overflow-y: auto;
+                        padding-right: 4px;
+                    }
+                    &__item {
+                        position: relative;
+                        content-visibility: auto;
+                        contain-intrinsic-size: 110px;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: flex-end;
+                        height: 110px;
+                        padding: 6px 8px 8px 8px;
+                        background: rgba(255, 255, 255, 0.04);
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        border-radius: 4px;
+                        cursor: pointer;
+                        transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+                        overflow: hidden;
+                        img {
+                            position: absolute;
+                            inset: 4px 4px 28px 4px;
+                            width: calc(100% - 8px);
+                            height: calc(100% - 32px);
+                            object-fit: contain;
+                            opacity: 0.85;
+                            pointer-events: none;
+                        }
+                        span {
+                            position: relative;
+                            z-index: 1;
+                            font-size: 11px;
+                            line-height: 1.15;
+                            text-align: center;
+                            color: rgba(255, 255, 255, 0.85);
+                            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+                        }
+                        &:hover {
+                            background: linear-gradient(to top, rgba(94, 108, 182, 0.5) 0%, rgba(94, 108, 182, 0.25) 100%);
+                            border-color: rgba(94, 108, 182, 0.7);
+                        }
+                        &:active {
+                            transform: scale(0.97);
+                        }
+                        &.is-selected {
+                            background: linear-gradient(to top, rgba(94, 108, 182, 0.6) 0%, rgba(94, 108, 182, 0.35) 100%);
+                            border-color: rgba(94, 108, 182, 0.95);
+                        }
+                    }
+                    &__empty {
+                        grid-column: 1 / -1;
+                        text-align: center;
+                        padding: 20px 0;
+                        font-size: 12px;
+                        color: rgba(255, 255, 255, 0.45);
+                        font-style: italic;
+                    }
+                }
+            }
+            .traitsStep {
+                display: flex;
+                flex-direction: column;
+                padding: 33px 30px;
+                max-height: calc(100vh - 60px - 99px - 200px);
+                overflow: auto;
+                .traitsWrapper {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: space-between;
+                    gap: 0 10px;
+                }
+                .container {
+                    margin-top: 10px;
+                    &.square {
+                        z-index: 100;
+                        width: calc(50% - 10px);
+                        user-select: none;
+                        margin-top: 20px;
+                    }
+                    label {
+                        font-size: 14px;
+                        font-weight: bold;
+                    }
+                    .squaresWrapper {
+                        min-width: 131px;
+                        min-height: 131px;
+                        width: 131px;
+                        height: 131px;
+                        display: flex;
+                        flex-wrap: wrap;
+                        position: relative;
+                        gap: 3px;
+                        box-sizing: border-box;
+                        position: relative;
+                        .quadrillage {
+                            position: absolute;
+                            width: 100%;
+                            height: 100%;
+                            gap: 2px;
+                            display: flex;
+                            flex-wrap: wrap;
+                            .square {
+                                background: linear-gradient(to top, rgba(0, 0, 0, .5), rgba(15, 15, 15, 0.37));
+                                width: 20px;
+                                height: 20px;
+                            }
+                        }
+                    }
+                    .squares {
+                        width: 200px;
+                        height: 180px;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        position: relative;
+                        .label {
+                            color: white;
+                            position: absolute;
+                            font-size: 11px;
+                            font-weight: 300;
+                            &.top {
+                                left: 50%;
+                                transform: translate(-50%);
+                                top: 10px;
+                            }
+                            &.right {
+                                transform: translateY(-50%);
+                                right: -11px;
+                                top: 50%;
+                                width: 45px;
+                            }
+                            &.bottom {
+                                transform: translate(-50%);
+                                bottom: 10px;
+                                left: 50%;
+                            }
+                            &.left {
+                                transform: translateY(-50%);
+                                left: -15px;
+                                top: 50%;
+                                width: 45px;
+                                text-align: end;
+                            }
+                        }
+                    }
+                    &.line {
+                        width: calc(100% - 25px);
+                        margin: auto;
+                        position: relative;
+                        margin-bottom: 30px;
+                        .rangeLabel {
+                            margin: 0;
+                        }
+                        .rangeBottom {
+                            input {
+                                margin-top: 5px;
+                            }
+                        }
+                        .label {
+                            position: absolute;
+                            top: 45px;
+                            font-size: 11px;
+                            color: white;
+                            &.left {
+                                left: 2px;
+                            }
+                            &.right {
+                                right: 2px;
+                            }
+                        }
+                    }
+                }
+                .Cursor {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 100%;
+                    background-color: white;
+                    position: absolute;
+                    cursor: pointer;
+                }
+            }
+            .outfitStep {
+                max-height: calc(100vh - 60px - 99px - 160px);
+                overflow: auto;
+                padding: 33px 48px;
+                .outfitSubTabs {
+                    display: flex;
+                    width: 100%;
+                    margin-left: 12px;
+                    margin-bottom: 6px;
+                    background: rgba(0, 0, 0, 0.15);
+                    font-family: Montserrat, sans-serif;
+                    .outfitSubTab {
+                        width: 100%;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        padding: 7px 0;
+                        border: none;
+                        border-bottom: 2px solid transparent;
+                        background: rgba(255, 255, 255, 0.04);
+                        color: rgba(255, 255, 255, 0.5);
+                        font-size: 1.2vh;
+                        font-weight: 400;
+                        letter-spacing: 0.04em;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                        &:nth-child(odd) {
+                            background: rgba(255, 255, 255, 0.06);
+                        }
+                        &:hover {
+                            color: #fff;
+                            background: rgba(255, 255, 255, 0.08);
+                        }
+                        &.active {
+                            color: #fff;
+                            font-weight: 500;
+                            border-bottom: 2px solid rgba(85, 102, 193, 0.8);
+                            background: rgba(85, 102, 193, 0.15);
+                        }
+                    }
+                }
+                .outfitHeader {
+                    display: flex;
+                    flex-direction: column;
+                    label {
+                        margin-top: 20px;
+                        font-weight: 300;
+                        margin-left: 15px;
+                    }
+                }
+                .VisionMenu {
+                    background-color: transparent;
+                    position: initial;
+                    display: flex;
+                    flex-direction: column;
+                    transform: none;
+                    width: 100% !important;
+                    margin-left: 12px;
+                    &-header {
+                        padding: 0;
+                    }
+                    &-buttonElement {
+                        height: 88px;
+                        width: 100%;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        width: 390px;
+                        &Name {
+                            padding: 0;
+                            font-size: 15px;
+                            font-weight: 100;
+                            font-family: 'Montserrat';
+                            &-container {
+                                padding: 0;
+                            }
+                        }
+                    }
+                    &-listContainer {
+                        max-height: 100% !important;
+                        min-height: 0 !important;
+                        margin: 0 auto;
+                        width: 100%;
+                    }
+                    &-buttonElementContainer {
+                        gap: 5px;
+                        width: 390px;
+                        overflow-x: hidden;
+                    }
+                    &-itemList {
+                        max-height: calc(100vh - 60px - 99px - 220px);
+                        overflow: auto;
+                    }
+                    &-itemList {
+                        .VisionMenu {
+                            &-index {
+                                border-radius: 0;
+                                font-weight: 300;
+                            }
+                        }
+                    }
+                }
+            }
+            .spawnStep {
+                max-height: calc(100vh - 60px - 99px - 160px);
+                overflow: auto;
+                padding: 33px 48px;
+                .spawnHeader {
+                    display: flex;
+                    flex-direction: column;
+                    label {
+                        margin-left: 15px;
+                        margin-top: 30px;
+                    }
+                }
+                & .Span {
+                    margin-top: 30px;
+                }
+                & .btn {
+                    width: 100px;
+                    margin: auto;
+                    margin-top: 40px;
+                }
+                & .Spawn {
+                    position: relative;
+                    cursor: pointer;
+                    width: 100%;
+                    height: 87px;
+                    overflow: hidden;
+                    border-radius: 4px;
+                    &.Selected .Name {
+                        font-weight: 600;
+                    }
+                    img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                        display: block;
+                        opacity: 0.25;
+                        transition: all 0.3s ease-in-out;
+                        filter: grayscale(100%);
+                    }
+                    &:hover img {
+                        opacity: 0.9;
+                        filter: grayscale(0%);
+                    }
+                    &:hover .Name {
+                        span {
+                            transform: scale(1.1);
+                        }
+                    }
+                    &.Selected {
+                        img {
+                            opacity: 0.9;
+                            filter: grayscale(0%);
+                        }
+                        .Name {
+                            span {
+                                transform: scale(1.1);
+                            }
+                        }
+                    }
+                    .Name {
+                        span {
+                            transition: all 0.2s ease-in-out;
+                            font-weight: 400;
+                            font-size: 16px;
+                        }
+                    }
+                }
+                & .Img {
+                    width: 100%;
+                    height: 86px;
+                    object-fit: cover;
+                }
+                & .SpawnList {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                    margin-top: 10px;
+                    width: 360px;
+                    margin-left: 15px;
+                    label {
+                        font-size: 14px;
+                        margin-left: 3px;
+                    }
+                }
+                & .Buttons {
+                    position: absolute;
+                    bottom: 60px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    display: flex;
+                    flex-direction: row;
+                    justify-content: center;
+                    gap: 20px;
+                    .btn {
+                        width: 100px;
+                        margin: 0;
+                    }
+                }
+                & .Name {
+                    position: absolute;
+                    z-index: 1;
+                    left: 50%;
+                    top: 50%;
+                    transform: translate(-50%, -50%);
+                    font-family: "Montserrat", serif;
+                    font-style: normal;
+                    font-weight: 300;
+                    font-size: 16px;
+                    display: flex;
+                    align-items: center;
+                    text-align: center;
+                    width: 100%;
+                    text-align: center;
+                    justify-content: center;
+                    color: #fff;
+                }
+            }
+            .pedStep {
+                display: flex;
+                flex-direction: column;
+                max-height: calc(100vh - 60px - 99px - 200px);
+                overflow: auto;
+                padding: 33px 32px;
+                .stepTitle {
+                    margin-left: 13px;
+                }
+                label {
+                    font-size: 14px;
+                }
+                .characterTypeButton {
+                    position: relative;
+                    width: 100%;
+                    height: 136px;
+                    margin-right: 5px;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    margin-top: 5px;
+                    img {
+                        position: absolute;
+                        width: 100%;
+                        height: 100%;
+                        z-index: 0;
+                        opacity: .1;
+                        transition: .2s;
+                        cursor: pointer;
+                    }
+                    label {
+                        position: relative;
+                        font-style: lighter;
+                        margin-top: 3vh;
+                        font-size: 1.1vh;
+                    }
+                    &.selected,
+                    &:hover {
+                        label {
+                            font-weight: 600;
+                        }
+                        img {
+                            opacity: 1;
+                        }
+                    }
+                }
+                .parentSelector {
+                    position: relative;
+                    .arrow {
+                        width: 10px;
+                        height: 12px;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        cursor: pointer;
+                        width: fit-content;
+                        position: absolute;
+                        img {
+                            width: 100%;
+                            height: 100%;
+                        }
+                        &.left {
+                            left: -14px;
+                            top: calc(50% + 10px);
+                        }
+                        &.right {
+                            right: -25px;
+                            top: calc(50% + 10px);
+                        }
+                    }
+                }
+                .parentList {
+                    display: flex;
+                    overflow: hidden;
+                    flex-direction: row;
+                    gap: 15px;
+                    min-width: 100%;
+                    margin-top: 10px;
+                }
+                .character {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    position: relative;
+                    width: 91.3px;
+                    height: 91.3px;
+                    user-select: none;
+                    cursor: pointer;
+                    background: linear-gradient(to bottom, rgba(32, 32, 32, .4), rgba(0, 0, 0, .4));
+                    &.selected {
+                        background: linear-gradient(to top, rgba(20, 28, 68, .4), rgba(94, 108, 182, .4)), linear-gradient(to top, rgba(94, 108, 182, .3) 0%, rgba(94, 108, 182, 0.186) 40%, rgba(94, 108, 182, 0.186) 100%);
+                        .characterName {
+                            font-weight: bold;
+                        }
+                    }
+                    img {
+                        height: 100%;
+                        width: 100%;
+                        position: absolute;
+                    }
+                    .characterName {
+                        position: absolute;
+                        bottom: 5px;
+                        width: 100%;
+                        color: white;
+                        font-size: 10px;
+                        font-weight: light;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                    }
+                }
+                .colorPicker {
+                    position: fixed;
+                }
+                .pedWrapper {
+                    display: flex;
+                    flex-direction: column;
+                    margin-top: 29px;
+                    gap: 5px;
+                    label {
+                        margin-top: 20px;
+                        font-weight: 300;
+                    }
+                    .pedBottom {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 9px 0;
+                        padding-left: 2px;
+                        label {
+                            box-sizing: border-box;
+                            width: calc(50% - 5px);
+                            padding: 0;
+                        }
+                        .Selector {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            background: linear-gradient(to right, rgba(0, 0, 0, 0.40) 0%, rgba(0, 0, 0, 0.4) 50%, rgba(0, 0, 0, 0.40) 100%);
+                            width: calc(50% - 15px);
+                            margin-left: 13px;
+                            &:hover {
+                                background: linear-gradient(to top, rgba(94, 108, 182, 1) 0%, rgba(94, 108, 182, 0.62) 33%, rgba(94, 108, 182, 0.62) 100%);
+                            }
+                            & .LeftArrow,
+                            & .RightArrow {
+                                min-width: 36px;
+                                height: 30px;
+                                display: flex;
+                                justify-content: center;
+                                align-items: center;
+                                cursor: pointer;
+                                background: linear-gradient(to right, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.2) 50%, rgba(0, 0, 0, 0.1) 100%);
+                                & img {
+                                    height: 9px;
+                                }
+                            }
+                            & .Name {
+                                font-family: "Montserrat", serif;
+                                font-style: normal;
+                                font-weight: 400;
+                                font-size: 11px;
+                                display: flex;
+                                align-items: center;
+                                text-align: center;
+                                height: 30px;
+                                margin: 0 5px;
+                                display: flex;
+                                justify-content: center;
+                                color: #ffffff;
+                                width: 345px;
+                            }
+                        }
+                    }
+                }
+                .ButtonContainer {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    justify-content: center;
+                    .Button {
+                        background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 100%);
+                        font-family: "Montserrat", serif;
+                        font-style: normal;
+                        font-weight: 400;
+                        font-size: 13px;
+                        width: 48%;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        text-align: center;
+                        display: flex;
+                        justify-content: center;
+                        color: #ffffff;
+                        cursor: pointer;
+                        &:hover {
+                            background: linear-gradient(180deg, rgba(94, 109, 182, 0.527) 0%, #5e6db679 100%);
+                        }
+                        &.Selected {
+                            background: linear-gradient(180deg, rgba(94, 109, 182, 0.507) 0%, #5e6db691 100%);
+                        }
+                    }
+                }
+                .Submit {
+                    font-family: "Montserrat", serif;
+                    font-style: normal;
+                    font-weight: 700;
+                    font-size: 13px;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    text-align: center;
+                    width: 190px;
+                    height: 30px;
+                    cursor: pointer;
+                    margin: 30px auto;
+                    color: #ffffff;
+                    position: absolute;
+                    bottom: 200px;
+                    right: 65px;
+                }
+            }
+            label {
+                font-weight: 300;
+                font-size: 1.22vh;
+                color: white;
+                padding-bottom: 3vh;
+            }
+            input {
+                margin-top: -2.35vh;
+                height: 2.5vh;
+                width: 37.5vh;
+                border: none;
+                color: white;
+                background: rgba(0, 0, 0, 0.15);
+                &:focus {
+                    outline: none;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+            .range {
+                &Value {
+                    color: white;
+                    margin-top: 5px;
+                }
+                &Wrapper {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 5px;
+                }
+                &Labels {
+                    display: flex;
+                    justify-content: space-between;
+                    color: white;
+                    margin-top: 5px;
+                    font-style: normal;
+                    font-size: 13px;
+                }
+                &Bottom {
+                    width: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 5px;
+                }
+                &Label {
+                    color: white;
+                    font-size: 13px;
+                    user-select: none;
+                    margin-top: 20px;
+                }
+                input[type="range"] {
+                    margin-top: 10px;
+                    -webkit-appearance: none;
+                    cursor: pointer;
+                    width: 100%;
+                    height: 10px;
+                    padding: 0;
+                    background: linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, .5), rgba(0, 0, 0, 0.4));
+                }
+                input[type="range"]::-webkit-slider-thumb {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 100px;
+                    -webkit-appearance: none;
+                    cursor: pointer;
+                    scale: 1.1;
+                    background: white;
+                }
+            }
+        }
+        .buttonComponent {
+            width: 65px;
+            height: 32px;
+            box-sizing: border-box;
+            border: none;
+            color: white;
+            border-radius: 1px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            &:hover {
+                filter: brightness(1.1);
+            }
+            &-normal {
+                background: linear-gradient(89.96deg, rgba(94, 109, 182, 0.479) -3.67%, rgb(94, 109, 182) 48.68%, rgba(94, 109, 182, 0.521) 99.95%);
+            }
+            &-error {
+                background: linear-gradient(89.96deg, rgba(224, 31, 31, 0.466) 0.02%, rgb(224, 31, 31) 50.53%, rgba(224, 31, 31, 0.479) 99.95%);
+            }
+            &-success {
+                background: linear-gradient(180deg, #33963c 0%, rgb(30, 180, 90) 100%);
+            }
+            &-secondary {
+                background: linear-gradient(180deg, #5e6db67e -0.55%, rgba(94, 109, 182, 0.521) 116.59%);
+            }
+            &-warn {
+                background: linear-gradient(90deg, rgba(173, 136, 0, 0.616) 3.14%, rgb(173, 136, 0) 50.78%, rgba(173, 136, 0, 0.616) 100%);
+            }
+            &-none {
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) -0.55%, rgba(255, 255, 255, 0.541) 58.63%, rgba(255, 255, 255, 0) 116.59%);
+            }
+        }
+        &NavigationButtons {
+            position: absolute;
+            bottom: 71px;
+            right: 42px;
+            box-sizing: border-box;
+            display: flex;
+            width: 100%;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    }
+    .inputComponent {
+        display: flex;
+        flex-direction: column;
+    }
+    &.selected {
+        cursor: grabbing !important;
+        & * {
+            cursor: grabbing !important;
+        }
+    }
+     ::-webkit-scrollbar {
+        display: none;
+        height: 5px;
+        width: 5px;
+    }
+    /* Track */
+     ::-webkit-scrollbar-track {
+        display: none;
+        background: rgba(0, 0, 0, 0.5);
+    }
+    /* Handle */
+     ::-webkit-scrollbar-thumb {
+        display: none;
+        background: white;
+    }
+    .camerasWrapper {
+        display: flex;
+        right: 20px;
+        top: 42px;
+        justify-content: center;
+        display: flex;
+        align-items: center;
+        height: 60px;
+        .camera {
+            cursor: pointer;
+            justify-content: space-between;
+            align-items: center;
+            display: flex;
+            color: white;
+            font-size: 11px;
+            position: relative;
+            width: 53px;
+            height: 55px;
+            &Title {
+                font-size: 15px;
+                color: white;
+                display: flex;
+                gap: 5px;
+                align-items: center;
+                justify-content: center;
+                position: absolute;
+                top: -30px;
+                font-weight: 300;
+                font-family: 'Montserrat';
+            }
+            &.active div {
+                font-weight: bold;
+            }
+            div {
+                z-index: 10;
+                width: 100%;
+                text-align: center;
+                justify-content: center;
+                display: flex;
+                position: relative;
+                align-items: center;
+                width: 100%;
+                margin-top: 3px;
+                height: 100%;
+            }
+            img {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+            }
+        }
+    }
+    .cameraMove {
+        width: calc(100vw - 400px);
+        position: fixed;
+        left: 500px;
+        height: calc(100% - 80px);
+        top: 90px;
+        cursor: grab;
+    }
+    .hidden {
+        display: none;
+    }
+    /////////////////////////////////////////////////////
+    .Hints {
+        position: fixed;
+        bottom: 20px;
+        right: 50px;
+        display: flex;
+        flex-direction: row;
+        gap: 25px;
+        .hint {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            height: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            &:hover .title {
+                background-color: rgba(0, 0, 0, 0.7);
+            }
+            .title {
+                font-size: 14px;
+                color: white;
+                padding: 5px 10px;
+                background-color: rgba(0, 0, 0, 0.5);
+            }
+            .key {
+                position: relative;
+                font-size: 16px;
+                font-weight: 700;
+                padding: 5px 10px;
+                background-color: white;
+                height: 100%;
+            }
+        }
+    }
+}
+
+@media (max-height: 920px) {
+    .creationPersonnage .menu {}
+}
+
+@media (max-height: 770px) {
+    .creationPersonnage .menu {}
+}
+
+@media (max-height: 600px) {
+    .creationPersonnage .menu {}
+}
+
+// Styles globaux pour les boutons "card" (Import/Export XML, modale)
+// — les originaux étaient scopés à .identityStep, donc ne s'appliquaient
+// pas dans .characterStep ni dans la modale .xmlImportModal.
+.creationPersonnage .recoverable,
+.xmlImportModal .recoverable,
+.xmlImportActions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.xmlImportActions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+}
+.creationPersonnage .recoverableCharacter,
+.xmlImportModal .recoverableCharacter {
+    background: rgba(0, 0, 0, 0.35);
+    color: white;
+    height: 32px;
+    font-size: 12px;
+    font-weight: lighter;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    &:hover {
+        background: linear-gradient(to top, rgba(94, 108, 182, .5) 0%, rgba(94, 108, 182, 0.31) 33%, rgba(94, 108, 182, 0.31) 100%);
+    }
+    &.selected {
+        background: linear-gradient(to top, rgba(94, 108, 182, .5) 0%, rgba(94, 108, 182, 0.31) 33%, rgba(94, 108, 182, 0.31) 100%);
+    }
+    & .locked {
+        background-color: rgba(0, 0, 0, .15);
+        width: 18px;
+        height: 18px;
+        border-radius: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: absolute;
+        right: 9px;
+        cursor: initial;
+    }
+}
+// Parent pagination uses local rounded chevrons rather than the shared CDN icon.
+.parentSelector > .parentArrow {
+    appearance: none;
+    position: absolute;
+    bottom: 0;
+    width: 28px;
+    height: 91px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #e5e5e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 150ms ease, opacity 150ms ease;
+
+    &.left { left: -28px; }
+    &.right { right: -28px; }
+    svg { display: block; flex-shrink: 0; width: 13.333px; height: 23.333px; }
+    &.left svg { transform: rotate(180deg); }
+    opacity: .8;
+    &:hover { opacity: 1; }
+    &:disabled { cursor: default; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+}
+
+.creationPersonnage {
+    .creatorCameras {
+        position: fixed;
+        top: 48px;
+        right: 36px;
+        z-index: 20;
+        color: #e3eaf5;
+        font-family: 'Montserrat', sans-serif;
+    }
+    .creatorCamerasTitle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 8px;
+        margin-bottom: 14px;
+        font-size: 12px;
+        font-weight: 500;
+        svg { display: block; opacity: .85; order: -1; }
+    }
+    .creatorCamerasOptions { display: flex; gap: 6px; }
+    .creatorCamera {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: rgba(235,242,255,.8);
+        font: 600 13px 'Montserrat', sans-serif;
+        cursor: pointer;
+        transition: color 650ms ease;
+        &::before, &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+            transition: opacity 650ms ease;
+        }
+        &::before { background: rgba(0,0,0,.15); }
+        &::after {
+            background: linear-gradient(180deg, rgba(94,108,182,.5), rgba(94,108,182,.3));
+            opacity: 0;
+        }
+        &[aria-pressed="true"] {
+            color: #fff;
+            &::after { opacity: 1; }
+        }
+        &:hover {
+            color: #fff;
+            &::after { opacity: .6; }
+        }
+        &[aria-pressed="true"]:hover::after { opacity: 1; }
+        &:focus-visible { outline: 1px solid rgba(171,184,232,.65); outline-offset: 4px; }
+    }
+    .creatorCameraNumber {
+        pointer-events: none;
+        scale: 1;
+        transition: scale 600ms cubic-bezier(.22,.61,.36,1);
+    }
+    .creatorCamera:hover .creatorCameraNumber { scale: 1.12; }
+    .menu .menuNavigationButtons {
+        left: 32px;
+        right: 32px;
+        bottom: 40px;
+        width: auto;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 16px;
+
+        .buttonComponent.creatorPrevious,
+        .buttonComponent.creatorNext {
+            position: static;
+            flex: 1 1 0;
+            min-width: 0;
+            width: auto;
+            height: 42px;
+            margin: 0;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 4px;
+            box-shadow: none;
+            color: #f5f5f5;
+            font: 400 13px 'Montserrat', sans-serif;
+            transform: none;
+            scale: 1;
+            filter: none;
+            transition: background-color 450ms ease, color 450ms ease;
+            &::after { content: none; }
+            &:hover, &:active { transform: none; scale: 1; filter: none; }
+            &:focus-visible { outline: 2px solid rgba(210,226,245,.8); outline-offset: 3px; }
+        }
+        .buttonComponent.creatorPrevious {
+            background: rgba(25,25,25,.14);
+            box-shadow: none;
+            &:hover { background: #fff; color: #111; }
+        }
+        .buttonComponent.creatorNext {
+            background: rgba(27,115,66,.45);
+            &:hover { background: rgba(39,133,79,.86); }
+            &:only-child { flex: 0 1 calc(50% - 8px); }
+            &:disabled {
+                pointer-events: auto;
+                cursor: not-allowed;
+                color: rgba(245,245,245,.5);
+                background: rgba(36,91,59,.28);
+                &:hover { background: rgba(43,101,67,.52); }
+            }
+        }
+    }
+    .creatorKeyHints {
+        position: fixed;
+        right: 40px;
+        bottom: 20px;
+        z-index: 20;
+        display: flex;
+        gap: 10px;
+        pointer-events: none;
+        font: 600 10px 'Montserrat', sans-serif;
+        > div {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 6px 5px 12px;
+            border-radius: 5px;
+            background: rgba(0,0,0,.4);
+            color: #f4f6fb;
+            text-transform: uppercase;
+        }
+        .unavailable { opacity: .45; }
+        kbd {
+            display: grid;
+            place-items: center;
+            min-width: 52px;
+            height: 24px;
+            padding: 0 8px;
+            box-sizing: border-box;
+            border-radius: 3px;
+            background: #f3f5f9;
+            color: #192332;
+            box-shadow: 0 1px 0 #a7afbc;
+            font: 600 10px 'Montserrat', sans-serif;
+        }
+    }
+}
+.creationPersonnage .menuNavigation .navigationItem {
+    appearance: none;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    color: #fff;
+    img, svg {
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+        flex-shrink: 0;
+        opacity: .8;
+        scale: 1;
+        filter: none;
+        transition: scale 350ms cubic-bezier(.22, .61, .36, 1), opacity 450ms ease, filter 450ms ease;
+        transform-origin: center;
+    }
+    &:hover {
+        img, svg {
+            scale: 1.1;
+            opacity: 1;
+            filter: none;
+        }
+    }
+}
+.creationPersonnage .menuNavigation .navigationItem:disabled {
+    cursor: default;
+    background: rgba(0, 0, 0, .08);
+    img, svg { opacity: .22; scale: 1; filter: grayscale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .menuNavigation .navigationItem {
+        img, svg { transition: none; }
+    }
+}
+
+.creationPersonnage .menu .menuContent .identityStep {
+    input[type="text"], input[type="number"] {
+        box-sizing: border-box;
+        height: 28px;
+        min-height: 28px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 2px;
+        outline: none;
+        background: rgba(0,0,0,.24);
+        color: rgba(255,255,255,.85);
+        font-size: 13px;
+        cursor: pointer;
+        box-shadow: none;
+        transition: background-color 550ms ease, color 550ms ease;
+        &:hover {
+            background: rgba(71,91,127,.3);
+            font-size: 13px;
+            color: #fff;
+            box-shadow: none;
+        }
+        &:focus {
+            background: rgba(77,100,143,.38);
+            color: #fff;
+            font-size: 13px;
+            box-shadow: none;
+            cursor: text;
+        }
+        &::selection { background: rgba(123,162,223,.5); color: #fff; }
+    }
+    .inputComponent label {
+        cursor: pointer;
+        transition: color 400ms ease;
+    }
+    .inputComponent:hover label,
+    .inputComponent:focus-within label { color: #c7dafa; }
+    .characterTypeButton {
+        cursor: pointer;
+        label { transition: scale 400ms ease, text-shadow 400ms ease; }
+        &:hover label, &.selected label {
+            scale: 1.06;
+            text-shadow: 0 0 6px rgba(177,207,255,.25);
+        }
+    }
+    .recoverableCharacter {
+        cursor: pointer;
+        transition: font-size 400ms ease, background-color 400ms ease;
+        &:hover, &.selected { font-size: 12.5px; }
+    }
+}
+
+.creationPersonnage .menuNavigation .navigationItem:nth-child(5) {
+    img, svg {
+        width: 25.3px;
+        height: 25.3px;
+    }
+}
+
+.creationPersonnage .identityStep .identityHeading,
+.creationPersonnage .characterStep .heritageHeading,
+.creationPersonnage .traitsStep .visageHeading {
+    .stepTitle {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .identityHeadingIcon, .heritageHeadingIcon, .visageHeadingIcon {
+        flex-shrink: 0;
+        color: #fff;
+        width: 25px;
+        height: 25px;
+        object-fit: contain;
+    }
+    p {
+        margin: 8px 0 0;
+        color: rgba(235,240,248,.65);
+        font: 400 11px/1.5 'Montserrat', sans-serif;
+    }
+}
+
+.creationPersonnage .menu .menuContent .identityStep .identityHeading .stepTitle,
+.creationPersonnage .menu .menuContent .characterStep .heritageHeading .stepTitle,
+.creationPersonnage .menu .menuContent .traitsStep .visageHeading .stepTitle {
+    font-size: 2.2vh;
+}
+.creationPersonnage .characterStep {
+    .parentList {
+        // Preserve the carousel spacing while portraits can rise above their cards.
+        padding: 5px 4px;
+        box-sizing: border-box;
+    }
+    .parentList .character {
+        overflow: hidden;
+        img {
+            scale: 1;
+            transform-origin: center bottom;
+            filter: brightness(1);
+            transition: scale 450ms cubic-bezier(.22,.61,.36,1), filter 450ms ease;
+        }
+        &:hover img {
+            scale: 1.06;
+            filter: brightness(1.12);
+        }
+        &.selected {
+            box-shadow: none;
+        }
+    }
+    .parentSelector > .parentArrow {
+        bottom: 5px;
+        svg {
+            scale: 1;
+            transition: scale 400ms cubic-bezier(.22,.61,.36,1);
+        }
+        &:hover:not(:disabled) svg { scale: 1.12; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .characterStep {
+        .parentList .character img, .parentSelector > .parentArrow svg { transition: none; }
+    }
+}
+
+.creationPersonnage .menu .menuContent .characterStep :is(.lookingRange, .skinRange) {
+    .rangeBottom { padding: 7px 0; }
+    input[type="range"] {
+        height: 7px;
+        border: 0;
+        border-radius: 10px;
+        outline: none;
+        background-color: transparent;
+        &:focus-visible { outline: 1px solid rgba(181,209,249,.65); outline-offset: 6px; }
+        &::-webkit-slider-thumb {
+            width: 20px;
+            height: 20px;
+            scale: 1;
+            border: none;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,.15);
+            transition: scale 400ms cubic-bezier(.22,.61,.36,1), box-shadow 400ms ease;
+        }
+        &:hover::-webkit-slider-thumb,
+        &:focus-visible::-webkit-slider-thumb {
+            scale: 1.15;
+            box-shadow: 0 0 0 4px rgba(148,190,249,.12);
+        }
+        &:active::-webkit-slider-thumb {
+            scale: 1.22;
+            box-shadow: 0 0 0 5px rgba(148,190,249,.16);
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .menu .menuContent .characterStep :is(.lookingRange, .skinRange) input[type="range"]::-webkit-slider-thumb { transition: none; }
+}
+
+.creationPersonnage .menu .menuContent .characterStep :is(.lookingRange, .skinRange) {
+    .resemblanceMarkers {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 2px;
+        margin-top: 4px;
+        margin-bottom: -7px;
+        color: rgba(235,240,248,.5);
+        font: 500 10px/1 'Montserrat', sans-serif;
+        pointer-events: none;
+    }
+}
+
+.creationPersonnage .menu .menuContent .traitsStep {
+    box-sizing: border-box;
+    height: calc(85.32vh - 100px);
+    max-height: calc(85.32vh - 100px);
+    flex-shrink: 0;
+    padding: 26px 18px 16px;
+    .traitsWrapper {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+    }
+    .container.square {
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        padding: 5px 0;
+        border-radius: 14px;
+        background: transparent;
+        box-shadow: none;
+        transition: background-color 450ms ease;
+        &:hover { background: transparent; }
+        > label {
+            display: block;
+            margin: 0 3px !important;
+            padding: 0 !important;
+            color: #e5ebf5;
+            font: 700 13px/1.5 'Montserrat', sans-serif !important;
+        }
+        .squares {
+            width: 100%;
+            height: 193px;
+            margin: 0 !important;
+            .label {
+                color: rgba(221,231,247,.6);
+                font-size: 9px;
+                line-height: 1.25;
+                pointer-events: none;
+                &.top, &.bottom { width: 131px; text-align: center; }
+                &.top { top: 3px; }
+                &.bottom { bottom: 1px; }
+                &.left { left: -6px; width: 33px; text-align: center; font-size: 8px; overflow-wrap: normal; }
+                &.right { right: -6px; width: 33px; text-align: center; font-size: 8px; overflow-wrap: normal; }
+            }
+        }
+        .squaresWrapper {
+            // Keep the original 131px coordinate surface and all four corner values.
+            border: 0;
+            border-radius: 14px;
+            background: rgba(8,15,27,.48);
+            cursor: crosshair;
+            box-shadow: 0 0 0 1px rgba(136,164,209,.18);
+            transition: background-color 450ms ease, box-shadow 450ms ease;
+            .quadrillage {
+                pointer-events: none;
+                border-radius: 14px;
+                overflow: hidden;
+                background-image:
+                    linear-gradient(rgba(157,181,219,.085) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(157,181,219,.085) 1px, transparent 1px),
+                    radial-gradient(ellipse at center, rgba(94,108,182,.14), transparent 75%);
+                background-size: calc(100% / 6) calc(100% / 6), calc(100% / 6) calc(100% / 6), 100% 100%;
+                .square { background: none; }
+            }
+            .traitCrosshair {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+                border-radius: 14px;
+                pointer-events: none;
+                &::before, &::after { content: ''; position: absolute; background: rgba(140,164,229,.3); }
+                &::before { left: var(--trait-x); top: 0; bottom: 0; width: 1px; }
+                &::after { top: var(--trait-y); left: 0; right: 0; height: 1px; }
+            }
+            .Cursor {
+                z-index: 1;
+                pointer-events: none;
+                background: #edf3ff;
+                box-shadow: 0 0 0 4px rgba(94,108,182,.23);
+                scale: 1;
+                transition: scale 400ms ease, background-color 400ms ease, box-shadow 400ms ease;
+            }
+            &:hover {
+                background: rgba(25,37,63,.55);
+                box-shadow: 0 0 0 1px rgba(136,164,209,.35);
+                .Cursor { scale: 1.15; box-shadow: 0 0 0 5px rgba(94,108,182,.28); }
+            }
+            &.is-dragging .Cursor {
+                background: #b9cdfa;
+                scale: 1.25;
+                box-shadow: 0 0 0 6px rgba(94,108,182,.32);
+            }
+        }
+    }
+    .container.line { grid-column: 1 / -1; }
+}
+
+// Nested clothing navigation replaces, rather than overlays, the creator footer.
+.creationPersonnage .menu .menuNavigationButtons.hidden { display: none; }
+.creationPersonnage .menu .menuContent .outfitStep {
+    box-sizing: border-box;
+    height: calc(85.32vh - 100px);
+    max-height: calc(85.32vh - 100px);
+    flex-shrink: 0;
+    padding: 26px 32px 16px !important;
+    overflow: auto;
+    .outfitHeader { margin-bottom: 14px; }
+    .outfitSectionLabel {
+        margin: 12px 0 0;
+        padding: 0;
+        color: rgba(235,240,248,.7);
+        font: 500 12px 'Montserrat', sans-serif;
+        text-transform: capitalize;
+    }
+    .outfitSubTabs {
+        margin: 0 0 14px;
+        border-radius: 4px;
+        overflow: hidden;
+        .outfitSubTab { transition: background-color 450ms ease, color 450ms ease; }
+    }
+
+}
+.creationPersonnage .menu .menuNavigationButtons .creatorOutfitCancel {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 42px;
+    border-radius: 4px;
+    background: rgba(110,39,39,.3);
+    font: 400 12px 'Montserrat', sans-serif;
+    transition: background-color 450ms ease;
+    &:hover { background: rgba(133,49,49,.45); }
+}
+
+.creationPersonnage .menu .menuContent .traitsStep .container.line {
+    order: -1;
+    width: 100%;
+    margin: 0 0 5px;
+    padding: 0 0 16px;
+    .rangeLabel:empty { display: none; }
+    .rangeBottom { padding: 8px 0; }
+    .label { top: auto; bottom: 0; font-size: 10px; color: rgba(235,240,248,.65); }
+    .range input[type="range"] {
+        height: 7px;
+        margin-top: 4px;
+        background-color: transparent;
+        border: 0;
+        border-radius: 10px;
+        outline: none;
+        &::-webkit-slider-thumb {
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: #fff;
+            scale: 1;
+            box-shadow: 0 1px 4px rgba(0,0,0,.15);
+            transition: scale 400ms cubic-bezier(.22,.61,.36,1), box-shadow 400ms ease;
+        }
+        &:hover::-webkit-slider-thumb, &:focus-visible::-webkit-slider-thumb {
+            scale: 1.15;
+            box-shadow: 0 0 0 4px rgba(94,108,182,.15);
+        }
+        &:active::-webkit-slider-thumb {
+            scale: 1.22;
+            box-shadow: 0 0 0 5px rgba(94,108,182,.2);
+        }
+    }
+}
+
+// Shared heading origin: 42px from the menu edge, with the same top inset on every step.
+.creationPersonnage .menu .menuContent {
+    .identityStep, .characterStep, .traitsStep { padding-top: var(--creator-heading-inset); }
+    .identityHeading, .heritageHeading, .visageHeading {
+        flex-shrink: 0;
+        margin: 0;
+        .stepTitle {
+            margin: 0;
+            min-height: 25px;
+            line-height: 25px;
+        }
+        p { margin: 8px 0 0; }
+    }
+    // Preserve the extra width available to the two-column face controls.
+    .traitsStep .visageHeading { margin-left: 24px; margin-right: 24px; }
+}
+
+.creationPersonnage .menu .menuContent .traitsStep .container.square {
+    .squaresWrapper,
+    .squaresWrapper .quadrillage,
+    .squaresWrapper .traitCrosshair {
+        border-radius: 50%;
+    }
+}
+
+// Clothing banners stay isolated from the shared inventory menu styles.
+.creationPersonnage .menu .menuContent .outfitStep {
+    padding: var(--creator-heading-inset) 32px 16px !important;
+    .outfitHeader {
+        margin: 0 10px 18px;
+        .stepTitle { display: flex; align-items: center; gap: 9px; margin: 0; min-height: 25px; line-height: 25px; font-size: 2.2vh; }
+        .outfitHeadingIcon { width: 25px; height: 25px; object-fit: contain; flex-shrink: 0; color: #fff; }
+        .outfitDescription { margin: 8px 0 0; color: rgba(235,240,248,.65); font: 400 11px/1.5 'Montserrat', sans-serif; }
+        .outfitSectionLabel { margin: 20px 0 0; font-weight: 400; }
+    }
+    .outfitCategories { display: flex; flex-direction: column; gap: 7px; }
+    .outfitCategory {
+        position: relative; isolation: isolate; overflow: hidden; flex-shrink: 0;
+        width: 100%; height: clamp(58px, 7.4vh, 80px); padding: 0; border: 0; border-radius: 4px;
+        display: grid; place-items: center; cursor: pointer;
+        color: rgba(255,255,255,.85); background: rgba(0,0,0,.2);
+        font: 400 13px 'Montserrat', sans-serif;
+        .outfitCategoryImage { position: absolute; inset: 0; z-index: -2; background-size: cover; background-position: center; opacity: .15; transform: scale(1); transition: opacity 650ms ease, transform 650ms ease; }
+        &::after { content: ''; position: absolute; inset: 0; z-index: -1; background: transparent; pointer-events: none; }
+        .outfitCategoryName {
+            display: grid; text-shadow: none; color: #fff; opacity: .5;
+            transition: opacity 850ms ease;
+            .outfitCategoryLabel, .outfitCategoryLabelBold { grid-area: 1 / 1; transition: opacity 850ms ease; }
+            .outfitCategoryLabel { opacity: 1; font-weight: 400; }
+            .outfitCategoryLabelBold { opacity: 0; font-weight: 700; }
+        }
+        &:hover, &:focus-visible {
+            &::after { background-color: transparent; }
+            .outfitCategoryImage { opacity: 1; }
+            .outfitCategoryName {
+                color: #fff; opacity: 1;
+                .outfitCategoryLabel { opacity: 0; }
+                .outfitCategoryLabelBold { opacity: 1; }
+            }
+        }
+        &:focus-visible { outline: 1px solid rgba(94,108,182,.8); outline-offset: 2px; }
+    }
+}
+
+.creationPersonnage .menu .menuContent .spawnStep {
+    box-sizing: border-box;
+    height: calc(85.32vh - 100px);
+    max-height: calc(85.32vh - 100px);
+    flex-shrink: 0;
+    padding: var(--creator-heading-inset) 32px 16px;
+    overflow-y: auto;
+    .spawnHeader {
+        margin: 0 10px 22px;
+        .stepTitle { display: flex; align-items: center; gap: 9px; margin: 0; min-height: 25px; line-height: 25px; font-size: 2.2vh; }
+        .spawnHeadingIcon { width: 25px; height: 25px; object-fit: contain; flex-shrink: 0; color: #fff; }
+        p { margin: 8px 0 0; color: rgba(235,240,248,.65); font: 400 11px/1.5 'Montserrat', sans-serif; }
+    }
+    .SpawnList { margin: 0; padding: 0; width: 100%; max-height: none; display: flex; flex-direction: column; gap: 7px; }
+    .SpawnList > label { margin: 16px 10px 3px !important; color: rgba(235,240,248,.65); font: 400 12px 'Montserrat', sans-serif; }
+    .SpawnList > label:first-child { margin-top: 0 !important; }
+    .Spawn {
+        display: block; flex-shrink: 0; padding: 0; border: 0;
+        height: clamp(58px, 7.4vh, 80px); background: rgba(0,0,0,.15);
+        color: white; font: 400 13px 'Montserrat', sans-serif;
+        img { opacity: .15; filter: none; transition: opacity 850ms ease, transform 850ms ease; }
+        .Name { color: rgba(255,255,255,.5); font-size: 13px; transition: color 850ms ease; }
+        &:hover, &:focus-visible, &.Selected {
+            img { opacity: 1; filter: none; }
+            .Name { color: white; }
+        }
+        &:hover img { transform: scale(1.04); }
+        &:focus-visible { outline: 1px solid rgba(235,240,248,.35); outline-offset: 2px; }
+    }
+}
+.creationPersonnage .menu .menuNavigationButtons .buttonComponent.creatorNext.creatorConfirm {
+    transition: background-color 650ms ease, color 650ms ease, box-shadow 650ms ease;
+    &:hover:not(:disabled), &:focus-visible:not(:disabled) {
+        background: rgba(48, 181, 101, .95);
+        color: #fff;
+        box-shadow: 0 0 14px rgba(48, 181, 101, .18);
+    }
+}
+.creationPersonnage .menu .menuContent .traitsStep .container.line {
+    margin-bottom: 3px;
+    padding-bottom: 12px;
+    > label { font-size: 13px; }
+    .rangeBottom { padding: 7px 0; }
+    .range input[type="range"] {
+        height: 6px;
+        &::-webkit-slider-thumb { width: 18px; height: 18px; }
+    }
+}
+.creationPersonnage .menu .menuContent .characterStep {
+    box-sizing: border-box;
+    height: calc(85.32vh - 100px);
+    max-height: calc(85.32vh - 100px);
+    padding: var(--creator-heading-inset) 42px 20px;
+    display: flex;
+    gap: clamp(8px, 1.4vh, 15px);
+    overflow: visible;
+    flex-shrink: 0;
+    .selectedParents {
+        flex: 1 1 205px;
+        min-height: 70px;
+        max-height: 205px;
+        height: auto;
+        margin: 0 !important;
+        .selectedParentsImage { height: 100%; width: auto; max-width: 55%; object-fit: contain; object-position: bottom; }
+        .selectedParentsBackground { height: 100%; width: 100%; object-fit: cover; }
+    }
+    .parentSelectors { flex-shrink: 0; }
+    .parentSelector + .parentSelector { margin-top: 12px !important; }
+    .parentList .character { height: clamp(64px, 8.4vh, 91px); }
+    .heritageSliders {
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0 4px 7px;
+        > div { margin: 0 !important; }
+        .rangeWrapper { width: 100% !important; margin: 0 !important; }
+        .rangeBottom { padding: 14px 0; }
+        input[type="range"] { width: 100%; margin: 5px 0 0; }
+    }
+}
+.creationPersonnage .menu .menuContent .identityStep .skinTools {
+    flex-shrink: 0;
+    margin-top: 18px;
+    padding-bottom: 18px;
+    .recoverable { margin-top: 10px; }
+}
+
+// Light rectangular face controls; retain the original coordinate surface.
+.creationPersonnage .menu .menuContent .traitsStep .container.square .squaresWrapper {
+    border-radius: 8px;
+    background: rgba(0,0,0,.15);
+    box-shadow: 0 0 0 1px rgba(210,222,241,.12);
+    transition: background-color 650ms ease, box-shadow 650ms ease;
+    .quadrillage {
+        border-radius: 8px;
+        background-image: linear-gradient(rgba(200,216,242,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(200,216,242,.045) 1px, transparent 1px);
+        background-size: calc(100% / 4) calc(100% / 4);
+    }
+    .traitCrosshair { border-radius: 8px; }
+    .traitCrosshair::before, .traitCrosshair::after { background: rgba(152,166,213,.22); }
+    .Cursor { background: #fff; box-shadow: 0 0 0 3px rgba(94,108,182,.18); }
+    &:hover { background: rgba(0,0,0,.22); box-shadow: 0 0 0 1px rgba(152,166,213,.28); }
+}
+.creationPersonnage .menu .menuContent .outfitStep.outfitMain {
+    display: flex;
+    flex-direction: column;
+    .outfitHeader { flex-shrink: 0; margin-bottom: 18px; }
+    .outfitCategories { flex: 1; min-height: 0; }
+    .outfitCategory { flex: 1 1 0; height: auto; min-height: 38px; }
+}
+.creationPersonnage.spawnPage .creatorCameras { display: none; }
+.creationPersonnage .menu .menuContent .apparenceStep {
+    box-sizing: border-box;
+    height: calc(85.32vh - 100px);
+    max-height: calc(85.32vh - 100px);
+    flex-shrink: 0;
+    padding: var(--creator-heading-inset) 32px 16px;
+    .appearanceHeading {
+        flex-shrink: 0; margin: 0 10px 20px;
+        .stepTitle { display: flex; align-items: center; gap: 9px; margin: 0; line-height: 25px; min-height: 25px; font-size: 2.2vh; }
+        .appearanceHeadingIcon { color: white; flex-shrink: 0; }
+        p { margin: 8px 0 0; color: rgba(235,240,248,.65); font: 400 11px/1.5 'Montserrat', sans-serif; }
+    }
+    > label { margin: 14px 10px 0 !important; color: rgba(235,240,248,.65); font: 400 12px 'Montserrat', sans-serif; }
+    .apparenceLargeButtonContainer { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; flex-shrink: 0; }
+    .apparenceLargeButton {
+        appearance: none; position: relative; border: 0; border-radius: 4px; padding: 0;
+        width: 100%; height: clamp(140px,21.7vh,234px); margin-right: 0; overflow: hidden; cursor: pointer;
+        background: rgba(0,0,0,.15); color: white; font: 400 11px 'Montserrat', sans-serif;
+        img { width: 100%; height: 100%; object-fit: cover; opacity: .1; filter: grayscale(1); transition: opacity 750ms ease, filter 750ms ease; }
+        .appearanceCategoryName {
+            position: absolute; left: 0; right: 0; display: grid; text-align: center;
+            font-size: 13px; line-height: 1.4; color: white; opacity: .5; pointer-events: none;
+            transition: opacity 750ms ease;
+            > span { grid-area: 1 / 1; transition: opacity 750ms ease; }
+            .appearanceCategoryLabel { font-weight: 300; opacity: 1; }
+            .appearanceCategoryLabelBold { font-weight: 600; opacity: 0; }
+        }
+        &:hover, &:focus-visible {
+            .appearanceCategoryName {
+                opacity: 1;
+                .appearanceCategoryLabel { opacity: 0; }
+                .appearanceCategoryLabelBold { opacity: 1; }
+            }
+        }
+        &:hover img, &:focus-visible img { opacity: 1; filter: grayscale(0); }
+    }
+    .apparenceButtonContainer { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; flex-shrink: 0; margin: 10px 0 0; }
+    .apparenceButton {
+        position: relative; width: 100%; min-height: 32px; border: 0; border-radius: 4px; overflow: hidden; cursor: pointer;
+        color: rgba(255,255,255,.8); font: 400 11px 'Montserrat', sans-serif; background: rgba(0,0,0,.15); transition: background-color 650ms ease;
+        > span { position: relative; z-index: 1; }
+        &:hover { background: rgba(94,108,182,.3); }
+        &--withImage {
+            min-height: 54px; background: rgba(0,0,0,.24);
+            img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .58; filter: grayscale(.35); transition: opacity 650ms ease, filter 650ms ease, transform 650ms ease; }
+            > span { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+            &:hover img, &:focus-visible img { opacity: .9; filter: grayscale(0); transform: scale(1.025); }
+        }
+    }
+    .appearanceCategoryHeading { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; margin: 0 10px 14px; h2 { margin: 0; font: 500 13px 'Montserrat', sans-serif; color: white; } > span { font-size: 10px; color: rgba(255,255,255,.5); } }
+    &.isEditing { overflow: hidden; }
+    .apperanceSelector {
+        min-height: 0; flex: 1; overflow: hidden;
+        .VisionMenu { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+        .colorPicker {
+            background: rgba(0,0,0,.4); border-radius: 4px;
+            .colorPick { overflow-x: auto; scrollbar-width: thin; }
+            .color { padding: 0; border: 0; background: var(--swatch-color) !important; flex-shrink: 0; border-radius: 2px; }
+            .color.selected { outline: 1px solid white; outline-offset: -1px; }
+            .color.selected::after { content: '✓'; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; background: none; filter: none; color: white; text-shadow: 0 1px 2px black; }
+        }
+    }
+}
+.creationPersonnage .menu .menuContent .identityStep {
+    box-sizing: border-box;
+    height: calc(85.32vh - 100px);
+    max-height: calc(85.32vh - 100px);
+    padding: var(--creator-heading-inset) 32px 20px;
+    flex-shrink: 0;
+    .identityHeading { margin: 0 10px; }
+    .inputComponent > label, .inputLabel { font-weight: 700; font-size: 13px; }
+    .inputComponent { width: 100%; }
+    input { box-sizing: border-box; min-width: 0; height: 30px; }
+    input::placeholder { color: rgba(255,255,255,.25); opacity: 1; }
+    .identityCharacterChoices { gap: 6px; }
+    .identityCharacterChoices .characterTypeButton {
+        flex: 1; min-width: 0; width: auto; height: clamp(230px,29vh,320px); margin-right: 0;
+        .identityPortrait { position: absolute; inset: 0; overflow: hidden; }
+        .identityPortrait img {
+            width: 100%; height: 100%; object-fit: cover; object-position: center;
+            opacity: .1; filter: grayscale(1); transition: opacity 750ms ease, filter 750ms ease;
+        }
+        // Show each half of the supplied pair independently, preserving its proportions.
+        .identityPortrait--custom img {
+            left: 50%; width: auto; min-width: 200%; max-width: none;
+        }
+        .identityPortrait--men img { object-position: center top; }
+        .identityPortrait--custom img { transform: translateX(-75%); }
+        &:hover .identityPortrait img, &.selected .identityPortrait img { opacity: 1; filter: grayscale(0); }
+    }
+}
+.creationPersonnage .creatorKeyHints {
+    pointer-events: auto;
+    > div {
+        transform: none;
+        transition: background-color 450ms ease, color 450ms ease;
+        &:hover { transform: none; background-color: rgba(0,0,0,.55); color: #fff; }
+    }
+    .creatorRotationHint { padding-right: 12px; gap: 12px; cursor: help; }
+}
+.creationPersonnage .menu .menuContent .outfitStep:not(.outfitMain) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: 16px !important;
+    .outfitHeader { display: none; }
+    .outfitSubTabs { flex-shrink: 0; margin-bottom: 12px; }
+    .VisionMenu { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+}
+.creationPersonnage .menu .menuContent .identityStep .inputComponent input { width: 100%; }
+.creationPersonnage .menu .menuContent .apparenceStep .colorPicker .colorPick {
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+}
+@media (max-height: 800px) {
+    .creationPersonnage .menu .menuContent .characterStep {
+        gap: 6px;
+        padding-bottom: 12px;
+        .selectedParents { min-height: 32px; }
+        .parentList .character { height: 48px; }
+        .parentSelector + .parentSelector { margin-top: 8px !important; }
+        .heritageSliders .rangeLabel { margin-top: 0; font-size: 12px; }
+        .heritageSliders .rangeBottom { padding: 10px 0; }
+    }
+}
+// Keep each caption box fixed; animate only its glyph weight and a small centered scale.
+$creator-photo-captions: (
+  '.identityStep .identityCharacterChoices .characterTypeButton': '> label',
+  '.characterStep .parentList .character': '> .characterName',
+  '.pedStep .characterTypeButton': '> .pedPhotoName',
+  '.pedStep .pedModelCard': '> .pedPhotoName',
+  '.pedStep .pedFaceCard': '> .pedPhotoName',
+  '.apparenceStep .apparenceLargeButton': '> .appearanceCategoryName',
+  '.outfitStep .outfitCategory': '> .outfitCategoryName',
+  '.spawnStep .Spawn': '> .Name',
+  '.outfitStep .VisionMenu-item': '> .VisionMenu-name',
+  '.apparenceStep .VisionMenu-item': '> .VisionMenu-name',
+  '.apparenceStep .tattooSelector__item': '> span'
+);
+@each $card, $caption in $creator-photo-captions {
+  .creationPersonnage .menu .menuContent #{$card} {
+    #{$caption} {
+      font-family: 'Montserrat', sans-serif; font-weight: 350; font-synthesis: none;
+      scale: 1; transform: none; transform-origin: center; text-shadow: none;
+      opacity: .5; color: #fff;
+      transition: scale 850ms cubic-bezier(.22,.61,.36,1), font-weight 850ms ease, opacity 850ms ease;
+    }
+    &.selected #{$caption}, &.Selected #{$caption}, &[aria-pressed='true'] #{$caption} { font-weight: 600; opacity: 1; }
+    &:hover #{$caption}, &:focus-visible #{$caption} { scale: 1.025; font-weight: 600; opacity: 1; }
+  }
+}
+.creationPersonnage .menu .menuContent {
+  .identityStep .characterTypeButton > label { width: 100%; display: block; text-align: center; }
+  .outfitStep .outfitCategoryName { width: 100%; display: block; text-align: center; }
+  .apparenceStep .appearanceCategoryName { display: block; text-align: center; }
+  .spawnStep .Spawn > .Name { inset: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @each $card, $caption in $creator-photo-captions {
+    .creationPersonnage .menu .menuContent #{$card} {
+      #{$caption}, &:hover #{$caption}, &:focus-visible #{$caption} { transition: none; scale: 1; }
+    }
+  }
+}
+
+// Slide four portraits together; retain the row's dimensions throughout the transition.
+.creationPersonnage .menu .menuContent .characterStep .parentList {
+    display: block; overflow: visible; overscroll-behavior: contain; clip-path: inset(-12px 4px 0);
+    .parentTrack { display: flex; width: 100%; transition: transform 700ms cubic-bezier(.22,.61,.36,1); }
+    .parentPage { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 15px; }
+    .parentPage .character { width: 100%; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .menu .menuContent .characterStep .parentList .parentTrack { transition: none; }
+}
+
+.creationPersonnage.spawnPage .menu .menuContent .spawnStep {
+    height: calc(85.32vh - 120px); max-height: calc(85.32vh - 120px);
+}
+.creationPersonnage .menu .menuNavigationButtons.creatorStartActions {
+    .buttonComponent.creatorStart {
+        width: 100%; height: clamp(52px,6.4vh,68px); font-size: 16px; font-weight: 600;
+        border-radius: 4px; flex: 1;
+    }
+}
+
+// Keep the creator anchored while only its catalogues scroll.
+.creationPersonnage {
+    position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
+    .menu .menuContent { height: 85.32vh; overflow: hidden; }
+}
+
+// Shared rotation hint, including appearance and clothing subpages.
+.creationPersonnage .creatorRotationHint svg { fill: rgba(255,255,255,.18); stroke: rgba(245,248,255,.95); }
+.creationPersonnage .menu .menuContent .apparenceStep .apperanceSelector .colorPicker {
+    .colorPick {
+        overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none;
+        max-width: 100%; box-sizing: border-box; padding: 3px; gap: 3px;
+        overscroll-behavior: contain; scroll-behavior: auto;
+        &::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    }
+    .color {
+        outline: 1px solid transparent; outline-offset: -1px; scale: 1;
+        transition: outline-color 400ms ease, box-shadow 400ms ease, filter 400ms ease, scale 400ms ease;
+        &:hover { scale: 1.04; filter: brightness(1.12); }
+        &:focus-visible { outline: 2px solid #bfd0ff; outline-offset: -1px; }
+        &.selected {
+            outline: 2px solid #8ca6f1; outline-offset: -1px;
+            background: linear-gradient(rgba(112,143,233,.2),rgba(112,143,233,.2)),var(--swatch-color) !important;
+            box-shadow: 0 0 6px rgba(112,143,233,.5),inset 0 0 5px rgba(112,143,233,.25);
+            &::after { color: #e1e9ff; }
+        }
+    }
+    .opacityContainer { align-items: center; gap: 12px; min-height: 30px; }
+    .opacity { width: auto; min-width: 0; flex: 1; padding: 8px 0; }
+    .opacityValue { width: 32px; flex-shrink: 0; margin: 0; font-variant-numeric: tabular-nums; }
+    input.creatorOpacityRange {
+        appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; margin: 0; padding: 0;
+        height: 7px; border: 0; border-radius: 10px; outline: none; cursor: pointer;
+        background-image: linear-gradient(90deg,#5e6cb6,#f4f8ff),linear-gradient(rgba(213,225,243,.2),rgba(213,225,243,.2));
+        background-size: var(--opacity-fill) 100%,100% 100%; background-repeat: no-repeat;
+        &:focus-visible { outline: 1px solid rgba(181,209,249,.65); outline-offset: 6px; }
+        &::-webkit-slider-thumb {
+            appearance: none; -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+            border: 0; background: #fff; scale: 1; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+            transition: scale 400ms cubic-bezier(.22,.61,.36,1),box-shadow 400ms ease;
+        }
+        &:hover::-webkit-slider-thumb,&:focus-visible::-webkit-slider-thumb { scale: 1.15; box-shadow: 0 0 0 4px rgba(148,190,249,.12); }
+        &:active::-webkit-slider-thumb { scale: 1.22; box-shadow: 0 0 0 5px rgba(148,190,249,.16); }
+        &::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: #fff; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .menu .menuContent .apparenceStep .apperanceSelector .colorPicker {
+        .color { transition: none; }
+        input.creatorOpacityRange::-webkit-slider-thumb { transition: none; }
+    }
+}
+
+.creationPersonnage .menu .menuNavigationButtons .buttonComponent.creatorNext.creatorStart {
+    font-weight: 350; background: rgba(27,105,63,.38); box-shadow: none;
+    transition: background-color 650ms ease,font-weight 650ms ease,color 650ms ease;
+    &:hover:not(:disabled),&:focus-visible:not(:disabled) {
+        font-weight: 600; background: rgba(37,117,72,.66); box-shadow: none;
+    }
+    &:disabled { background: rgba(36,91,59,.28); }
+    &:hover:disabled { background: rgba(36,91,59,.35); }
+}
+
+.creationPersonnage .menu.creatorRandomizing .menuContent { pointer-events: none; }
+.creationPersonnage .menu .creatorRandomError { position: absolute; left: 32px; right: 32px; bottom: 84px; color: #f1c3b4; font-size: 11px; }
+.creationPersonnage .menu .creatorPreparing {
+    position: absolute;
+    left: 32px;
+    right: 32px;
+    bottom: 84px;
+    margin: 0;
+    color: rgba(255,255,255,.68);
+    font-size: 11px;
+}
+
+// Use the clothing catalogue card layout for all appearance items as well.
+.creationPersonnage .menu .menuContent {
+  .outfitStep, .apparenceStep .apperanceSelector {
+    .VisionMenu {
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+        width: 100% !important;
+        position: static;
+        transform: none;
+        display: flex;
+        flex-direction: column;
+        background: transparent;
+        .VisionMenu-header { display: none; }
+        .VisionMenu-buttonElementContainer { width: 100%; }
+        .VisionMenu-buttonElement { width: 100%; }
+        .VisionMenu-listContainer { margin: 0; width: 100%; min-height: 0 !important; max-height: none !important; flex-shrink: 0; }
+        .VisionMenu-itemList:not(.no-image) {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            max-height: none;
+            overflow: visible;
+            > .VisionMenu-item, > .VisionMenu-placeholder {
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                aspect-ratio: 1;
+                box-sizing: border-box;
+                border-radius: 4px;
+                overflow: hidden;
+                background: rgba(0,0,0,.2);
+                transition: background-color 450ms ease;
+                img { width: 100%; height: 78%; object-fit: contain; scale: 1; transition: scale 450ms ease; }
+                &:hover { background: rgba(94,108,182,.22); img { scale: 1.04; } }
+                &.selected { background: rgba(94,108,182,.35); }
+                .VisionMenu-name { font-size: 10px; padding: 3px; }
+            }
+        }
+    }
+  }
+}
+
+.creationPersonnage .apparenceStep .colorPicker > .Container + .Container > .span {
+    margin-top: 7px;
+}
+
+// Permit headroom on hover while keeping both sides and the bottom inside each card.
+.creationPersonnage .menu .menuContent .characterStep .parentList .character {
+    overflow: visible;
+    clip-path: inset(-12px 0 0);
+}
+
+.creationPersonnage .menu .menuContent .apparenceStep .apperanceSelector .colorPicker {
+    > .span { margin: 7px 0 0; }
+    .opacityContainer { min-height: 24px; }
+    .opacity { padding: 6px 0; }
+}
+
+@keyframes creatorParentPreviewReveal {
+    from { opacity: .2; }
+    to { opacity: 1; }
+}
+.creationPersonnage .characterStep .selectedParentsImage {
+    animation: creatorParentPreviewReveal 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .characterStep .selectedParentsImage { animation: none; }
+}
+
+.creationPersonnage .menu .menuContent .apparenceStep.eyePaletteOpen {
+    > .apperanceSelector { flex: 0 0 0; height: 0; min-height: 0; overflow: visible; }
+    .apparenceButton.selected { background: rgba(94,108,182,.3); }
+}
+
+
+// Shared Vision treatment for character recovery and skin actions.
+.creationPersonnage .menu .menuContent {
+    .identityStep > .creatorUtilityButton,
+    .skinTools .creatorUtilityButton {
+        appearance: none;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 36px;
+        height: auto;
+        flex-shrink: 0;
+        padding: 9px 12px;
+        border: 0;
+        box-shadow: none;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, .22);
+        color: #fff;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.5;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        transition: background-color 250ms ease, color 250ms ease;
+        &:hover:not(:disabled) {
+            background: rgba(94, 108, 182, .31);
+            box-shadow: none;
+        }
+        &:focus-visible { outline: 2px solid #98a6d5; outline-offset: 2px; }
+        &:disabled { opacity: .5; cursor: wait; }
+    }
+    .creatorRecoveryStatus {
+        margin: 0;
+        padding: 4px 8px;
+        color: rgba(255, 255, 255, .8);
+        font: 400 12px/1.5 'Montserrat', sans-serif;
+    }
+    .skinTools .recoverable { gap: 6px; margin-left: 0 !important; }
+}
+
+// Share the bottom baseline with the music player, with room for its fixed width.
+.creationPersonnage .creatorKeyHints {
+    bottom: 20px;
+    right: calc(clamp(24px, 2.4vw, 44px) + 356px);
+    > div:not(.unavailable):hover { background-color: rgba(94,108,182,.31); }
+}
+@media (max-width: 1100px) {
+    .creationPersonnage .creatorKeyHints { bottom: 158px; right: clamp(24px,2.4vw,44px); }
+}
+
+.creationPersonnage .menu .menuContent .skinTools {
+    .xmlImportOverlay { background: rgba(0,0,0,.15); }
+    .xmlImportModal {
+        border: 0; border-radius: 12px; background: rgba(0,0,0,.48);
+        textarea { border: 0; border-radius: 8px; background: rgba(0,0,0,.22); }
+    }
+    .xmlImportActions .creatorUtilityButton {
+        border: 0; border-radius: 4px; box-shadow: none; background: rgba(255,255,255,.88); color: #666;
+        &:hover:not(:disabled) { background: #fff; color: #444; box-shadow: none; }
+        &.creatorPrimaryAction {
+            background: rgba(27,105,63,.38); color: rgba(255,255,255,.85);
+            &:hover:not(:disabled) { background: rgba(37,117,72,.66); color: #fff; }
+        }
+    }
+}
+
+// Rangée continue : les portraits restent montés pendant le défilement.
+.creationPersonnage .menu .menuContent .characterStep .parentCarousel {
+    width: 100%; margin-top: 6px; overscroll-behavior: contain;
+    .parentCarouselWindow { overflow: hidden; width: 100%; padding: 3px 0; }
+    .parentCarouselTrack { display: flex; gap: 12px; width: 100%; transition: transform 320ms cubic-bezier(.22,.61,.36,1); }
+    .parentPortrait {
+        appearance: none; position: relative; flex: 0 0 calc((100% - 36px) / 4); min-width: 0;
+        height: 91px; padding: 0; border: 1px solid transparent; background: rgba(0,0,0,.22);
+        color: white; overflow: hidden; cursor: pointer; font: inherit;
+        img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+        span { position: absolute; bottom: 0; left: 0; right: 0; padding: 12px 2px 4px; font-size: 10px;
+            background: linear-gradient(transparent,rgba(0,0,0,.65)); text-align: center; }
+        &.selected { background: rgba(106,114,174,.55); border-color: #a0a7d3; }
+        &:hover,&:focus-visible { border-color: #c7cbea; outline: none; }
+    }
+    .parentScrollRange {
+        appearance: none; display: block; width: 100%; height: 4px; padding: 0; margin: 10px 0 3px;
+        border: 0; border-radius: 4px; background: rgba(255,255,255,.17); cursor: ew-resize;
+        &::-webkit-slider-thumb { appearance: none; width: 34px; height: 5px; border-radius: 4px; background: #a3acd7; }
+        &::-moz-range-thumb { width: 34px; height: 5px; border: 0; border-radius: 4px; background: #a3acd7; }
+        &:focus-visible { outline: 1px solid #c7cbea; outline-offset: 4px; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .creationPersonnage .menu .menuContent .characterStep .parentCarousel .parentCarouselTrack { transition: none; }
+}
+.creationPersonnage .menu .menuContent .characterStep .parentCarousel {
+    .parentCarouselWindow { mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
+    .parentPortrait {
+        border: 0; transition: background-color 220ms ease, filter 220ms ease;
+        img { transition: transform 260ms ease, filter 260ms ease; }
+        &:hover, &:focus-visible { outline: none; border: 0; background: rgba(115,123,179,.4); }
+        &:hover img, &:focus-visible img { transform: scale(1.06); filter: brightness(1.15); }
+        &.selected { border: 0; background: rgba(106,114,174,.55); }
+    }
+    .parentScrollRange {
+        height: 7px; margin-top: 12px; transition: background-color 200ms ease;
+        &::-webkit-slider-thumb { width: 44px; height: 9px; transition: background-color 200ms ease, box-shadow 200ms ease; }
+        &::-moz-range-thumb { width: 44px; height: 9px; }
+        &:hover { background: rgba(255,255,255,.27); }
+        &:hover::-webkit-slider-thumb { background: #d5dcff; box-shadow: 0 0 8px rgba(160,178,255,.35); }
+        &:hover::-moz-range-thumb { background: #d5dcff; }
+    }
+}
+.creationPersonnage .menu .menuContent .characterStep .parentCarousel .parentScrollRange {
+    cursor: pointer; transform-origin: center; transition: transform 200ms ease, background-color 200ms ease;
+    &:hover { transform: scale(1.025,1.12); }
+    &::-webkit-slider-thumb { width: 66px; cursor: pointer; }
+    &::-moz-range-thumb { width: 66px; cursor: pointer; }
+}
+
+/* fw : bannière de repli (aucune image fournie par le jeu). */
+.creationPersonnage .fwBannerFallback {
+  height: 100%; min-height: 96px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 18px 22px; background: linear-gradient(135deg, rgba(94, 108, 182, 0.35), rgba(14, 16, 23, 0.6));
+  font-family: 'Montserrat', sans-serif; color: #fff;
+  span { font-size: 11px; letter-spacing: 0.24em; opacity: 0.6; }
+  strong { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+}

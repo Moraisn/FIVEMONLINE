@@ -1,0 +1,69 @@
+.job-badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+
+    scale: var(--scale, 1);
+    transform-origin: left top;
+    z-index: 1000;
+
+    &__icon {
+        img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: contain;
+        }
+    }
+
+    &__avatar {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid;
+
+        span {
+            font-family: "Montserrat";
+            font-weight: 400;
+            font-size: 28px;
+            color: #fff;
+            letter-spacing: 1px;
+            text-shadow: none;
+        }
+    }
+
+    &__info {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    &__name {
+        color: #fff;
+        font-family: Montserrat, sans-serif;
+        font-size: 17.6px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        line-height: 1.2;
+        text-shadow: none;
+    }
+
+    &__rank {
+        color: #fff;
+        font-family: Montserrat, sans-serif;
+        font-size: 12.8px;
+        font-weight: 400;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        line-height: 1.2;
+        text-shadow: none;
+    }
+}

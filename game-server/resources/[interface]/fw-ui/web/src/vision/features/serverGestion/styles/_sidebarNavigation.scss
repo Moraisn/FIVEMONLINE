@@ -1,0 +1,56 @@
+// Shared quiet styling for category navigation throughout management.
+@mixin button {
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(255, 255, 255, .8);
+    font-family: Montserrat, sans-serif;
+    font-weight: 300;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transform: none;
+    transition: background-color 380ms ease, border-color 380ms ease,
+        box-shadow 380ms ease, color 380ms ease, font-weight 380ms ease;
+
+    &::before { display: none; }
+    > svg, > span > :is(svg, img) {
+        color: #fff;
+        opacity: 1 !important;
+        transform: none;
+        flex-shrink: 0;
+    }
+    &:is(:hover, :focus-visible):not(:disabled) {
+        background: rgba(230, 237, 245, .09);
+        color: #fff;
+        font-weight: 450;
+        box-shadow: 0 0 14px rgba(230, 237, 245, .05);
+        > svg, > span > :is(svg, img) { transform: none; }
+    }
+    &.selected, &[aria-current='page'] {
+        border-left-color: rgba(190, 204, 233, .7);
+        background: rgba(145, 165, 200, .16);
+        color: #fff;
+        font-weight: 450;
+        &:is(:hover, :focus-visible):not(:disabled) { background: rgba(145, 165, 200, .22); }
+    }
+    &:focus-visible { outline: 1px solid rgba(230, 237, 245, .5); outline-offset: -1px; }
+    &:disabled { opacity: .35; cursor: not-allowed; }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+@mixin compactButton {
+    min-height: clamp(32px, 4.3vh, 42px);
+    padding: .8vh .7vw;
+    gap: .75vw;
+    font-size: clamp(8px, min(1.15vh, .65vw), 12px);
+    @include button;
+}

@@ -10,7 +10,26 @@ game-server/cache/
 game-server/txData/
 game-server/config/secrets.cfg
 # Commercial escrowed resources are never committed (license)
-game-server/resources/[integrations]/lb-phone/
+game-server/resources/\[integrations\]/lb-phone/
 # Local scratch
 .DS_Store
 Thumbs.db
+
+# Miroir des visuels du CDN (volumineux, téléversé sur le CDN, jamais versionné) — D-115
+cdn-mirror/
+
+# Binaires FXServer (artefacts Cfx.re) — installés localement, jamais versionnés
+fxserver/
+
+# Dépendances tierces copiées localement (oxmysql…) — voir docs/DEPLOYMENT.md
+game-server/resources/\[deps\]/
+
+# Instance MariaDB locale de développement (données + mot de passe root) — jamais versionnée
+database/local/
+
+# Contenus streamés Vision (vêtements, véhicules, armes, maps) : jonctions / copies locales, jamais versionnés
+game-server/resources/\[contrib\]/
+game-server/resources/\[mapping\]/
+
+# Historique de la console FXServer
+.replxx_history

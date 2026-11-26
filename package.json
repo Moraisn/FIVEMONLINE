@@ -10,6 +10,12 @@
   "scripts": {
     "test": "node --test --experimental-strip-types \"tests/unit/**/*.test.ts\"",
     "sim": "node --experimental-strip-types tools/economy-sim/run.ts",
+    "cdn:serve": "python -m http.server 4180 --bind 127.0.0.1 --directory cdn-mirror",
+    "cdn:mirror": "node --experimental-strip-types tools/cdn/mirror-vision.ts",
+    "cdn:items": "node --experimental-strip-types tools/cdn/mirror-items.ts",
+    "cdn:mirror:static": "node --experimental-strip-types tools/cdn/mirror-vision.ts --static",
+    "seed:test": "node --experimental-strip-types tools/import/seed-test-content.ts",
+    "import:items": "node --experimental-strip-types tools/import/vision-items.ts",
     "migrate": "node --experimental-strip-types tools/migrate/run.ts",
     "build:core": "npm --prefix \"game-server/resources/[core]/fw-core\" run build",
     "build:ui": "npm --prefix \"game-server/resources/[interface]/fw-ui/web\" run build",

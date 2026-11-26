@@ -12,7 +12,14 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@utils/*": ["./src/vision/utils/*"],
+      "@hooks/*": ["./src/vision/hook/*"],
+      "@assets/*": ["./src/vision/assets/*"],
+      "@/*": ["./src/vision/*"]
+    }
   },
   "include": ["src"]
 }

@@ -1,0 +1,1379 @@
+.newgrandcatalogue.studioShop {
+  --shop-width: clamp(330px, 26vw, 460px);
+  --shop-margin: clamp(24px, 2.4vw, 44px);
+  --shop-accent: var(--clothing-accent, #b8d9ff);
+  color: #f7f9fc;
+  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--shop-width) + var(--shop-margin) * 2); pointer-events: none; background: linear-gradient(90deg, rgba(var(--clothing-surface, 30,40,54),.24), transparent); }
+  .newgrandcatalogue__navbar { left: var(--shop-margin); width: var(--shop-width); background: transparent; box-shadow: none; }
+  .studioShopTitle { display: flex; align-items: center; gap: .25em; flex: 0 0 12.5vh; font: 500 clamp(25px,1.85vw,36px)/1.2 'Montserrat',sans-serif; letter-spacing: -.8px; white-space: nowrap; span { color: var(--shop-accent); } }
+  .newgrandcatalogue__navbar__banner, .newgrandcatalogue__navbar__linecolor { display: none; }
+  .newgrandcatalogue__navbar__headCategory { background: transparent; margin: 0; height: clamp(48px,5.3vh,60px); border-block: 1px solid rgba(255,255,255,.2); font-size: 12px; }
+  .newgrandcatalogue__navbar__headCategory__container__item,
+  .newgrandcatalogue__navbar__headCategory__container__itemNo { background: transparent; color: rgba(255,255,255,.65); letter-spacing: 0; &:hover { color: #fff; background: rgba(255,255,255,.09); } &.active { color: #fff; border-bottom-color: var(--shop-accent); background: radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 144,201,255),.45),transparent 80%); } }
+  .newgrandcatalogue__navbar__container { width: 100%; margin: 24px 0 0; padding: 0; gap: 8px; grid-auto-rows: calc((var(--shop-width) - 16px) / 3); grid-template-columns: repeat(3,minmax(0,1fr)); scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .newgrandcatalogue__navbar__container__item { box-sizing: border-box; height: 100%; min-height: 0; min-width: 0; aspect-ratio: auto; border: 0; border-radius: 5px; background: rgba(var(--clothing-surface, 56,66,79),.20); box-shadow: none; animation: none; transition: background 180ms ease;
+    &:hover, &.active { background: rgba(var(--clothing-glow, 153,196,237),.30); border: 0; box-shadow: none; }
+    .label { font-size: 11px; color: rgba(255,255,255,.86); }
+    .price { left: 50%; right: auto; bottom: 8px; transform: translateX(-50%); text-align: center; color: #58d17b; background: transparent; border: 0; box-shadow: none; font-size: 12px; white-space: nowrap; }
+    img { object-fit: contain; }
+  }
+  .newgrandcatalogue__navbar__button { width: 100%; margin: 24px 0 4vh; }
+  .newgrandcatalogue__navbar__button__buyType2, .newgrandcatalogue__navbar__button__buy { height: 42px; border: 0; border-radius: 4px; background: rgba(65,143,111,.48); font-size: 12px; letter-spacing: 0; &:hover { background: rgba(65,163,121,.65); border: 0; } }
+  .newgrandcatalogue__newCategory { width: 20vw; bottom: 4vh; margin: 0; }
+  .newgrandcatalogue__newCategory__container__item { border: 0; background: rgba(var(--clothing-surface, 56,66,79),.20); border-radius: 5px; &:hover, &.active { border: 0; background: rgba(var(--clothing-glow, 153,196,237),.30); } }
+  .newgrandcatalogue__qtyCtrl { background: rgba(var(--clothing-surface, 56,66,79),.35); border-color: rgba(255,255,255,.16); }
+}
+
+.newgrandcatalogue.studioShop .studioShopNone { position: absolute; top: 50%; left: 50%; display: block; width: 70px; height: 70px; text-align: center; color: #f7f9fc; font: 300 70px/1 Montserrat, sans-serif; pointer-events: none; transform: translate(-50%, -50%) scale(1); transform-origin: center; will-change: transform; transition: transform 450ms cubic-bezier(.22,.61,.36,1); }
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item:hover .studioShopNone, .newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item.active .studioShopNone { transform: translate(-50%, -50%) scale(1.08); }
+
+// Compact quantity control, with an editable count and increment action.
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item {
+  &.qtyActive .price { bottom: 8px; }
+  .newgrandcatalogue__qtyCtrl {
+    top: 8px; right: 8px; bottom: auto; left: auto;
+    align-items: center; gap: 2px; padding: 0;
+    background: transparent; border: 0; box-shadow: none;
+    button:first-child { display: flex; }
+    button {
+      flex: 0 0 20px; width: 20px; height: 24px;
+      color: #fff; background: transparent; font-size: 20px; font-weight: 400;
+      border-radius: 4px; background: rgba(var(--clothing-glow, 153,196,237),0); box-shadow: inset 0 0 0 1px rgba(var(--clothing-glow, 184,217,255),0), 0 0 8px rgba(var(--clothing-glow, 144,201,255),0); transition: background-color 220ms ease, box-shadow 220ms ease, color 220ms ease;
+      &:hover { background-color: rgba(var(--clothing-glow, 153,196,237),.35); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--clothing-glow, 184,217,255),.45), 0 0 8px rgba(var(--clothing-glow, 144,201,255),.2); }
+      &:focus-visible { outline: 1px solid var(--clothing-accent, #b8d9ff); }
+    }
+    .newgrandcatalogue__qtyCtrl__input {
+      flex: 0 0 2ch; width: 2ch; height: 24px; line-height: 24px;
+      font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 500;
+      color: #fff; background: transparent; border: 0; text-align: center;
+      &:focus { background: transparent; outline: 0; box-shadow: 0 1px 0 var(--clothing-accent, #b8d9ff); }
+    }
+  }
+}
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item .newgrandcatalogue__qtyCtrl.quantitySingle {
+  button:first-child, .newgrandcatalogue__qtyCtrl__input { display: none; }
+}
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__button {
+  gap: 16px;
+  .studioShopCancel,
+  .newgrandcatalogue__navbar__button__buyType2,
+  .newgrandcatalogue__navbar__button__buyTypePremium {
+    box-sizing: border-box; flex: 1 1 0; min-width: 0; width: auto;
+    height: 42px; margin: 0; border: 0; border-radius: 4px;
+    color: #f7f9fc; font: 500 12px Montserrat, sans-serif;
+    cursor: pointer; transition: background-color 200ms ease;
+  }
+  .studioShopCancel { background: rgba(var(--clothing-surface, 56,66,79),.20); }
+  .studioShopCancel:hover { background: rgba(var(--clothing-glow, 200,222,245),.25); }
+  .studioShopCancel:focus-visible { outline: 1px solid var(--clothing-accent, #b8d9ff); }
+  .newgrandcatalogue__navbar__button__buyType2 { background: rgba(65,143,111,.48); }
+  .newgrandcatalogue__navbar__button__buyType2:hover { background: rgba(65,163,121,.65); }
+}
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item .newgrandcatalogue__qtyCtrl {
+  button:last-child:hover {
+    background-color: rgba(88,209,123,.30);
+    box-shadow: none; border: 0;
+    color: #8ee6aa;
+  }
+  button:first-child:hover {
+    background-color: rgba(230,91,91,.30);
+    box-shadow: none; border: 0;
+    color: #ffaaaa;
+  }
+}
+// Exact typography, geometry and interaction colors of the creator footer.
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__button {
+  gap: 16px;
+  .studioShopCancel,
+  .newgrandcatalogue__navbar__button__buyType2,
+  .newgrandcatalogue__navbar__button__buyTypePremium {
+    position: static; display: flex; align-items: center; justify-content: center;
+    flex: 1 1 0; min-width: 0; width: auto; height: 42px; margin: 0; padding: 0 16px;
+    border: 0; border-radius: 4px; color: #f5f5f5; box-shadow: none;
+    font: 400 13px 'Montserrat', sans-serif; text-transform: none; letter-spacing: normal;
+    transform: none; scale: 1; filter: none;
+    transition: background-color 450ms ease, color 450ms ease;
+    &::after { content: none; }
+    &:hover, &:active { transform: none; scale: 1; filter: none; }
+    &:focus-visible { outline: 2px solid var(--clothing-accent, #b8d9ff); outline-offset: 3px; }
+  }
+  .studioShopCancel {
+    background: rgba(25,25,25,.14);
+    &:hover, &:focus-visible { background: var(--clothing-accent, #b8d9ff); color: #fff; }
+  }
+  .newgrandcatalogue__navbar__button__buyType2,
+  .newgrandcatalogue__navbar__button__buyTypePremium {
+    background: rgba(27,115,66,.45);
+    &:hover { background: rgba(64,158,104,.96); }
+  }
+}
+.newgrandcatalogue.studioShop .newgrandcatalogue__newCategory__container__item {
+  position: relative; overflow: hidden; isolation: isolate;
+  &::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+    border-bottom: 2px solid var(--clothing-accent, #c4e3ff);
+    background: radial-gradient(ellipse 85% 100% at 50% 110%, rgba(var(--clothing-glow, 164,214,255),.62), rgba(var(--clothing-glow, 164,214,255),.18) 45%, transparent 85%);
+    opacity: 0; transition: opacity 350ms ease;
+  }
+  &.active {
+    background: rgba(var(--clothing-surface, 56,66,79),.20);
+    &::after { opacity: 1; }
+    img { opacity: 1; }
+  }
+}
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__headCategory__container__item {
+  position: relative;
+  &::before {
+    content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px;
+    pointer-events: none; opacity: 0; transition: opacity 350ms ease;
+    background: linear-gradient(to right, transparent, var(--clothing-accent, #b8d9ff) 25%, var(--clothing-accent, #b8d9ff) 75%, transparent);
+  }
+  &.active::before { opacity: 1; }
+}
+
+// Rounded Binco item previews only.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item { border-radius: 35px; }
+.newgrandcatalogue.studioShop.studioBincoRounded[data-clothing-view="true"] .newgrandcatalogue__navbar__container__item { border-radius: 12px; }
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__newCategory__container__item {
+  &::before {
+    content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px;
+    pointer-events: none; z-index: 2; opacity: 0; transition: opacity 350ms ease;
+    background: linear-gradient(to right, transparent, var(--clothing-accent, #c4e3ff) 25%, var(--clothing-accent, #c4e3ff) 75%, transparent);
+  }
+  &.active {
+    background: rgba(var(--clothing-glow, 153,196,237),.22);
+    &::before { opacity: 1; }
+    &::after {
+      background: radial-gradient(ellipse 95% 110% at 50% 110%, rgba(var(--clothing-glow, 164,214,255),.78), rgba(var(--clothing-glow, 164,214,255),.30) 48%, transparent 90%);
+    }
+  }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item[data-hover-details="true"] .catalogueItemId {
+  top: 14px; left: 20px; padding: 0; background: transparent; border: 0;
+  color: #fff; font: 500 12px/1.2 'Montserrat', sans-serif;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item[data-hover-details="true"] {
+  .catalogueItemId {
+    transform: translateY(-3px);
+    transition: opacity 280ms ease, transform 280ms ease;
+  }
+  &:hover .catalogueItemId { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item[data-hover-details="true"] .catalogueItemId {
+    transition: none; transform: none;
+  }
+}
+// Keep the selected clothing item illuminated after the pointer leaves.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item {
+  &::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 105% at 50% 110%, rgba(var(--clothing-glow, 184,225,255),.65), rgba(var(--clothing-glow, 153,205,247),.20) 55%, transparent 90%);
+    opacity: 0; transition: opacity 300ms ease;
+  }
+  &.active {
+    background: rgba(var(--clothing-glow, 153,196,237),.36);
+    &::after { opacity: 1; }
+  }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: calc((var(--shop-width) - 16px) / 3);
+  gap: 8px;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item.active::after {
+  box-shadow: inset 0 0 0 1px var(--clothing-accent, #b8d9ff);
+}
+// Place Binco actions beside the list, leaving its full height for items.
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__navbar__button {
+    position: absolute; left: calc(100% + 24px); bottom: 4vh;
+    width: clamp(280px, 20vw, 360px); margin: 0; z-index: 5;
+  }
+  .newgrandcatalogue__navbar__container { margin-bottom: 4vh; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  --shop-margin: 14px;
+  --shop-width: calc(clamp(360px, 28vw, 510px) + clamp(24px, 2.4vw, 44px) - 14px);
+  .studioShopTitle { flex-basis: 10vh; }
+  .newgrandcatalogue__navbar__container { margin-top: 12px; }
+  .newgrandcatalogue__navbar__container { margin-bottom: 16px; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__button {
+  left: calc(100% + 28px); bottom: 16px;
+  width: clamp(220px, 14vw, 260px);
+  .studioShopCancel { display: none; }
+}
+.newgrandcatalogue.studioShop .newgrandcatalogue__newCategory__container__item.active img {
+  transform: scale(1.05);
+  opacity: 1;
+}
+
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__newCategory { bottom: 16px; margin-bottom: 0; }
+  .newgrandcatalogue__navbar__button { gap: 10px; width: clamp(272px, 17vw, 312px); }
+  .newgrandcatalogue__navbar__button__buyType2 { flex: 1; min-width: 0; }
+  .clothingCart { position: relative; flex: 0 0 42px; }
+  .clothingCart button { cursor: pointer; color: #fff; font: 400 13px Montserrat, sans-serif; border: 0; border-radius: 4px; }
+  .clothingCartAdd { width: 42px; height: 42px; background: rgba(25,25,25,.24); display: grid; place-items: center; transition: background 250ms ease; }
+  .clothingCartAdd:hover { background: rgba(var(--clothing-glow, 184,217,255),.38); }
+  .clothingCartAdd img { width: 23px; height: 23px; filter: brightness(0) invert(1); }
+  .clothingCart button:disabled { opacity: .4; cursor: default; }
+  .clothingCartCount { position: absolute; top: -9px; right: -7px; min-width: 22px; height: 22px; background: #448866; }
+  .clothingCartPanel { position: absolute; bottom: 54px; left: 0; width: 310px; padding: 16px; border-radius: 12px; background: rgba(var(--clothing-surface, 31,45,59),.94); box-shadow: inset 0 0 0 1px rgba(var(--clothing-glow, 184,217,255),.4); font: 400 12px Montserrat,sans-serif; }
+  .clothingCartPanel header, .clothingCartItems > div { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; }
+  .clothingCartPanel header span, .clothingCartItems > div > span:first-child { flex: 1; }
+  .clothingCartPanel header button, .clothingCartItems button { background: transparent; font-size: 20px; }
+  .clothingCartItems { max-height: 35vh; overflow-y: auto; }
+  .clothingCartCheckout { width: 100%; min-height: 42px; background: rgba(64,158,104,.8); }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__navbar__container__item {
+    isolation: isolate;
+    &::after { z-index: -1; }
+    .price { top: 14px; right: 18px; bottom: auto; left: auto; transform: none; z-index: 3; }
+  }
+  .accessoryGroup { color: #f5f5f5; padding: 0; cursor: pointer; }
+  .accessoryGroup svg { width: 36px; height: 36px; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item:has(.studioShopNone) {
+  .label { opacity: 0; transition: opacity 280ms ease; }
+  &:hover .label { opacity: 1; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item {
+  .catalogueItemId, .price { top: 14px; height: 18px; line-height: 18px; font-size: 13px; z-index: 5; }
+  .catalogueItemId { left: 20px; }
+  .price { right: 20px; font-size: 13px; }
+  > img { position: absolute; inset: 0; width: 92%; height: 84%; max-height: 84%; max-width: 92%; object-fit: contain; margin: auto; padding: 0; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCartAdd {
+  background: rgba(25,25,25,.14);
+  transition: background-color 450ms ease, color 450ms ease;
+  &:hover, &:focus-visible { background: var(--clothing-accent, #b8d9ff); color: #fff; }
+}
+@keyframes revealClothingAccessory {
+  from { opacity: 0; transform: translateX(38px) scale(.92); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__container__item.accessoryRevealed {
+  animation: revealClothingAccessory 380ms cubic-bezier(.22,.61,.36,1) both;
+  @for $i from 2 through 5 { &:nth-child(#{$i}) { animation-delay: #{($i - 2) * 45}ms; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__container__item.accessoryRevealed { animation: none; }
+}
+// Independent of the catalogue's optional product-name visibility.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item {
+  .studioShopNoneLabel {
+    position: absolute; bottom: 14px; left: 18px; right: 18px; z-index: 5;
+    text-align: center; color: #f5f5f5; font: 400 11px/16px Montserrat, sans-serif;
+    opacity: 0; transform: translateY(3px); pointer-events: none;
+    transition: opacity 280ms ease, transform 280ms ease;
+  }
+  &:hover .studioShopNoneLabel { opacity: 1; transform: translateY(0); }
+  &:has(.studioShopNone) .label { display: none; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .clothingCart { position: static; }
+  .clothingCartPanel {
+    left: 0; right: auto; bottom: 54px; width: calc(100% - 52px);
+    box-sizing: border-box; padding: 0 8px;
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    backdrop-filter: none;
+  }
+  .clothingCartPanel header { display: none; }
+  .clothingCartItems > div { min-height: 24px; padding-bottom: 8px; }
+  .clothingCartItems > div > span { white-space: nowrap; }
+  .clothingCartCheckout { margin-top: 8px; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__navbar__button:has(.clothingCart) > .newgrandcatalogue__navbar__button__buyType2,
+  .newgrandcatalogue__navbar__button:has(.clothingCart) > .newgrandcatalogue__navbar__button__buyTypePremium { display: none; }
+  .clothingCart { flex: 1; display: flex; gap: 10px; }
+  .clothingCart .clothingCartCheckout {
+    flex: 1; width: auto; height: 42px; min-height: 42px; margin: 0;
+    background: rgba(27,115,66,.45); color: #f5f5f5; border: 0; border-radius: 4px;
+    font: 400 13px Montserrat,sans-serif; transition: background-color 450ms ease,color 450ms ease;
+    &:hover:not(:disabled) { background: rgba(64,158,104,.96); }
+  }
+  .clothingCartAdd { flex: 0 0 42px; }
+  .newgrandcatalogue__newCategory { bottom: 68px; }
+  .clothingKeyHints {
+    position: fixed; right: 2vw; bottom: 16px; z-index: 20; display: flex; gap: 16px;
+    button {
+      display: flex; align-items: center; gap: 18px; padding: 5px 6px 5px 18px;
+      border: 1px solid rgba(255,255,255,.1); border-radius: 5px; background: rgba(var(--clothing-surface, 53,61,73),.26);
+      color: #f5f8fc; font: 500 10px Montserrat,sans-serif; text-transform: uppercase;
+      &:hover { background: rgba(var(--clothing-surface, 97,121,151),.45); }
+    }
+    kbd { display: grid; place-items: center; min-width: 51px; height: 26px; padding: 0 7px; border-radius: 3px; background: #f5f7fa; color: #28313d; font: 600 10px Montserrat,sans-serif; }
+  }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .accessoryGroup .accessoryPlus {
+  width: 32px; height: 32px; transform: rotate(45deg);
+  transition: transform 280ms ease;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .accessoryGroup:hover .accessoryPlus { transform: rotate(45deg) scale(1.08); }
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  > .clothingCart {
+    position: fixed; right: 11vw; bottom: 27vh; left: auto;
+    width: clamp(312px, 20vw, 396px); z-index: 20;
+  }
+  &:has(> .clothingCart) .newgrandcatalogue__navbar__button { display: none; }
+  .clothingCartPanel { width: calc(100% - 52px); }
+  .clothingKeyHints { right: 2vw; bottom: 16px; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__newCategory__label { color: #fff; opacity: 1; }
+  .accessoryGroup .accessoryPlus.isOpen { transform: rotate(0deg); }
+  .accessoryGroup:hover .accessoryPlus.isOpen { transform: rotate(0deg) scale(1.08); }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingKeyHints {
+  left: calc(var(--shop-margin) + var(--shop-width) + 14px);
+  right: auto;
+  bottom: 16px;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory {
+  bottom: 16px;
+  margin-bottom: 0;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingKeyHints button:disabled {
+  opacity: 1;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  > .clothingCart {
+    left: calc(var(--shop-margin) + var(--shop-width) + 14px);
+    right: auto; bottom: 16px; width: max-content;
+    display: grid; grid-template-columns: minmax(0, 1fr) 42px;
+    column-gap: 10px; row-gap: 12px;
+  }
+  .clothingCart .clothingCartCheckout { width: 100%; min-width: 0; }
+  .clothingCart .clothingKeyHints {
+    position: static; grid-column: 1 / -1; grid-row: 2;
+    width: max-content; gap: 16px;
+  }
+  .clothingCartPanel { bottom: 102px; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .clothingCartPanel { width: 100%; padding: 0; }
+  .clothingCartItems { display: flex; flex-wrap: wrap; gap: 8px; }
+  .clothingCartItems > div { position: relative; width: 58px; height: 58px; padding: 0; border-radius: 10px; background: rgba(var(--clothing-surface, 56,66,79),.25); }
+  .clothingCartThumbnail { width: 100%; height: 100%; object-fit: contain; padding: 7px; box-sizing: border-box; }
+  .clothingCartItems > div > button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; line-height: 18px; font-size: 16px; transition: background-color 220ms ease; }
+  .clothingCartItems > div > button:hover { background: rgba(230,91,91,.4); }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .clothingCartItems { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .clothingCartItems > div { width: 100%; height: 48px; min-height: 48px; background: transparent; display: flex; justify-content: space-between; align-items: center; }
+  .clothingCartThumbnail { width: 48px; height: 48px; padding: 5px; border-radius: 8px; background: rgba(var(--clothing-surface, 56,66,79),.25); }
+  .clothingCartItems > div > button { position: static; flex: 0 0 22px; width: 22px; height: 22px; line-height: 22px; margin-right: 4px; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  > .clothingCart { display: flex; align-items: center; width: max-content; gap: 10px; bottom: 16px; }
+  .clothingCart .clothingCartCheckout { flex: 0 0 210px; width: 210px; order: 0; }
+  .clothingCart .clothingKeyHints { display: contents; }
+  .clothingCart .clothingKeyHints[hidden], .clothingCartAdd[hidden] { display: none; }
+  .clothingKeyHints button:first-child { order: 1; }
+  .clothingCart .clothingCartAdd { order: 2; width: auto; flex: 0 0 auto; }
+  .clothingKeyHints button:last-child { order: 3; }
+  .clothingCart .clothingKeyHints button, .clothingCart .clothingCartAdd {
+    display: flex; align-items: center; gap: 12px; height: 42px; box-sizing: border-box;
+    padding: 5px 6px 5px 12px; font: 500 10px Montserrat,sans-serif; text-transform: uppercase;
+    background: rgba(var(--clothing-surface, 53,61,73),.26); border: 1px solid rgba(255,255,255,.1); border-radius: 5px;
+  }
+  .clothingCart .clothingCartAdd kbd { display: grid; place-items: center; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 3px; background: #f5f7fa; color: #28313d; font: 600 10px Montserrat,sans-serif; }
+  .clothingCart .clothingCartAdd:hover { background: var(--clothing-accent, #b8d9ff); }
+  .clothingCartPanel { bottom: 54px; width: 210px; }
+  .clothingCartCount { top: -22px; right: auto; left: 188px; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  > .clothingCart { gap: 8px; }
+  .clothingCartIconWrap { position: relative; order: 1; flex: 0 0 42px; }
+  .clothingCart .clothingCartAdd { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; }
+  .clothingCartAdd img, .clothingCartPlus { position: absolute; width: 23px; height: 23px; transition: transform 280ms ease, opacity 280ms ease; }
+  .clothingCartPlus { fill: none; stroke: white; stroke-width: 1.7; stroke-linecap: round; opacity: 0; transform: rotate(-90deg) scale(.5); }
+  .clothingCartAdd:not(:disabled):hover img { opacity: 0; transform: rotate(90deg) scale(.5); }
+  .clothingCartAdd:not(:disabled):hover .clothingCartPlus { opacity: 1; transform: rotate(0) scale(1); }
+  .clothingCartBadge { position: absolute; right: -5px; top: -10px; border: 0; border-radius: 4px; background: #408b69; color: white; min-width: 22px; height: 22px; cursor: pointer; }
+  .clothingCart .clothingKeyHints button { order: 2; gap: 7px; padding-left: 8px; }
+  .clothingCart .clothingKeyHints[hidden] { display: none; }
+  .clothingCartPanel { width: 260px; }
+  .clothingCartReference { flex: 1; padding-left: 12px; color: #fff; font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .clothingCartAdd img, .clothingCartPlus { transition: none; } }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCartItems > div > button { font-size: 21px; width: 28px; height: 28px; flex-basis: 28px; line-height: 28px; }
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item[data-hover-details="true"] {
+  .catalogueItemId, .price, &:hover .catalogueItemId, &:hover .price {
+    top: 14px; bottom: auto; height: 18px; margin: 0; padding: 0;
+    font: 600 13px/18px 'Montserrat', sans-serif;
+    transform: none; display: block; transition: opacity 280ms ease;
+  }
+  .catalogueItemId { left: 20px; right: auto; }
+  .price { right: 20px; left: auto; }
+}
+
+.newgrandcatalogue.studioShop:has(.newgrandcatalogue__navbar__containerType2) {
+ .newgrandcatalogue__navbar__containerType2 { width: 100%; margin: 0; padding: 0 0 16px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; overflow-y: auto; }
+ .newgrandcatalogue__navbar__containerType2__item { width: auto; margin: 0; height: 100px; border-radius: 12px; overflow: hidden; position: relative; }
+ .newgrandcatalogue__navbar__containerType2__item.big { grid-column: 1 / -1; height: 150px; }
+ .newgrandcatalogue__navbar__containerType2__item img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.newgrandcatalogue.studioShop .shopModeTabs {
+ display:flex; width:100%; flex-shrink:0; gap:8px; margin:0 0 12px;
+ button { flex:1; min-width:0; padding:12px 4px; border:1px solid rgba(var(--clothing-glow, 184,217,255),.22); border-radius:4px; background:rgba(var(--clothing-surface, 53,61,73),.20); color:rgba(255,255,255,.75); font:500 12px Montserrat,sans-serif; cursor:pointer; transition:background 450ms ease,color 450ms ease; }
+ button:hover, button:focus-visible, button.active { color:#fff; background:linear-gradient(to bottom,rgba(var(--clothing-glow, 198,221,245),.40),rgba(var(--clothing-glow, 157,190,222),.30) 47%,rgba(var(--clothing-glow, 115,147,179),.25)); }
+ button.active { border-color:var(--clothing-accent, #b8d9ff); }
+}
+
+.newgrandcatalogue.studioShop .shopQuickModes {
+ position:fixed; right:2vw; bottom:16px; z-index:10;
+ .shopQuickModesLabel { text-align:right; margin:0 10px 12px; color:#fff; font:500 12px Montserrat,sans-serif; }
+ .shopQuickModesButtons { display:flex; gap:6px; }
+ button { position:relative; display:grid; place-items:center; width:4.5vw; height:5vw; min-width:64px; min-height:70px; padding:14px; border:0; border-radius:5px; background:rgba(var(--clothing-surface, 56,66,79),.20); color:#fff; cursor:pointer; overflow:hidden; transition:background 300ms ease; }
+ button:hover, button:focus-visible, button[aria-pressed="true"] { background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 184,225,255),.65),rgba(var(--clothing-glow, 153,196,237),.30) 70%); box-shadow:inset 0 -1px var(--clothing-accent, #b8d9ff),inset 0 1px rgba(var(--clothing-glow, 184,217,255),.6); }
+ img,svg { width:75%; height:75%; object-fit:contain; transition:transform 350ms ease; }
+ img { filter:brightness(0) invert(1); }
+ button:hover img,button:hover svg,button[aria-pressed="true"] img,button[aria-pressed="true"] svg { transform:scale(1.08); }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingKeyHints button {
+ transition: background-color 450ms ease, color 450ms ease;
+ &:hover:not(:disabled), &:focus-visible:not(:disabled), &:active:not(:disabled) { background: var(--clothing-accent, #b8d9ff); color: #fff; }
+}
+.newgrandcatalogue.studioShop .shopQuickModes button:hover,
+.newgrandcatalogue.studioShop .shopQuickModes button:focus-visible,
+.newgrandcatalogue.studioShop .shopQuickModes button:active { background: radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 184,225,255),.65),rgba(var(--clothing-glow, 153,196,237),.30) 70%); }
+.newgrandcatalogue.studioShop .accessoryGroup .accessoryHideIcon { width:36px; height:36px; object-fit:contain; filter:brightness(0) invert(1); }
+
+.newgrandcatalogue.studioShop .shopModeTabs {
+ gap:0; height:clamp(48px,5.3vh,60px); box-sizing:border-box; margin:0 0 12px;
+ border-block:1px solid rgba(255,255,255,.2); background:transparent;
+ button { padding:0; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:rgba(255,255,255,.65); font:500 12px Montserrat,sans-serif; letter-spacing:0; }
+ button:hover, button:focus-visible { color:#fff; background:rgba(255,255,255,.09); }
+ button.active { color:#fff; border-color:transparent; border-bottom-color:var(--clothing-accent, #b8d9ff); background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 144,201,255),.45),transparent 80%); }
+}
+
+.newgrandcatalogue.studioShop .shopModeTabs button {
+ position:relative;
+ &::before { content:''; position:absolute; top:0; left:8px; right:8px; height:1px; pointer-events:none; opacity:0; transition:opacity 350ms ease; background:linear-gradient(to right,transparent,var(--clothing-accent, #b8d9ff) 25%,var(--clothing-accent, #b8d9ff) 75%,transparent); }
+ &.active::before { opacity:1; }
+}
+
+.newgrandcatalogue.studioShop:has(.newgrandcatalogue__navbar__containerType2) {
+ .newgrandcatalogue__navbar__containerType2 { flex:1; min-height:0; height:auto; box-sizing:border-box; grid-auto-rows:clamp(90px,12vh,128px); align-content:start; gap:12px; padding-bottom:16px; }
+ .newgrandcatalogue__navbar__containerType2__item, .newgrandcatalogue__navbar__containerType2__item.big, .newgrandcatalogue__navbar__containerType2__item.normal, .newgrandcatalogue__navbar__containerType2__item.semi { height:100%; min-height:0; }
+}
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbarTenue {
+ left:var(--shop-margin); width:var(--shop-width); height:100%; box-sizing:border-box; padding:0 0 16px; background:transparent; display:flex; flex-direction:column; gap:12px; overflow-y:auto;
+ > h1 { display:flex; align-items:center; flex-shrink:0; min-height:10vh; margin:0; font:500 clamp(25px,1.85vw,36px)/1.2 Montserrat,sans-serif; letter-spacing:-.8px; }
+ .shopModeTabs { margin:0; }
+ > .vetement, > .accessoires, > .inputText { position:static; transform:none; width:100%; justify-content:flex-start; font:500 12px Montserrat,sans-serif; text-align:left; }
+ > .inputText { margin-top:auto; padding-top:20px; }
+ > input { position:static; width:100%; box-sizing:border-box; padding:12px; min-height:42px; border:1px solid rgba(var(--clothing-glow, 184,217,255),.25); border-radius:5px; background:rgba(var(--clothing-surface, 56,66,79),.25); font:400 13px Montserrat,sans-serif; }
+ > input:hover, > input:focus { background:rgba(var(--clothing-glow, 153,196,237),.20); border:1px solid var(--clothing-accent, #b8d9ff); }
+ .newgrandcatalogue__navbarTenue__containerTop, .newgrandcatalogue__navbarTenue__containerBottom { position:static; transform:none; margin:0; padding:0; width:100%; height:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; overflow:visible; }
+ .newgrandcatalogue__navbarTenue__containerTop__item, .newgrandcatalogue__navbarTenue__containerBottom__item { position:relative; width:100%; height:auto; aspect-ratio:1; margin:0; border-radius:35px; background:rgba(var(--clothing-surface, 56,66,79),.20); overflow:hidden; }
+ .newgrandcatalogue__navbarTenue__containerTop__item img, .newgrandcatalogue__navbarTenue__containerBottom__item img { position:absolute; inset:0; margin:auto; transform:none; width:80%; height:75%; object-fit:contain; }
+ .newgrandcatalogue__navbarTenue__button { position:static; transform:none; width:100%; margin:0; padding:0; }
+ .newgrandcatalogue__navbarTenue__button__buyType2 { height:42px; width:100%; margin:0; border:0; border-radius:4px; background:rgba(27,115,66,.45); font:400 13px Montserrat,sans-serif; display:grid; place-items:center; }
+ .newgrandcatalogue__navbarTenue__button__buyType2:hover { background:rgba(64,158,104,.96); }
+}
+
+.newgrandcatalogue.studioShop:has(.shopModeTabs) {
+ .newgrandcatalogue__navbar, .newgrandcatalogue__navbarTenue { animation:none; }
+ .newgrandcatalogue__navbar__containerType2, .newgrandcatalogue__navbar__containerType2__item { animation:none; }
+}
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbarTenue {
+ > .inputText { margin-top:0; padding-top:0; }
+ .newgrandcatalogue__navbarTenue__button { margin-top:auto; }
+ .newgrandcatalogue__navbarTenue__containerTop__item, .newgrandcatalogue__navbarTenue__containerBottom__item {
+  isolation:isolate;
+  &::before { background:radial-gradient(ellipse 90% 105% at 50% 110%,rgba(var(--clothing-glow, 184,225,255),.65),rgba(var(--clothing-glow, 153,205,247),.20) 55%,transparent 90%); border-radius:inherit; }
+  &:hover, &.active { background:rgba(var(--clothing-glow, 153,196,237),.30); box-shadow:inset 0 0 0 1px var(--clothing-accent, #b8d9ff); }
+ }
+}
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbarTenue {
+ > h1.studioShopTitle { flex:0 0 10vh; min-height:0; margin:0 0 -12px; padding:0; }
+ .newgrandcatalogue__navbarTenue__button { display:flex; gap:10px; flex-shrink:0; }
+ .newgrandcatalogue__navbarTenue__button__buyType2 { flex:1; width:auto; }
+ .shopMyOutfitsButton { flex:1; height:42px; border:0; border-radius:4px; background:rgba(25,25,25,.14); color:#fff; font:400 13px Montserrat,sans-serif; cursor:pointer; transition:background-color 450ms ease; }
+ .shopMyOutfitsButton:hover, .shopMyOutfitsButton:focus-visible { background:var(--clothing-accent, #b8d9ff); }
+ .shopMyOutfits { padding:14px; border-radius:8px; background:rgba(var(--clothing-surface, 56,66,79),.3); color:white; font:400 13px Montserrat,sans-serif; max-height:25vh; overflow:auto; }
+ .shopMyOutfits header { display:flex; justify-content:space-between; align-items:center; }
+ .shopMyOutfits header button { border:0; background:transparent; color:white; font-size:22px; cursor:pointer; }
+}
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__containerType2.shopReadyCategories { grid-auto-rows:9.8vh; gap:1.4vh; align-content:start; }
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbarTenue {
+ top:0;
+ > .newgrandcatalogue__navbarTenue__linecolor, > .newgrandcatalogue__navbarTenue__banner { display:none; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingKeyHints.clothingKeyHintsRight {
+ display:flex; position:fixed; left:auto; right:2vw; bottom:16px; gap:8px; width:auto; margin:0; z-index:20;
+ &[hidden] { display:none; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded {
+ .shopMyOutfits { flex:0 0 auto; margin-top:auto; padding:0; background:transparent; border-radius:0; max-height:none; overflow:visible; }
+ .shopMyOutfits header { margin-bottom:8px; font-size:12px; font-weight:600; }
+ .shopMyOutfitsGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:38vh; overflow-y:auto; }
+ .shopMyOutfitCard { aspect-ratio:1; min-width:0; border:1px solid transparent; border-radius:35px; background:rgba(var(--clothing-surface, 56,66,79),.20); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:12px; box-sizing:border-box; color:white; transition:background 250ms ease,border-color 250ms ease; }
+ .shopMyOutfitCard svg { width:48%; height:48%; flex-shrink:0; }
+ .shopMyOutfitCard span { font:400 11px Montserrat,sans-serif; text-align:center; }
+ .shopMyOutfitCard:not(.isEmpty):hover { border-color:var(--clothing-accent, #b8d9ff); background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 184,217,255),.65),rgba(var(--clothing-glow, 184,217,255),.12)); }
+ .shopMyOutfitCard.isEmpty span { opacity:.45; }
+ .shopMyOutfits + .newgrandcatalogue__navbarTenue__button { margin-top:0; }
+}
+
+.newgrandcatalogue.studioShop:has(.shopClothingCategories) {
+ .newgrandcatalogue__navbar__containerType2.shopClothingCategories { margin-top:12px; padding-bottom:16px; align-content:start; row-gap:12px; grid-auto-rows:minmax(0,clamp(80px,12vh,128px)); }
+}
+
+.newgrandcatalogue.studioShop:has(.shopReadyQuick) {
+ .newgrandcatalogue__navbar, .newgrandcatalogue__navbar__container, .newgrandcatalogue__navbar__container__item, .newgrandcatalogue__navbar__headCategory { animation:none; }
+ .shopReadyQuick .shopQuickModesButtons { display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,1fr); gap:6px; }
+ .shopReadyQuick button { padding:8px; display:flex; flex-direction:column; justify-content:center; gap:6px; }
+ .shopReadyQuick button img { width:100%; height:60%; object-fit:cover; border-radius:3px; filter:none; }
+ .shopReadyQuick button svg { width:48%; height:48%; }
+ .shopReadyQuick button span { font:500 10px Montserrat,sans-serif; position:relative; z-index:1; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__notification {
+ position:fixed; left:auto; right:2vw; min-width:300px; max-width:420px; min-height:58px; height:auto; padding:10px 16px; gap:12px; box-sizing:border-box; margin:0; border:1px solid rgba(var(--clothing-glow, 184,217,255),.35); border-radius:8px; background:linear-gradient(135deg,rgba(var(--clothing-surface, 91,124,151),.8),rgba(var(--clothing-surface, 34,46,60),.88)); box-shadow:0 4px 18px rgba(0,0,0,.14); backdrop-filter:blur(12px); animation:none; z-index:50;
+ .newgrandcatalogue__notification__icon { width:30px; height:30px; transform:none; border-radius:50%; background:rgba(var(--clothing-glow, 184,217,255),.2); }
+ .newgrandcatalogue__notification__icon svg { transform:none; }
+ .message { font-size:13px; white-space:normal; }
+ .secondText { font-size:12px; }
+ &--vert { border-color:rgba(108,218,160,.5); .newgrandcatalogue__notification__icon { background:rgba(65,143,111,.6); } .secondText { color:#9be2ba; } }
+ &--rouge { border-color:rgba(239,143,143,.5); .newgrandcatalogue__notification__icon { background:rgba(166,73,73,.6); } .secondText { color:#ffc1c1; } }
+}
+
+/* Optical centering compensates the upper placement inside clothing thumbnails. */
+.newgrandcatalogue.studioShop.studioBincoRounded .bincoCenteredTops .newgrandcatalogue__navbar__container__item > img {
+ top:12%; bottom:0; object-position:center;
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item {
+ > img { transform:scale(1); transform-origin:center; transition:transform 450ms cubic-bezier(.22,.61,.36,1); }
+ &:hover > img, &.active > img { transform:scale(1.08); }
+}
+@media (prefers-reduced-motion:reduce) {
+ .newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item > img { transition:none; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item .studioShopNone {
+ width:96px; height:96px; font-size:96px; line-height:1;
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__notification--vert {
+ background:linear-gradient(90deg,rgba(var(--clothing-surface, 56,66,79),.20),rgba(45,105,75,.42) 50%,rgba(38,119,72,.72));
+ border:1px solid rgba(139,221,176,.32); border-radius:8px;
+ box-shadow:inset 0 1px rgba(206,245,224,.12); backdrop-filter:blur(8px); color:#f5f7fa;
+ .message { color:#f5f7fa; font-weight:500; }
+ .secondText { color:#9be2ba; }
+ .newgrandcatalogue__notification__icon { background:rgba(88,209,123,.16); color:#9be2ba; }
+ .newgrandcatalogue__notification__icon svg path { stroke:currentColor; }
+}
+
+/* Keep clothing navigation stationary when changing or returning to a page. */
+.newgrandcatalogue.studioShop.studioBincoRounded {
+ .newgrandcatalogue__navbar,
+ .newgrandcatalogue__navbarTenue,
+ .newgrandcatalogue__navbar__container,
+ .newgrandcatalogue__navbar__containerType2,
+ .newgrandcatalogue__navbar__headCategory { animation:none; }
+}
+
+@keyframes clothingMenuSoftFade { from { opacity:0; } to { opacity:1; } }
+.newgrandcatalogue.studioShop.studioBincoRounded {
+ .newgrandcatalogue__navbar,
+ .newgrandcatalogue__navbarTenue { animation:clothingMenuSoftFade 220ms ease-out both; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__navbar, .newgrandcatalogue__navbarTenue { animation:none; }
+ }
+}
+
+.newgrandcatalogue.studioShop:has(.shopReadyCategories) {
+ .newgrandcatalogue__navbar__containerType2.shopReadyCategories {
+  margin-top:12px; padding-bottom:16px; align-content:space-between;
+  row-gap:16px; grid-auto-rows:minmax(0,9.8vh);
+ }
+}
+
+.newgrandcatalogue.studioShop:has(.shopReadyCategories) .newgrandcatalogue__navbar__containerType2.shopReadyCategories { align-content:center; row-gap:12px; }
+.newgrandcatalogue.studioShop.studioBincoRounded {
+ .shopMyOutfits { margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; }
+ .shopMyOutfitsGrid { max-height:none; overflow-y:auto; align-content:start; }
+ .shopMyOutfitCard { cursor:pointer; }
+ .shopMyOutfitCard:disabled { cursor:default; }
+ .shopMyOutfitCard.active { border-color:var(--clothing-accent, #b8d9ff); background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 184,217,255),.65),rgba(var(--clothing-glow, 184,217,255),.12)); }
+ .newgrandcatalogue__navbarTenue__button__buyType2:disabled { opacity:.4; cursor:default; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item {
+ > .bincoMaleTopImage { top:16%; bottom:auto; left:10.9%; width:78.2%; height:68%; margin:0; padding:0; transform:scale(1); transform-origin:center; transition:transform 450ms cubic-bezier(.22,.61,.36,1); }
+ &:hover > .bincoMaleTopImage, &.active > .bincoMaleTopImage { transform:scale(1.08); }
+}
+@media (prefers-reduced-motion:reduce) {
+ .newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item > .bincoMaleTopImage { transition:none; }
+}
+
+.clothingLoadAnchor { display:none; }
+.newgrandcatalogue.studioShop .clothingImageSpinner { position:absolute; left:calc(50% - 10px); top:calc(50% - 10px); width:20px; height:20px; border:2px solid rgba(var(--clothing-glow, 184,217,255),.22); border-top-color:var(--clothing-accent, #b8d9ff); border-radius:50%; animation:clothingImageSpin .75s linear infinite; pointer-events:none; z-index:6; }
+@keyframes clothingImageSpin { to { transform:rotate(360deg); } }
+
+.newgrandcatalogue.studioShop {
+ .shopQuickModes:not(.shopReadyQuick) .shopQuickModesButtons > button:nth-child(2) svg { width:88%; height:88%; }
+ .shopCameras { position:fixed; top:4vh; right:2vw; z-index:20; color:#e3eaf5; font:500 12px Montserrat,sans-serif; }
+ .shopCamerasTitle { display:flex; justify-content:center; align-items:center; gap:7px; margin-bottom:14px; }
+ .shopCamerasTitle svg { width:21px; height:16px; }
+ .shopCameraOptions { display:flex; gap:6px; }
+ .shopCameraOptions button { position:relative; display:grid; place-items:center; width:42px; height:48px; padding:0; border:0; color:rgba(var(--clothing-glow, 235,242,255),.8); background:rgba(0,0,0,.15); clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); font:600 13px Montserrat,sans-serif; cursor:pointer; transition:background 250ms ease; }
+ .shopCameraOptions button svg { position:absolute; inset:0; width:100%; height:100%; }
+ .shopCameraOptions button:hover, .shopCameraOptions button[aria-pressed="true"] { background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 184,217,255),.65),rgba(var(--clothing-glow, 153,196,237),.3)); color:white; }
+ &:has(.shopCameras) .newgrandcatalogue__notification { right:calc(2vw + 170px); }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart {
+ .clothingCartThumbnail { transition:background 250ms ease,box-shadow 250ms ease,transform 250ms ease; }
+ .clothingCartThumbnail:hover { background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 184,217,255),.65),rgba(var(--clothing-glow, 153,196,237),.3)); box-shadow:inset 0 0 0 1px var(--clothing-accent, #b8d9ff); transform:scale(1.05); }
+ .clothingCartAdd.isAdding { animation:clothingCartButtonPulse 600ms ease-out; }
+ .clothingCartAdd.isAdding img { opacity:0; transform:rotate(90deg) scale(.5); }
+ .clothingCartAdd.isAdding .clothingCartPlus { opacity:1; transform:rotate(0deg) scale(1); }
+ .clothingCartArriving { animation:clothingCartItemArrival 450ms cubic-bezier(.22,.61,.36,1) both; }
+}
+@keyframes clothingCartButtonPulse { 0%,100% { box-shadow:0 0 0 0 rgba(var(--clothing-glow, 184,217,255),0); } 35% { background:rgba(var(--clothing-glow, 184,217,255),.55); box-shadow:0 0 0 5px rgba(var(--clothing-glow, 184,217,255),.12); } }
+@keyframes clothingCartItemArrival { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) {
+ .newgrandcatalogue.studioShop.studioBincoRounded .clothingCart { .clothingCartAdd.isAdding,.clothingCartArriving { animation:none; } .clothingCartThumbnail { transition:none; } }
+}
+
+/* Camera controls: same layers, colors and timing as character creator V3. */
+.newgrandcatalogue.studioShop .shopCameras {
+ .shopCamerasTitle { padding:0 8px; font-weight:500; }
+ .shopCamerasTitle svg { display:block; opacity:.85; order:-1; }
+ .shopCameraOptions button {
+  isolation:isolate; clip-path:none; background:transparent; transition:color 650ms ease;
+  &::before,&::after { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); transition:opacity 650ms ease; }
+  &::before { background:rgba(var(--clothing-glow, 189,211,233),.12); }
+  &::after { background:linear-gradient(0deg,rgba(var(--clothing-glow, 196,227,255),.74),rgba(var(--clothing-glow, 161,193,224),.34) 46%,rgba(var(--clothing-glow, 202,223,245),.10)); opacity:0; }
+  &:hover,&:focus-visible,&[aria-pressed='true'] { background:transparent; color:#fff; }
+  &:hover::after { opacity:.6; }
+  &[aria-pressed='true']::before { background:rgba(var(--clothing-glow, 178,205,232),.16); }
+  &[aria-pressed='true']::after { opacity:1; background:linear-gradient(0deg,rgba(var(--clothing-glow, 220,242,255),.98),rgba(var(--clothing-glow, 181,220,255),.80) 42%,rgba(var(--clothing-glow, 188,218,249),.30)); }
+  &[aria-pressed='true']:hover::after,&:focus-visible::after { opacity:1; }
+  &:focus-visible { outline:1px solid var(--clothing-accent, #b8d9ff); outline-offset:4px; }
+  svg { pointer-events:none; color:rgba(var(--clothing-glow, 226,241,255),.25); transition:color 400ms ease; }
+  &[aria-pressed='true'] svg { color:var(--clothing-accent, #cfe7ff); }
+  &:hover svg { color:rgba(var(--clothing-glow, 226,241,255),.6); }
+  span { pointer-events:none; scale:1; transition:scale 600ms cubic-bezier(.22,.61,.36,1); }
+  &:hover span { scale:1.12; }
+ }
+}
+
+.newgrandcatalogue.studioShop .shopReadyQuick button img { height:75%; }
+
+.newgrandcatalogue.studioShop .shopModeTabs button:last-child {
+ &:hover, &:focus-visible, &.active {
+  color:#fff; border-bottom-color:#b4edca;
+  background:linear-gradient(to top,rgba(125,216,163,.62),rgba(153,229,186,.18) 45%,transparent);
+ }
+ &::before { background:linear-gradient(to right,transparent,rgba(211,248,225,.45) 25%,rgba(211,248,225,.45) 75%,transparent); }
+ &:hover::before, &:focus-visible::before { opacity:1; }
+}
+
+.newgrandcatalogue.studioShop .shopReadyQuick button img.shopReadyOutfitThumbnail { object-fit:contain; width:100%; height:100%; }
+
+.newgrandcatalogue.studioShop {
+ .shopReadyTabs { display:flex; flex:0 0 56px; width:100%; box-sizing:border-box; border-block:1px solid rgba(255,255,255,.2); }
+ .shopReadyTabs button { position:relative; flex:1; padding:12px; border:0; border-bottom:2px solid transparent; background:transparent; color:rgba(var(--clothing-glow, 235,242,255),.65); cursor:pointer; transition:background 250ms ease,color 250ms ease; }
+ .shopReadyTabs button svg { width:26px; height:26px; }
+ .shopReadyTabs button:hover,.shopReadyTabs button:focus-visible,.shopReadyTabs button[aria-pressed='true'] { color:white; background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow, 144,201,255),.45),transparent 80%); border-bottom-color:var(--clothing-accent, #b8d9ff); }
+ .shopModeTabs { flex:0 0 clamp(48px,5.3vh,60px); align-items:stretch; }
+ .shopModeTabs button { box-sizing:border-box; height:100%; margin:0; }
+ &:has(.shopReadyTabs) .newgrandcatalogue__navbar { animation:clothingMenuSoftFade 220ms ease-out both; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbarTenue > input { cursor:pointer; }
+.newgrandcatalogue.studioShop.studioBincoRounded .shopMyOutfitsGrid { flex:1; min-height:0; grid-auto-rows:minmax(0,1fr); grid-template-rows:repeat(4,minmax(0,1fr)); }
+.newgrandcatalogue.studioShop.studioBincoRounded .shopMyOutfitCard { aspect-ratio:auto; min-height:100px; }
+
+.newgrandcatalogue.studioShop:has(.shopReadyCategories) .newgrandcatalogue__navbar__containerType2.shopReadyCategories {
+ align-content:stretch; grid-auto-rows:minmax(0,1fr); row-gap:12px;
+}
+.newgrandcatalogue.studioShop .shopClothingCategories .newgrandcatalogue__navbar__containerType2__item .label {
+ text-transform:lowercase;
+ &::first-letter { text-transform:uppercase; }
+}
+
+.newgrandcatalogue.studioShop .shopClothingCategories .item-label { text-transform:none; }
+
+// Brand palettes are scoped to clothing stores; semantic payment colors remain green/red.
+.newgrandcatalogue.studioBincoRounded {
+  &[data-shop-brand="binco"] { --clothing-accent: #fbc504; --clothing-glow: 251,156,4; --clothing-surface: 81,61,37; }
+  &[data-shop-brand="suburban"] { --clothing-accent: #f5f5f5; --clothing-glow: 245,245,245; --clothing-surface: 14,14,14; }
+  &[data-shop-brand="ponsonbys"] { --clothing-accent: #dec49a; --clothing-glow: 196,160,103; --clothing-surface: 75,59,44; }
+  .shopThemeDevtool { position: fixed; z-index: 150; top: 12px; right: 18px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 6px; background: rgba(15,15,15,.8); color: #fff; font: 500 11px Montserrat,sans-serif; }
+  .shopThemeDevtool select { cursor: pointer; color: var(--clothing-accent); background: #242424; padding: 5px 8px; border: 1px solid var(--clothing-accent); border-radius: 3px; font: inherit; }
+  &:has(.shopThemeDevtool) .shopCameras { top: 78px; }
+  &:has(.shopThemeDevtool) .newgrandcatalogue__notification { margin-top: 55px; }
+}
+.newgrandcatalogue.studioBincoRounded[data-shop-brand="suburban"] {
+  .shopReadyTabs button { color: rgba(255,255,255,.7); }
+  .shopCameraOptions button svg { color: rgba(255,255,255,.35); }
+  .shopCameraOptions button:hover svg, .shopCameraOptions button[aria-pressed="true"] svg { color: #d0d0d0; }
+}
+
+// Binco: translucent signature yellow-to-orange gradient.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="binco"] {
+  --binco-hover-gradient: radial-gradient(ellipse at 50% 110%, rgba(251,197,4,.34) 0%, rgba(251,156,4,.14) 48%, rgba(251,156,4,0) 82%);
+  .newgrandcatalogue__navbar__container__item:is(:hover, .active),
+  .newgrandcatalogue__newCategory__container__item:is(:hover, .active),
+  .newgrandcatalogue__navbar__headCategory__container__item:is(:hover, .active),
+  .shopModeTabs button:not(:last-child):is(:hover, :focus-visible, .active),
+  .shopQuickModes button:not(:last-child):is(:hover, :focus-visible, :active, [aria-pressed="true"]),
+  .shopReadyTabs button:is(:hover, :focus-visible, [aria-pressed="true"]),
+  .shopMyOutfitCard:not(.isEmpty):is(:hover, .active),
+  .clothingCartThumbnail:hover {
+    background: var(--binco-hover-gradient);
+  }
+  .shopCameraOptions button:is(:hover, [aria-pressed="true"])::after {
+    background: linear-gradient(135deg, rgba(251,197,4,.4), rgba(251,156,4,.25));
+  }
+}
+// Vision uses the original individual blue shades through their existing fallbacks.
+.newgrandcatalogue.studioBincoRounded[data-shop-brand="vision"] {
+  --clothing-accent: #b8d9ff;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="suburban"] {
+  .newgrandcatalogue__navbar__container__item:is(:hover, .active),
+  .newgrandcatalogue__newCategory__container__item:is(:hover, .active),
+  .newgrandcatalogue__navbar__headCategory__container__item:is(:hover, .active),
+  .shopModeTabs button:not(:last-child):is(:hover, :focus-visible, .active),
+  .shopQuickModes button:is(:hover, :focus-visible, [aria-pressed="true"]),
+  .shopReadyTabs button:is(:hover, :focus-visible, [aria-pressed="true"]),
+  .shopMyOutfitCard:not(.isEmpty):is(:hover, .active),
+  .clothingCartThumbnail:hover {
+    background: linear-gradient(135deg,rgba(255,255,255,.32),rgba(225,225,225,.18));
+    color: #171717;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.42);
+    .label, .studioShopNone, .studioShopNoneLabel, svg { color: #171717; }
+  }
+  .shopQuickModes button:is(:hover, :focus-visible, [aria-pressed="true"]) img { filter: brightness(0); }
+  .shopCameraOptions button:is(:hover, [aria-pressed="true"]) { color: #171717; }
+  .shopCameraOptions button:is(:hover, [aria-pressed="true"])::after {
+    background: linear-gradient(135deg,rgba(255,255,255,.48),rgba(225,225,225,.25));
+  }
+  .shopCameraOptions button:is(:hover, [aria-pressed="true"]) svg { color: #fff; }
+}
+
+// Keep the tab glow airy, with no flat fill behind the radial gradient.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="binco"] {
+  .shopModeTabs button:not(:last-child):is(:hover, :focus-visible, .active),
+  .shopReadyTabs button:is(:hover, :focus-visible, [aria-pressed="true"]),
+  .newgrandcatalogue__navbar__headCategory__container__item:is(:hover, .active) {
+    background: radial-gradient(ellipse at 50% 110%, rgba(251,197,4,.38), rgba(251,156,4,.12) 45%, transparent 78%);
+  }
+}
+// Retain the neutral tile surface beneath a single, restrained brand glow.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="binco"] {
+  --binco-hover-gradient: radial-gradient(ellipse at 50% 110%, rgba(251,197,4,.28), rgba(251,156,4,.09) 48%, transparent 85%);
+  .newgrandcatalogue__navbar__container__item:is(:hover, .active, :focus-visible),
+  .newgrandcatalogue__newCategory__container__item:is(:hover, .active, :focus-visible),
+  .shopQuickModes button:is(:hover, :focus-visible, :active, [aria-pressed="true"]),
+  .shopMyOutfitCard:not(.isEmpty):is(:hover, .active, :focus-visible),
+  .clothingCartThumbnail:is(:hover, :focus-visible),
+  .clothingCart .clothingCartAdd:not(:disabled):is(:hover, :focus-visible),
+  .newgrandcatalogue__navbarTenue .shopMyOutfitsButton:is(:hover, :focus-visible),
+  .studioShopCancel:is(:hover, :focus-visible),
+  .newgrandcatalogue__navbarTenue__containerTop__item:is(:hover, .active),
+  .newgrandcatalogue__navbarTenue__containerBottom__item:is(:hover, .active) {
+    background: var(--binco-hover-gradient), rgba(56,56,56,.22);
+  }
+  .newgrandcatalogue__navbar__container__item::before,
+  .newgrandcatalogue__navbarTenue__containerTop__item::before,
+  .newgrandcatalogue__navbarTenue__containerBottom__item::before {
+    background: none;
+  }
+  .newgrandcatalogue__newCategory__container__item::after {
+    background: none;
+  }
+  .shopCameraOptions button:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+    background: var(--binco-hover-gradient);
+  }
+}
+
+.newgrandcatalogue.studioShop .studioShopTitle .shopBrandLogo {
+ display:block; width:300px; max-width:90%; height:72px; overflow:hidden; flex:none;
+}
+.newgrandcatalogue.studioShop .studioShopTitle .shopBrandLogo--ponsonbys { width:390px; height:62px; }
+.newgrandcatalogue.studioShop .studioShopTitle .shopBrandLogo--suburban { width:230px; height:78px; filter:invert(1); }
+
+// Sub Urban category tabs retain white lettering over a soft lower glow.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="suburban"] {
+  .newgrandcatalogue__navbar__headCategory__container__item:is(:hover, :focus-visible, .active),
+  .newgrandcatalogue__navbar__headCategory__container__itemNo:is(:hover, :focus-visible, .active),
+  .shopModeTabs button:not(:last-child):is(:hover, :focus-visible, .active),
+  .shopReadyTabs button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: #fff;
+    background: radial-gradient(ellipse at 50% 110%, rgba(255,255,255,.30), rgba(255,255,255,.08) 48%, transparent 82%);
+    box-shadow: none;
+    border-bottom-color: rgba(255,255,255,.75);
+    svg, .label { color: #fff; }
+  }
+}
+
+// CEF cannot blur the game world behind transparent NUI; avoid opaque backdrop layers.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__notification {
+ backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;
+ background:linear-gradient(90deg,rgba(35,40,46,.12),rgba(35,40,46,.32));
+ &::before, &::after { background:none; backdrop-filter:none; }
+ &--vert { background:linear-gradient(90deg,rgba(38,119,72,.10),rgba(38,119,72,.38)); }
+ &--rouge { background:linear-gradient(90deg,rgba(150,45,45,.10),rgba(150,45,45,.38)); }
+}
+
+// Clear progressive glass enabled for Binco, including the local FiveM UI.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-glass-preview="clear"] {
+  &::before { background: none; }
+  .shopProgressiveGlass {
+    position: absolute; inset: 0 auto 0 0;
+    width: calc(var(--shop-width) + var(--shop-margin) * 2 + 120px);
+    pointer-events: none;
+    .studioMenuBlur {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,.55) 80%,transparent 100%);
+      mask-image: linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,.55) 80%,transparent 100%);
+      canvas { display: block; width: 100%; height: 100%; }
+      &::after {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(115deg,rgba(244,250,255,.12),rgba(212,234,255,.035) 75%,transparent);
+      }
+      // Only a regular browser can sample its own background using CSS.
+      &--preview { -webkit-backdrop-filter: blur(8px) saturate(1.12); backdrop-filter: blur(8px) saturate(1.12); }
+    }
+  }
+
+  .newgrandcatalogue__navbar__container__item,
+  .newgrandcatalogue__navbarTenue__containerTop__item,
+  .newgrandcatalogue__navbarTenue__containerBottom__item,
+  .newgrandcatalogue__newCategory__container__item {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.08);
+    background-color: rgba(224,239,255,.08);
+  }
+  .shopModeTabs { background: linear-gradient(120deg,rgba(255,255,255,.10),rgba(255,255,255,.025)); }
+  .label { text-shadow: 0 1px 5px rgba(19,40,64,.35); }
+}
+
+// Keep basket scrolling and hover feedback free of thumbnail outlines.
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart {
+  .clothingCartItems, .clothingCartItems > div, .clothingCartThumbnail, .clothingCartReference { cursor: pointer; }
+  .clothingCartThumbnail, .clothingCartThumbnail:is(:hover, :focus-visible, :active) {
+    border: 0; outline: none; box-shadow: none; transform: none;
+  }
+}
+
+.shopModeTabs { mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent); -webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent); }
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbarTenue {
+ .newgrandcatalogue__navbarTenue__containerTop__item, .newgrandcatalogue__navbarTenue__containerBottom__item {
+  img { width:96%; height:90%; transform:scale(1); transform-origin:center; transition:transform 180ms ease-out; }
+  &:hover img, &:focus-within img { transform:scale(1.07); }
+  @media (prefers-reduced-motion: reduce) { img { transition:none; } }
+  .outfitItemRef { position:absolute; top:16px; left:18px; color:white; font:600 13px Montserrat,sans-serif; opacity:0; pointer-events:none; transition:opacity .15s; }
+  &:hover .outfitItemRef, &:focus-within .outfitItemRef { opacity:1; }
+ }
+}
+
+// Include named ready-to-wear outfits, which do not have numeric hover details.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbar__container__item:not([data-hover-details="true"]) {
+ transition: background 180ms ease-out, box-shadow 180ms ease-out;
+ &:hover, &:focus-visible {
+  background: radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow,184,217,255),.48),rgba(var(--clothing-glow,184,217,255),.12) 70%),rgba(var(--clothing-surface,56,66,79),.16);
+  box-shadow: inset 0 0 0 1px rgba(var(--clothing-glow,184,217,255),.55);
+ }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingKeyHints {
+ button { align-self:center; flex-shrink:0; height:42px; min-height:42px; gap:10px; padding:5px 7px 5px 12px; border-radius:4px; white-space:nowrap; }
+ button, button span { font-size:10px; }
+ kbd { min-width:38px; height:28px; padding:0 8px; font-size:10px; }
+}
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartAdd.hasItems,
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartAdd.hasItems:is(:hover,:focus-visible,:disabled) {
+ background:var(--clothing-accent,#b8d9ff); opacity:1;
+}
+
+// Pointer hover must illuminate the same V3 layers as selection.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand] {
+ .newgrandcatalogue__navbar__container__item:is(:hover,:focus-visible),
+ .newgrandcatalogue__newCategory__container__item:is(:hover,:focus-visible) {
+  background:radial-gradient(ellipse at 50% 110%,rgba(var(--clothing-glow,184,217,255),.55),rgba(var(--clothing-glow,184,217,255),.14) 65%,transparent),rgba(var(--clothing-surface,56,66,79),.16);
+  &::after { opacity:1; }
+ }
+ .newgrandcatalogue__newCategory__container__item:is(:hover,:focus-visible)::before { opacity:1; }
+}
+
+.newgrandcatalogue.studioShop .shopMyOutfitCard img { width:70%; height:100px; object-fit:contain; flex-shrink:0; transition:transform 280ms ease; }
+.newgrandcatalogue.studioShop .shopMyOutfitCard:hover img { transform:scale(1.07); }
+
+// Clothing highlights use the V2 blue palette.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="vision"] {
+ --clothing-accent: #5e6cb6;
+ --clothing-glow: 94,108,182;
+ --shop-accent: #5e6cb6;
+ .newgrandcatalogue__navbar__container__item:is(:hover,:focus-visible,.active),
+ .newgrandcatalogue__newCategory__container__item:is(:hover,:focus-visible,.active) {
+  background:linear-gradient(to bottom,rgba(94,108,182,.35),rgba(41,47,80,.35)) !important;
+ }
+}
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item {
+  .label, .index { text-shadow: none !important; filter: none !important; }
+}
+
+.newgrandcatalogue.studioShop .newgrandcatalogue__navbar__container__item .catalogueItemId {
+  text-shadow: none !important;
+  filter: none !important;
+  font-weight: 400 !important;
+}
+
+// Keep purchase controls above the full-height camera drag surface.
+.newgrandcatalogue.studioShop {
+  .newgrandcatalogue__mouseEvents { z-index: 0; }
+  .newgrandcatalogue__navbar { z-index: 1; }
+  .newgrandcatalogue__navbar__button { position: relative; z-index: 2; pointer-events: auto; }
+}
+
+.newgrandcatalogue.studioShop .studioBincoBanner { display:block; width:100%; height:auto; aspect-ratio:4.7; object-fit:cover; flex-shrink:0; margin:0 0 14px; }
+
+
+// Keep tab illumination and camera controls readable with the deeper V2 blue.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="vision"] {
+  .newgrandcatalogue__navbar__headCategory__container__item:is(:hover, :focus-visible, .active),
+  .shopModeTabs button:not(:last-child):is(:hover, :focus-visible, .active),
+  .shopReadyTabs button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: #fff;
+    background: radial-gradient(ellipse at 50% 110%, rgba(94,108,182,.85) 0%, rgba(94,108,182,.35) 45%, transparent 85%);
+    border-bottom-color: rgba(184,194,255,.85);
+  }
+  .shopCameras .shopCameraOptions button {
+    color: rgba(255,255,255,.85);
+    &::before { background: rgba(41,47,80,.35); }
+    svg { color: rgba(220,226,255,.55); }
+    &:is(:hover, :focus-visible, [aria-pressed="true"]) {
+      color: #fff;
+      &::after { opacity: 1; background: linear-gradient(to top,rgba(94,108,182,.8),rgba(94,108,182,.35)); }
+      svg { color: rgba(230,235,255,.9); }
+    }
+  }
+}// Dark neutral cards, with the existing blue interaction states preserved.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="vision"] {
+  .newgrandcatalogue__navbar__container__item,
+  .newgrandcatalogue__navbarTenue__containerTop__item,
+  .newgrandcatalogue__navbarTenue__containerBottom__item,
+  .newgrandcatalogue__newCategory__container__item,
+  .shopMyOutfitCard {
+    &:not(:hover):not(:focus-visible):not(.active) {
+      background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30));
+    }
+  }
+  .clothingCart .clothingCartAdd,
+  .clothingCart .clothingCartAdd.hasItems,
+  .clothingCart .clothingCartAdd.hasItems:disabled,
+  .clothingCart .clothingKeyHints button {
+    background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30));
+  }
+  .clothingCart .clothingCartAdd:not(:disabled):hover {
+    background: rgba(65,163,121,.75);
+  }
+  .clothingCart .clothingCartAdd.isAdding { animation: none; }
+}
+// Remove the glass edge highlight from clothing thumbnails.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-glass-preview="clear"][data-clothing-view="true"] .newgrandcatalogue__navbar__container__item {
+  box-shadow: none;
+}
+// Remove the upper edge highlight from clothing category shortcuts.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-glass-preview="clear"] .newgrandcatalogue__newCategory__container__item {
+  box-shadow: none;
+  &::before { display: none; }
+}
+// Outline only the selected bottom-right clothing category.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-glass-preview="clear"] .newgrandcatalogue__newCategory__container__item.active {
+  box-shadow: inset 0 0 0 1px var(--clothing-accent, #5e6cb6);
+}
+// Clothing category title: light prefix, bold category name.
+.newgrandcatalogue.studioShop.studioBincoRounded:has(.shopReadyTabs) .studioShopTitle,
+.newgrandcatalogue.studioShop.studioBincoRounded[data-clothing-view="true"] .studioShopTitle {
+  color: #fff;
+  font-weight: 200;
+  span {
+    color: #fff;
+    font-weight: 600;
+  }
+}
+// One shared blue background slides between category buttons.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__container.hasSlidingHighlight {
+  position: relative;
+  isolation: isolate;
+  .categorySlidingHighlight {
+    position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0;
+    border-radius: 5px;
+    background: linear-gradient(to bottom,rgba(94,108,182,.35),rgba(41,47,80,.35));
+    box-shadow: inset 0 0 0 1px #5e6cb6;
+    transition: transform 320ms cubic-bezier(.22,1,.36,1), width 320ms ease, height 320ms ease, opacity 180ms ease;
+  }
+  .newgrandcatalogue__newCategory__container__item {
+    position: relative; z-index: 1;
+    background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30)) !important;
+    box-shadow: none;
+    &.active { background: transparent !important; box-shadow: none; }
+    &::before, &::after { display: none; }
+    > img, > svg {
+      animation: none;
+      scale: 1;
+      transition: scale 220ms cubic-bezier(.22,1,.36,1);
+    }
+    > img { transform: none; }
+    &:hover {
+      background: linear-gradient(to bottom,rgba(94,108,182,.20),rgba(41,47,80,.20)) !important;
+      > img, > svg { scale: 1.12; }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .categorySlidingHighlight { transition: none !important; }
+}
+// Readable label above the clothing category shortcuts.
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__label,
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__label > span {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #fff;
+}
+// Keep the same banner geometry in catalogue and outfit creation layouts.
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__navbar > .studioShopTitle:has(.studioBincoBanner),
+  .newgrandcatalogue__navbarTenue > .studioShopTitle:has(.studioBincoBanner) {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0 0 14px;
+    align-items: flex-start;
+    line-height: 0;
+    .studioBincoBanner { margin: 0; }
+  }
+  .newgrandcatalogue__navbarTenue > .studioShopTitle:has(.studioBincoBanner) {
+    // Offset this layout's 12px row gap so the tabs stay at the same height.
+    margin-bottom: -12px;
+  }
+  .newgrandcatalogue__navbar:has(.studioBincoBanner),
+  .newgrandcatalogue__navbarTenue:has(.studioBincoBanner) {
+    top: 0;
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .hasSlidingHighlight .newgrandcatalogue__newCategory__container__item {
+    > img, > svg { transition: none; }
+  }
+}
+
+// Collapse the removed brand header without leaving a blank space.
+.newgrandcatalogue.studioShop.studioBincoRounded .studioShopTitle:empty { display: none; }
+
+// Custom thumb supports smooth scaling without changing the track or grid width.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-clothing-view="true"] .newgrandcatalogue__navbar__container {
+  box-sizing: border-box; padding-right: 0; overflow-y: auto; overflow-x: hidden;
+  scrollbar-gutter: auto; scrollbar-width: none;
+  grid-auto-rows: calc((var(--shop-width) - 16px) / 3);
+  &::-webkit-scrollbar { display: none; }
+}
+.clothingScrollRail {
+  position: fixed; width: 20px; z-index: 100; pointer-events: auto; cursor: pointer; touch-action: none;
+  .clothingScrollTrack {
+    position: absolute; inset: 0 6px; border-radius: 6px;
+    background: linear-gradient(to bottom,transparent,rgba(38,38,38,.30) 15%,rgba(0,0,0,.30) 85%,transparent);
+  }
+  .clothingScrollThumb {
+    position: absolute; top: 0; width: 100%; cursor: pointer; touch-action: none; pointer-events: auto;
+    span {
+      position: absolute; inset: 0 6px; border-radius: 6px;
+      background: linear-gradient(to bottom,rgb(100,116,190),rgb(65,77,136));
+      transform: scaleX(1); filter: brightness(1.22); opacity: .8; transition: transform 260ms cubic-bezier(.22,1,.36,1), filter 260ms ease, opacity 260ms ease;
+    }
+    &:hover span, &.isDragging span, &:focus-visible span { transform: scaleX(2); filter: brightness(1.12); opacity: 1; }
+    &:focus-visible { outline: 1px solid #5e6cb6; outline-offset: 2px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .clothingScrollRail .clothingScrollThumb span { transition: none; } }
+
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="vision"] .clothingCart .clothingKeyHints button:not(:disabled):is(:hover,:focus-visible,:active) {
+  background: linear-gradient(to bottom,rgba(94,108,182,.35),rgba(41,47,80,.35));
+  color: #fff;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded[data-shop-brand="vision"] .clothingCart .clothingCartAdd {
+  border: 0;
+  box-shadow: none;
+  &:hover, &:active, &.hasItems { border: 0; box-shadow: none; }
+}
+
+// Match shortcut labels to the light category typography.
+.newgrandcatalogue.studioShop.studioBincoRounded .shopQuickModesLabel,
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__label,
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__newCategory__label > span {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #fff;
+}
+.newgrandcatalogue.studioShop .studioBincoBanner { border-radius: 12px; }
+
+// Match the space above the banner to its 14px bottom spacing.
+.newgrandcatalogue.studioShop.studioBincoRounded {
+  .newgrandcatalogue__navbar > .studioShopTitle:has(.studioBincoBanner),
+  .newgrandcatalogue__navbarTenue > .studioShopTitle:has(.studioBincoBanner) {
+    padding-top: 14px;
+  }
+}
+// Slow, low-contrast light on the Binco artwork; no layout movement.
+.newgrandcatalogue.studioShop .studioBincoBanner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 4.7;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  &::before {
+    inset: -25%;
+    background: radial-gradient(ellipse at 25% 55%,rgba(255,237,160,.18),transparent 55%),radial-gradient(ellipse at 80% 40%,rgba(255,126,20,.12),transparent 55%);
+    mix-blend-mode: soft-light;
+    animation: bincoWarmLight 14s ease-in-out infinite alternate;
+  }
+  &::after {
+    // A narrow reflection passes over the tag on the left of the wordmark.
+    inset: 0 auto 0 16%;
+    width: 22%;
+    background: linear-gradient(115deg,transparent 38%,rgba(255,255,255,.24) 49%,transparent 60%);
+    background-size: 300% 100%;
+    mix-blend-mode: soft-light;
+    animation: bincoTagReflection 11s ease-in-out infinite;
+  }
+}
+@keyframes bincoWarmLight {
+  from { transform: translateX(-8%); opacity: .45; }
+  to { transform: translateX(8%); opacity: .85; }
+}
+@keyframes bincoTagReflection {
+  0%, 20% { background-position: 100% 0; opacity: 0; }
+  40% { opacity: .65; }
+  65%, 100% { background-position: 0% 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop .studioBincoBanner::before,
+  .newgrandcatalogue.studioShop .studioBincoBanner::after { animation: none; opacity: 0; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded[data-clothing-view="true"] > .clothingCart {
+  left: calc(var(--shop-margin) + var(--shop-width) + 44px);
+}
+
+// Subtle V2 background for each basket entry.
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div {
+  background: linear-gradient(to bottom,rgba(38,38,38,.10),rgba(0,0,0,.10));
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,rgba(94,108,182,.35),rgba(41,47,80,.35));
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  &:hover::before, &:focus-within::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div::before { transition: none; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div {
+  &::before { background: linear-gradient(to bottom,rgba(94,108,182,.10),rgba(41,47,80,.10)); }
+  > button {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 0 10px 10px 0;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 220ms ease;
+    > span { display: block; transform: scale(1); transition: transform 220ms cubic-bezier(.22,1,.36,1); }
+    &:not(:disabled):is(:hover,:focus-visible) {
+      background: rgba(230,91,91,.35);
+      > span { transform: scale(1.25); }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div > button,
+  .newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div > button > span { transition: none; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div {
+  > .clothingCartIncrement {
+    flex-basis: 48px; width: 48px; height: 48px; margin: 0; border-radius: 0;
+    &:not(:disabled):is(:hover,:focus-visible) { background: rgba(65,163,121,.35); }
+  }
+  .clothingCartQuantity { font: 600 11px 'Montserrat',sans-serif; color: #fff; white-space: nowrap; }
+}
+// Larger navigation labels with a lighter inactive state across clothing pages.
+.newgrandcatalogue.studioShop.studioBincoRounded .shopModeTabs button {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.35;
+  &.active, &[aria-selected="true"] { font-weight: 600; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div { column-gap: 0; }
+
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartItems > div .clothingCartReference {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  .clothingCartQuantity { font-family: inherit; font-size: 14px; font-weight: 700; line-height: inherit; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingGridPlaceholder {
+  height: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30));
+  pointer-events: none;
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartIncrement > .quantityPlusPulse {
+  animation: clothingQuantityPlus 320ms cubic-bezier(.22,1,.36,1);
+}
+@keyframes clothingQuantityPlus {
+  0% { transform: scale(1.25) rotate(0deg); }
+  45% { transform: scale(1.5) rotate(45deg); }
+  100% { transform: scale(1.25) rotate(90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue.studioShop.studioBincoRounded .clothingCart .clothingCartIncrement > .quantityPlusPulse { animation: none; }
+}
+// Preserve the complete foreground subjects inside the panoramic category cards.
+.newgrandcatalogue.studioShop .shopClothingCategories {
+  img[data-binco-category="shoes"] { object-position: 50% 42%; }
+  img[data-binco-category="glasses"] { object-position: 50% 43%; }
+  img[data-binco-category="mask"] { object-position: 50% 43%; }
+  img[data-binco-category="bag"] { object-position: 50% 48%; }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .newgrandcatalogue__navbarTenue > .shopModeTabs + .inputText {
+  margin-top: 18px;
+}
+
+// Keep category controls above the character camera drag surface.
+.newgrandcatalogue.studioShop .newgrandcatalogue__newCategory { z-index: 3; pointer-events: auto; }
+
+// LTD only: V3 blue/violet hover palette, without changing layout or base surfaces.
+.newgrandcatalogue.studioShop.studioLTD {
+  .newgrandcatalogue__navbar__container__item:hover,
+  .newgrandcatalogue__navbar__headCategory__container__item:hover,
+  .newgrandcatalogue__navbar__headCategory__container__itemNo:hover,
+  .studioShopCancel:hover {
+    background: linear-gradient(180deg, rgba(94,108,182,.7), rgba(41,47,80,.7));
+  }
+}
+.newgrandcatalogue.studioShop.studioGarage {
+ .newgrandcatalogue__navbar__headCategory { border:0; overflow:visible; }
+ .newgrandcatalogue__navbar__headCategory__container__item {
+  border:0 !important; border-radius:6px; overflow:visible;
+  background:transparent; box-shadow:none;
+  transition:background 280ms ease,box-shadow 280ms ease,color 280ms ease;
+  &::before, &::after { display:none; }
+  &:hover, &.active {
+   color:#fff;
+   background:radial-gradient(ellipse at 50% 100%,rgba(94,108,182,.5),rgba(41,47,80,.18) 75%);
+   box-shadow:0 0 16px rgba(94,108,182,.28),inset 0 0 12px rgba(184,217,255,.12);
+  }
+ }
+}
+
+
+
+// Garage tabs use the darker V2 blue for their horizontal accents.
+.newgrandcatalogue.studioShop.studioGarage {
+ --shop-accent:#5e6cb6;
+ --clothing-accent:#5e6cb6;
+ --clothing-glow:94,108,182;
+ .newgrandcatalogue__navbar__headCategory { border-block:1px solid rgba(94,108,182,.5); }
+ .newgrandcatalogue__navbar__headCategory__container__item {
+  border-bottom:2px solid transparent !important;
+  &.active { border-bottom-color:#5e6cb6 !important; }
+  &.active::before { display:block; opacity:1; background:linear-gradient(90deg,transparent,#5e6cb6 25%,#5e6cb6 75%,transparent); }
+ }
+ .newgrandcatalogue__navbar__line { background:linear-gradient(90deg,#5e6cb6,rgba(94,108,182,0)) !important; }
+}
+// Outfit and catalogue cards share a clean surface, without the glass rim.
+.newgrandcatalogue.studioShop.studioBincoRounded[data-glass-preview="clear"] {
+  .newgrandcatalogue__navbar__container__item,
+  .newgrandcatalogue__navbarTenue__containerTop__item,
+  .newgrandcatalogue__navbarTenue__containerBottom__item,
+  .newgrandcatalogue__newCategory__container__item {
+    box-shadow: none;
+    border: 0;
+    &::before, &::after { box-shadow: none; border: 0; }
+  }
+}
+.newgrandcatalogue.studioShop.studioBincoRounded .shopReadyTabs button {
+  color: #fff;
+  svg { color: #fff; }
+}

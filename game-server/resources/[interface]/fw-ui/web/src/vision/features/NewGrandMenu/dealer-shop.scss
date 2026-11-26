@@ -1,0 +1,203 @@
+// Dealership adaptation of the clothing shop's cards, glass and category motion.
+.newgrandcatalogue.studioShop.studioDealer {
+  --shop-width: clamp(330px, 26vw, 460px);
+  --shop-accent: #b8d9ff;
+  &::before { background: none; }
+  .shopProgressiveGlass {
+    position: absolute; inset: 0 auto 0 0;
+    width: calc(var(--shop-width) + var(--shop-margin) * 2 + 120px);
+    pointer-events: none;
+    .studioMenuBlur { position: absolute; inset: 0; pointer-events: none;
+      mask-image: linear-gradient(90deg,#000 0%,#000 62%,rgba(0,0,0,.55) 80%,transparent 100%);
+      canvas { display: block; width: 100%; height: 100%; }
+      &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg,rgba(244,250,255,.12),rgba(212,234,255,.035) 75%,transparent); }
+      &--preview { backdrop-filter: blur(8px) saturate(1.12); }
+    }
+  }
+  .newgrandcatalogue__navbar { height: 100vh; }
+  .studioShopTitle { flex: 0 0 12vh; font-size: clamp(21px,1.6vw,31px); font-weight: 200; white-space: normal; span { color: white; font-weight: 600; } }
+  .newgrandcatalogue__navbar__container { flex: 1 1 0; min-height: 0; margin-top: 0; padding-bottom: 5px; }
+  .newgrandcatalogue__navbar__container__item {
+    border-radius: 12px; isolation: isolate;
+    background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30));
+    transition: background 220ms ease, box-shadow 220ms ease;
+    &:hover, &.active { background: linear-gradient(to bottom,rgba(94,108,182,.35),rgba(41,47,80,.35)); }
+    &.active { box-shadow: inset 0 0 0 1px #5e6cb6; }
+    img { width: 92%; height: 70%; top: 4%; left: 4%; object-fit: contain; transition: scale 220ms cubic-bezier(.22,1,.36,1); }
+    &:hover img { scale: 1.08; }
+    .label { display: block; opacity: 1; bottom: 25px; width: 92%; left: 4%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+    .price { display: block; opacity: 1; bottom: 7px; font-size: 11px; color: #8ee6aa; }
+  }
+  .dealerSelection { padding-top: 14px; display: flex; flex-direction: column; gap: 5px; font: 500 14px Montserrat,sans-serif; span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { color: rgba(255,255,255,.6); font-size: 11px; font-weight: 400; } }
+  .newgrandcatalogue__navbar__button { flex: 0 0 auto; margin: 14px 0 3vh; gap: 10px; .studioShopCancel { flex: 0 0 27%; } }
+  .newgrandcatalogue__newCategory { width: clamp(260px,21vw,400px); right: var(--shop-margin); bottom: 3vh; }
+  .newgrandcatalogue__newCategory__label { font: 300 16px Montserrat,sans-serif; margin-bottom: 12px; }
+  .newgrandcatalogue__newCategory__container.hasSlidingHighlight {
+    position: relative; isolation: isolate; gap: 8px;
+    .categorySlidingHighlight { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; border-radius: 8px; background: linear-gradient(to bottom,rgba(94,108,182,.35),rgba(41,47,80,.35)); box-shadow: inset 0 0 0 1px #5e6cb6; transition: transform 320ms cubic-bezier(.22,1,.36,1),width 320ms ease,height 320ms ease,opacity 180ms ease; }
+    .newgrandcatalogue__newCategory__container__item {
+      position: relative; z-index: 1; border-radius: 8px;
+      background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30)); box-shadow: none;
+      &::before, &::after { display: none; }
+      &.active { background: transparent; }
+      img { animation: none; transform: none; scale: 1; transition: scale 220ms ease; }
+      &:hover { background: rgba(94,108,182,.20); img { scale: 1.12; } }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .newgrandcatalogue.studioDealer *, .newgrandcatalogue.studioDealer *::before, .newgrandcatalogue.studioDealer *::after { transition: none !important; animation: none !important; } }
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__navbar__container__item .label { top: auto; transform: none; line-height: 14px; }
+
+.newgrandcatalogue.studioShop.studioDealer {
+  .newgrandcatalogue__mouseEvents { z-index: 0; }
+  .newgrandcatalogue__navbar, .newgrandcatalogue__newCategory { z-index: 2; }
+  .newgrandcatalogue__tryVeh { display: none; }
+  .newgrandcatalogue__navbar__button { margin-top: 18px; }
+  .studioShopCancel:disabled { opacity: .4; cursor: default; }
+}
+// Binco-style hover details adapted to vehicle names.
+.newgrandcatalogue.studioShop.studioDealer {
+  .newgrandcatalogue__navbar__container__item {
+    .label, .price { display: block; opacity: 0; pointer-events: none; transition: opacity 280ms ease; text-shadow: none; filter: none; }
+    .label { top: auto; bottom: 12px; left: 10px; right: 10px; width: auto; transform: none; font: 400 13px/18px Montserrat,sans-serif; color: #fff; }
+    .price { top: 14px; right: 20px; bottom: auto; left: auto; height: 18px; padding: 0; margin: 0; transform: none; font: 600 13px/18px Montserrat,sans-serif; color: #58d17b; background: transparent; border: 0; }
+    &:hover, &:focus-within { .label, .price { display: block; opacity: 1; } }
+    img { position: absolute; inset: 0; margin: auto; padding: 0; width: 92%; height: 84%; max-width: 92%; max-height: 84%; object-fit: contain; transform: none; }
+  }
+  .newgrandcatalogue__navbar__container { margin-bottom: 3vh; }
+  .newgrandcatalogue__navbar__button {
+    position: fixed; left: auto; right: var(--shop-margin); bottom: 3vh; top: auto;
+    width: clamp(260px,21vw,400px); margin: 0; gap: 10px; z-index: 3;
+    .studioShopCancel { flex: 0 0 30%; }
+  }
+  .newgrandcatalogue__newCategory { bottom: calc(3vh + 60px); }
+}
+
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__navbar { animation: none; transform: none; filter: none; backdrop-filter: none; }
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__navbar__container__item .price {
+  top: 14px; left: 50%; right: auto; bottom: auto;
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px);
+  text-align: center; font-weight: 700;
+  background: linear-gradient(135deg,#d4ffd9 0%,#7ee7a2 45%,#2bc779 100%);
+  background-clip: text; -webkit-background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__navbar__container__item:not(:hover):not(:focus-within) { .price, .label { opacity: 0; } }
+
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__navbar__button { left: calc(var(--shop-margin) + var(--shop-width) + 28px); right: auto; width: clamp(250px,20vw,370px); bottom: 3vh; } .newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__newCategory { bottom: 3vh; }
+
+// Keep the dark category surface beneath its blue hover tint.
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__newCategory__container.hasSlidingHighlight {
+ .categorySlidingHighlight { background: transparent; box-shadow: inset 0 0 0 1px #5e6cb6; }
+ .newgrandcatalogue__newCategory__container__item {
+  background: linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30));
+  transition: background 220ms ease,box-shadow 220ms ease;
+  &:hover, &.active { background: linear-gradient(to bottom,rgba(94,108,182,.20),rgba(41,47,80,.20)),linear-gradient(to bottom,rgba(38,38,38,.30),rgba(0,0,0,.30)); }
+ }
+}
+
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__newCategory__container__item img {
+ position: absolute; inset: 0; width: 74%; height: 74%; margin: auto;
+ max-width: none; max-height: none; object-fit: contain; opacity: 1; filter: none;
+}
+
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__navbar__container__item:is(:hover,:focus-within) .label { opacity: 1 !important; }
+
+// Reuse the catalogue stats and the existing slanted ProgressBarStat component.
+.newgrandcatalogue:is(.studioShop.studioDealer, .garageVehicleStats, .rentalVehicleStats) .newgrandcatalogue__navbar__stats {
+  position: fixed; left: calc(var(--shop-margin) + var(--shop-width) + 28px);
+  bottom: calc(3vh + 66px); width: calc(clamp(250px,20vw,370px) / 1.4);
+  padding: 0 5px; margin: 0; border: 0; background: none; backdrop-filter: none;
+  animation: none; pointer-events: none; font-family: Montserrat,sans-serif;
+  &__toggle { display: none; }
+  &__labels { flex-wrap: wrap; gap: 0 8px; line-height: 1.2; }
+  &__fistLabel { font-size: clamp(16px,1.18vw,23px); letter-spacing: 0; font-weight: 700; }
+  &__secondLabel { font-size: clamp(16px,1.18vw,23px); letter-spacing: 0; color: white; font-weight: 300; }
+  &__info { border: 0; padding: 0; margin-top: 1.5vh; gap: 1.3vh; }
+  .progress-bar-stat { margin: 0; }
+  .progress-bar-stat .label { margin: 0 0 .78vh; font-size: clamp(10px,.75vw,13px); font-weight: 400; }
+  .progress-bar-stat .bar-container { height: calc(1.85vh / 1.4); }
+  .progress-bar-stat .bar-bg { background: rgba(255,255,255,.08); }
+}
+
+@keyframes dealerStatFill { from { transform: scaleX(0); opacity: .45; } to { transform: scaleX(1); opacity: 1; } }
+.newgrandcatalogue:is(.studioShop.studioDealer, .garageVehicleStats, .rentalVehicleStats) .newgrandcatalogue__navbar__stats {
+  &__labels { gap: 0 5px; }
+  &__fistLabel:empty { display: none; }
+  .dealerStatsPrice {
+    margin-top: 5px; font-size: clamp(15px,1.1vw,21px); font-weight: 700; font-style: italic;
+    background: linear-gradient(110deg,#8ce9a9,#36c873); background-clip: text;
+    -webkit-background-clip: text; color: transparent;
+  }
+  .progress-bar-stat .bar-bg { background: rgba(255,255,255,.10); }
+  .progress-bar-stat .bar-base {
+    background: linear-gradient(90deg,#d0d0d0 0%,#eeeeee 65%,#ffffff 100%);
+    transform-origin: left center;
+    animation: dealerStatFill 650ms cubic-bezier(.22,1,.36,1) both;
+  }
+  .progress-bar-stat:nth-child(2) .bar-base { animation-delay: 55ms; }
+  .progress-bar-stat:nth-child(3) .bar-base { animation-delay: 110ms; }
+  .progress-bar-stat:nth-child(4) .bar-base { animation-delay: 165ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newgrandcatalogue:is(.studioShop.studioDealer, .garageVehicleStats, .rentalVehicleStats) .progress-bar-stat .bar-base { animation: none; }
+}
+
+.newgrandcatalogue.studioShop.studioDealer .newgrandcatalogue__newCategory { pointer-events: auto; }
+// Let long dealership names extend beyond the catalogue column.
+.newgrandcatalogue.studioShop.studioDealer .studioShopTitle {
+  overflow: visible;
+  white-space: nowrap;
+  flex-shrink: 0;
+  span { flex-shrink: 0; white-space: nowrap; }
+}
+
+// Preserve legacy V2 garages and rentals; only share the stats presentation.
+.newgrandcatalogue:is(.garageVehicleStats, .rentalVehicleStats) {
+  .newgrandcatalogue__navbar { animation: none; transform: none; }
+  .newgrandcatalogue__navbar__stats__header { display: none; }
+  .newgrandcatalogue__navbar .newgrandcatalogue__navbar__stats {
+    left: calc(26.5vw + 28px);
+    bottom: 4vh;
+  }
+}
+
+.newgrandcatalogue .companyGarageShortcuts {
+  position: fixed; right: 40px; bottom: 20px; z-index: 20;
+  display: flex; gap: 10px; pointer-events: none;
+  font: 600 10px "Montserrat", sans-serif;
+  .companyGarageShortcut {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 6px 5px 12px; border-radius: 5px;
+    color: #f4f6fb; text-transform: uppercase; background: rgba(0,0,0,.4);
+    kbd {
+      display: grid; min-width: 52px; height: 24px; padding: 0 8px;
+      box-sizing: border-box; place-items: center; border-radius: 3px;
+      color: #192332; font: 600 10px "Montserrat", sans-serif;
+      background: #f3f5f9; box-shadow: 0 1px 0 #a7afbc;
+    }
+    &__hand {
+      width: 21px; height: 24px; fill: rgba(255,255,255,.18);
+      stroke: rgba(245,248,255,.95); stroke-linecap: round;
+      stroke-linejoin: round; stroke-width: 1.6;
+    }
+  }
+}
+
+// Wider vehicle previews and aligned action, scoped to company garages.
+.newgrandcatalogue.garageVehicleStats {
+  .newgrandcatalogue__navbar__container {
+    width: calc(100% - 24px); margin: 3.1vh 12px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none; grid-auto-rows: max-content;
+    .newgrandcatalogue__navbar__container__item {
+      box-sizing: border-box; height: auto; aspect-ratio: 1;
+      .label { opacity: 0 !important; transform: translate(-50%, 0); bottom: .8vh; transition: opacity 180ms ease; }
+      &:hover .label, &:focus-visible .label { opacity: 1 !important; transform: translate(-50%, 0); }
+    }
+  }
+  .newgrandcatalogue__navbar__button {
+    width: calc(100% - 24px); margin: 1vh 12px 2vh;
+    .newgrandcatalogue__navbar__button__buyType2 { width: 100%; margin: 0; box-sizing: border-box; }
+  }
+}

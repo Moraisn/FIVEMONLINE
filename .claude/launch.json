@@ -4,8 +4,54 @@
     {
       "name": "fw-ui",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "game-server/resources/[interface]/fw-ui/web", "run", "preview", "--", "--port", "4173", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "game-server/resources/[interface]/fw-ui/web",
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
       "port": 4173
+    },
+    {
+      "name": "fw-loadscreen",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4174",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "game-server/resources/[interface]/fw-loadscreen/html"
+      ],
+      "port": 4174
+    },
+    {
+      "name": "cdn-mirror",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4180",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "cdn-mirror"
+      ],
+      "port": 4180
+    },
+    {
+      "name": "mariadb-meridian",
+      "runtimeExecutable": "C:\\Program Files\\MariaDB 12.2\bin\\mysqld.exe",
+      "runtimeArgs": [
+        "--defaults-file=database/local/mariadb-data/my.ini",
+        "--console"
+      ],
+      "port": 3307
     }
   ]
 }

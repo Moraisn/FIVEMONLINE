@@ -1,0 +1,35 @@
+.header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2vw;
+    min-width: 0;
+    margin-bottom: 2.5vh;
+    color: #fff;
+    font-family: Montserrat, sans-serif;
+
+    .copy { min-width: 0; }
+    .title {
+        margin: 0;
+        font-size: 2.8vh;
+        font-weight: 700;
+        line-height: 1.15;
+        text-transform: uppercase;
+    }
+    .description {
+        margin: .7vh 0 0;
+        color: rgba(235, 240, 248, .65);
+        font-size: 1.25vh;
+        font-weight: 400;
+        line-height: 1.5;
+        text-transform: none;
+    }
+    .count {
+        flex-shrink: 0;
+        padding-top: .8vh;
+        color: rgba(255, 255, 255, .6);
+        font-size: 1.25vh;
+        line-height: 1.5;
+        white-space: nowrap;
+    }
+}

@@ -13,9 +13,16 @@ ui_page 'web/dist/index.html'
 files {
   'web/dist/index.html',
   'web/dist/assets/*',
+  'web/dist/vision-assets/**/*',
 }
 
 client_scripts {
   'client/focus.lua',
   'client/main.lua',
+  'client/vision.lua',
+  'client/escape.lua',
+  'client/gestion.lua',
+  'client/inventory.lua',
+  'client/catalogue.lua',
+  'client/banking.lua',
 }

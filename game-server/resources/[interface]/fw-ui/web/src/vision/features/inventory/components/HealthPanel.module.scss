@@ -1,0 +1,203 @@
+// Vue Sante integree a l'inventaire — DA Vision (Montserrat, indigo, translucide).
+// Overlay non-bloquant : seuls les boutons de vue captent la souris.
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    font-family: "Montserrat", sans-serif;
+    color: #fff;
+    z-index: 115;
+    animation: healthFade 0.22s linear both;
+}
+
+@keyframes healthFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: rgba(255, 255, 255, 0.92);
+
+    svg { color: rgba(150, 162, 222, 0.95); }
+}
+
+.viewToggle {
+    display: flex;
+    gap: 4px;
+    pointer-events: auto;
+}
+
+.vtBtn {
+    height: 27px;
+    padding: 0 12px;
+    font-family: "Montserrat", sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+        color: #fff;
+        border-color: rgba(85, 102, 193, 0.35);
+        background: rgba(85, 102, 193, 0.12);
+    }
+
+    &.active {
+        color: #fff;
+        background: rgba(85, 102, 193, 0.22);
+        border-color: rgba(85, 102, 193, 0.5);
+    }
+}
+
+.connectors {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.9;
+}
+
+.dots {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.dot {
+    position: absolute;
+    width: 0.9vh;
+    height: 0.9vh;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0.7vh rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.callout {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1vh;
+    padding: 0.6vh 0.9vw;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    transform: translateY(-50%);
+    min-width: 6vw;
+
+    &.sideL { text-align: right; transform: translate(-100%, -50%); }
+    &.sideR { text-align: left; }
+
+    &.crit {
+        border-color: rgba(220, 80, 80, 0.45);
+        background: rgba(40, 12, 12, 0.6);
+    }
+}
+
+.calloutLabel {
+    font-size: 0.9vh;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.calloutValue {
+    font-size: 1.4vh;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.healthCard {
+    position: fixed;
+    right: 60px;
+    bottom: 68px;
+    width: calc(420px / var(--scale, 1));
+    min-height: 112px;
+    scale: var(--scale, 1);
+    transform-origin: right bottom;
+    padding: 12px 16px;
+    background: linear-gradient(to bottom, rgba(18, 18, 18, .42), rgba(0, 0, 0, .42));
+    border: 0;
+    border-radius: 2px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    pointer-events: auto;
+}
+
+.healthHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.hcTop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hcPct {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.hcState {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.hcBar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hcMinMax {
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.35);
+    font-variant-numeric: tabular-nums;
+}
+
+.hcTrack {
+    flex: 1;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 100px;
+    overflow: hidden;
+}
+
+.hcFill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.4s ease, background 0.3s ease;
+}
+
+.hcWarn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: rgba(255, 150, 150, 0.85);
+    line-height: 1.25;
+}

@@ -19,13 +19,9 @@ export type NuiMessage =
   | { type: 'notify'; notification: { kind: string; key: string; [k: string]: unknown } }
   | { type: 'settings'; reducedMotion: boolean; reducedTransparency: boolean }
   | { type: 'focus'; id: string; open: boolean }
-  | { type: 'creator:open'; appearance?: Appearance; limits?: CreatorLimits }
-  | { type: 'creator:limits'; limits: CreatorLimits }
-  | { type: 'creator:result'; ok: boolean; error?: string }
-  | { type: 'creator:close' };
+  | { type: 'arrival'; name?: string; zone?: string; street?: string; time?: string }
+  | { type: 'arrival:hide' };
 
-import type { Appearance } from '../../../../../../../packages/domain/src/character/appearance.ts';
-import type { CreatorLimits } from '../creator/creatorStore';
 
 type Handler = (m: NuiMessage) => void;
 const handlers = new Set<Handler>();

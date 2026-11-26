@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "general": {
+    "serverName": "Serveur DEV"
+  },
+  "server": {
+    "dataPath": "C:/Users/willi/Pictures/FIVEMONLINE/game-server/",
+    "cfgPath": "C:/Users/willi/Pictures/FIVEMONLINE/game-server/config/server.cfg"
+  }
+}

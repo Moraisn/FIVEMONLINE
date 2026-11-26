@@ -1,0 +1,152 @@
+// V3 home cards: monochrome glass at rest, original artwork revealed on hover.
+.MenuEscape.MenuEscape--v3 {
+  .MenuEscape__container {
+    gap: clamp(7px, .6vw, 12px);
+    width: 82%;
+    height: 68%;
+  }
+
+  .MenuEscape__containerrow {
+    flex: 3;
+    width: auto;
+    gap: clamp(7px, .6vw, 12px);
+  }
+
+  .MenuEscape__containercolumn {
+    flex: 1;
+    width: auto;
+    gap: clamp(7px, .6vw, 12px);
+  }
+
+  .MenuEscape__container__Items,
+  .MenuEscape__BoutiquePage .BoutiquePage__content .BoutiquePage__items {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    isolation: isolate;
+    overflow: hidden;
+    border: none;
+    border-radius: clamp(6px, .5vw, 10px);
+    background: linear-gradient(145deg, rgba(14, 16, 20, .72), rgba(4, 5, 8, .62));
+    box-shadow: 0 5px 18px rgba(25, 35, 42, .12), 0 0 16px rgba(121, 204, 255, 0);
+    transition: box-shadow .6s ease-in-out;
+
+
+    img {
+      opacity: .55;
+      filter: grayscale(1) brightness(.78);
+      transform: scale(1.01);
+      transition: opacity .3s ease-out, filter .3s ease-out, transform .3s ease-out;
+    }
+
+    h1 {
+      top: auto;
+      bottom: clamp(18px, 3vh, 32px);
+      left: 50%;
+      width: 94%;
+      margin: 0;
+      transform: translate(-50%, 6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+      text-align: center;
+      font-family: Montserrat, sans-serif;
+      font-size: clamp(17px, 2.5vh, 28px);
+      font-weight: 400;
+      letter-spacing: .01em;
+      line-height: 1.2;
+      color: #fff;
+      text-shadow: 0 2px 10px rgba(35, 42, 49, .25);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 50% 85%, rgba(120, 195, 255, .18), transparent 75%);
+      transition: opacity .6s ease-in-out;
+    }
+
+    &:hover, &:focus-visible {
+      outline: none;
+      box-shadow: 0 5px 18px rgba(25, 35, 42, .12), 0 0 16px rgba(121, 204, 255, .22);
+      &::after { opacity: 1; }
+      img { opacity: 1; filter: grayscale(0) brightness(1); transform: scale(1.045); }
+      h1 { font-weight: 400; opacity: 1; transform: translate(-50%, 0); }
+    }
+  }
+
+  .MenuEscape__BoutiquePage .BoutiquePage__content {
+    gap: clamp(7px, .6vw, 12px);
+    .BoutiquePage__items__container {
+      flex: 1;
+      min-width: 0;
+      gap: clamp(7px, .6vw, 12px);
+    }
+    .BoutiquePage__items {
+      .bandeaux_container {
+        filter: grayscale(1);
+        opacity: .65;
+        transition: filter .6s ease-in-out, opacity .6s ease-in-out;
+      }
+      .promo_banner_dynamic {
+        transition: opacity .6s ease-in-out;
+        span { font-weight: 400; color: #fff; }
+      }
+      &:hover .bandeaux_container { filter: grayscale(0); opacity: .9; }
+      &:hover .promo_banner_dynamic span { font-weight: 400; }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .MenuEscape__BoutiquePage .BoutiquePage__content .BoutiquePage__items {
+      &, img, h1, &::after, .bandeaux_container, .promo_banner_dynamic { transition: none; }
+    }
+    .MenuEscape__container__Items, .MenuEscape__container__Items img, .MenuEscape__container__Items h1, .MenuEscape__container__Items::after {
+      transition: none;
+    }
+  }
+}
+
+// Match the home page reveal, including nested currency artwork with alpha.
+.MenuEscape.MenuEscape--v3 .MenuEscape__BoutiquePage .BoutiquePage__content {
+  .BoutiquePage__items:hover, .BoutiquePage__items:focus-visible {
+    // Opaque backing prevents transparent source PNGs from revealing the game.
+    background: #171b20;
+    img, .escape-coins-bg {
+      opacity: 1 !important;
+      filter: grayscale(0) brightness(1) !important;
+    }
+    .bandeaux_container, .promo_banner_dynamic { opacity: 1; filter: none; }
+  }
+}
+
+// Nested shop cards use the same idle/reveal treatment as the home cards.
+.MenuEscape.MenuEscape--v3 .MenuEscape__BoutiquePage .BoutiquePage__content .BoutiquePage__items__container .BoutiquePage__items {
+ background:linear-gradient(145deg,rgba(14,16,20,.72),rgba(4,5,8,.62));
+ > img { opacity:.55; filter:grayscale(1) brightness(.78); }
+ &:hover > img, &:focus-visible > img { opacity:1; filter:grayscale(0) brightness(1); }
+}
+
+.premiumPlusAccent { font-weight: 800; background: linear-gradient(135deg, #ffe477, #ffad00 55%, #ff7900); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
+
+.escape-preview-blur { position: fixed; inset: 0; pointer-events: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+/* fw : tuiles prévues mais pas encore disponibles (D-117) — désactivées, clairement signalées. */
+.MenuEscape .MenuEscape__container__Items.fwSoon { cursor: not-allowed; filter: grayscale(0.85) brightness(0.6); position: relative; }
+.MenuEscape .MenuEscape__container__Items.fwSoon .fwSoonBadge {
+  position: absolute; top: 14px; right: 14px; padding: 4px 10px; border-radius: 4px;
+  font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #fff; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* fw : visuel de la tuile Support (sans logo Vision). */
+.MenuEscape .MenuEscape__container__Items .fwSupportMark {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 5vw; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at 50% 40%, rgba(94, 108, 182, 0.45), rgba(10, 12, 18, 0.9));
+}

@@ -1,7 +1,7 @@
 -- Adaptateur framework LB Phone (côté serveur) — à copier dans lb-phone/server/custom/frameworks/fw.lua
 -- avec Config.Framework = "fw" dans la config de LB Phone. N'appelle QUE des exports de fw-core / fw-phone-bridge.
 -- Fonctions attendues : https://docs.lbscripts.com/phone/custom-framework/server/ (lu le 2026-11-26)
--- STATUT : écrit, NON testé (LB Phone non disponible dans le dépôt). Signatures à revérifier à réception.
+-- STATUT : installé dans lb-phone (copie de Vision, v2.7.3) le 2026-11-26 ; non testé en jeu.
 if Config.Framework ~= "fw" then return end
 
 local core = exports['fw-core']
@@ -10,6 +10,11 @@ local bridge = exports['fw-phone-bridge']
 function GetIdentifier(source)
   local charId = core:GetCharacterId(source)
   return charId and ('char:' .. charId) or nil
+end
+
+-- LB Phone appelle HasItem(source, itemName) ; pas d'objet téléphone requis (Config.Item.Require = false).
+function HasItem(source, itemName)
+  return true
 end
 
 function HasPhoneItem(source, number)
@@ -51,7 +56,7 @@ end
 
 -- « Job / company » LB Phone = crew du joueur.
 function GetJob(source)
-  return bridge:GetCrewAsJob(source)
+  return bridge:GetCrewAsJob(source) or '' -- chaîne vide = aucun « job » (attendu par LB Phone)
 end
 
 function GetEmployees(job) return bridge:GetCrewEmployees(job, true) end

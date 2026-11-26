@@ -17,8 +17,10 @@ shared_scripts {
 client_scripts {
   'client/rpc.lua',
   'client/appearance.lua',
+  'client/arrival.lua',
   'client/spawn.lua',
   'client/main.lua',
+  'client/world.lua',
   'client/devtools.lua',
 }
 

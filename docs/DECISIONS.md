@@ -22,7 +22,7 @@ Statuts : **VALIDÉE** (porteurs du projet), **PRISE** (décision technique mine
 | D-014 | Roleplay | Immersion libre, aucune obligation |
 | D-015 | Vocal | Proximité, radio, téléphone |
 | D-016 | Téléphone | LB Phone (commercial) |
-| D-017 | Monétisation | Avantages autorisés sans déséquilibre compétitif |
+| D-017 | Monétisation | ~~Avantages autorisés sans déséquilibre compétitif~~ → révisée : boutique identique à Vision (voir D-017 révisée) |
 | D-018 | Direction artistique | Identité originale, motion design premium |
 | D-019 | Persistance | Monde permanent, pas de wipe planifié |
 | D-020 | Accès | Public, sans whitelist |
@@ -73,3 +73,28 @@ Actives seulement si `fw_env = development` ; elles appellent les mêmes RPC que
 
 ### D-110 — Guerres : acceptation, fenêtres et protections (PROPOSÉE)
 Voir GAME_DESIGN §Guerres. **Validation demandée avant implémentation** (exigence du brief §33).
+
+### D-114 — Créateur de personnage repris de l'interface Vision (PRISE, 2026-11-26)
+Sur demande des porteurs du projet, qui **attestent détenir les droits** sur l'interface Vision (`SERVEURVISION/VisionV2-interface`), le créateur de personnage de Vision remplace celui de fw-ui. Code copié dans `game-server/resources/[interface]/fw-ui/web/src/vision/` ; chaque adaptation est marquée « fw : ».
+- **Non repris** : musiques du créateur (titres du commerce, droits de diffusion non couverts), images et polices servies par `cdn.visionrp.fr` / Google Fonts (remplacées par des fichiers locaux ou des repères textuels), sélection de personnage (multicharacter), peds personnalisés, tatouages, récupération d'anciens personnages, import/export XML, choix du point d'apparition.
+- **Protocole** : l'écran garde ses callbacks d'origine (`nui:char-creator:*`, `CreationPersonnage*`), relayés par `fw-ui/client/vision.lua` vers `fw-character`, qui convertit les données en apparence v1 (aucune dépendance ESX/skinchanger). Le serveur revalide tout à `character.create`.
+- **Dépendances ajoutées (versions exactes, D-111)** : `sass`, `clsx`, `react-icons`, `react-svg`, `@fontsource/montserrat`, `@fontsource/lato`. `@mui/material` évité (curseur natif à la place).
+- Conséquence : l'écran Vision n'utilise pas le design system « Nocturne » (DESIGN_SYSTEM.md) ; cohabitation assumée.
+
+### D-115 — Visuels servis par notre propre CDN (PRISE, 2026-11-26 ; choix du fournisseur EN ATTENTE)
+Les visuels volumineux (créateur : parents, coiffures, maquillages, photos de vêtements…) ne sont pas embarqués dans les ressources : ils sont servis par un CDN dont la racine est la convar répliquée et publique `fw_cdn_url` (lue par fw-ui et fw-character). Sans CDN configuré : libellés seuls.
+- Source initiale : rapatriement depuis le CDN Vision avec l'accord des porteurs (D-114) via `npm run cdn:mirror` → `cdn-mirror/` (hors dépôt, manifeste avec sha256 et URL d'origine). Chemins : `vision-cdn-v2/x` → `x`, `vision-fa/x` → `extra/x`.
+- En développement : `npm run cdn:serve` (http://127.0.0.1:4180/), valeur par défaut de `server.cfg`.
+- **Le fournisseur de production (service payant) reste à valider** par les porteurs (T-16). Aucun secret côté client : le CDN est public en lecture, le téléversement se fait hors jeu.
+
+### D-017 (révisée le 2026-11-26) — Boutique : contenu identique à Vision (PRISE par les porteurs)
+Les porteurs ont choisi de reprendre la boutique Vision telle quelle, **armes et véhicules compris**, ce qui remplace « avantages autorisés sans déséquilibre compétitif ». Conséquences signalées avant validation : avantage payant en PvP (risque de rejet par les joueurs et de déséquilibre des guerres de crews), risque de non-conformité aux conditions Cfx.re/Rockstar (lecture V-5 toujours en attente). **Aucun achat n'est activé tant que V-5 n'est pas levé** ; la livraison passe uniquement par webhook Tebex vérifié (D-105).
+
+### D-116 — Gestion du serveur depuis le menu (PRISE, 2026-11-26)
+Le panneau Gestion permet : configuration à chaud (table `server_config`, historisée), annonces, redémarrage programmé, démarrer / arrêter / redémarrer une ressource. Pas de console libre. Chaque action : permission vérifiée côté serveur, réservée aux grades les plus hauts, écrite dans `audit_logs`. Les ressources critiques (fw-core, oxmysql) ne peuvent pas être arrêtées depuis le menu.
+
+### D-117 — Ordre de portage Vision (PRISE, 2026-11-26)
+1. Menu Échap + VUI + menu staff (joueurs, sanctions, outils) + permissions staff en base. 2. Gestion. 3. Boutique. Détail : `docs/VISION_PORT.md`.
+
+### D-118 — Inventaire, vêtements et banque repris de Vision (PRISE, 2026-11-26)
+Demande des porteurs : reprendre l'inventaire de Vision, la notification d'arme, désactiver la roulette d'armes, la configuration des items dans la Gestion, les vêtements en item, les magasins de vêtements et la banque. Adaptations : inventaire stocké en JSON versionné par propriétaire (`inventories`, prêt pour véhicule / crew / coffre), modifié uniquement par fw-core ; armes et munitions décidées par le serveur ; vêtements = items dont la méta porte les pièces exactes, l'apparence persistée est la seule vérité ; virement par IBAN fictif dérivé de l'identifiant du personnage (aucune donnée stockée). Non repris : coffres, accessoires d'armes, santé détaillée, échange, casiers de job, panier Binco, magasins barbier / tatouage / bijoux.

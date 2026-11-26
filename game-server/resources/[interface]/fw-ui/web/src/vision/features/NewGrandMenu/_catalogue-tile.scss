@@ -1,0 +1,9 @@
+@mixin surface {
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(255, 255, 255, .06);
+}
+
+@mixin hover {
+    background: linear-gradient(to bottom, rgba(94, 108, 182, .3), rgba(41, 47, 80, .3));
+    border-color: rgba(85, 102, 193, .2);
+}

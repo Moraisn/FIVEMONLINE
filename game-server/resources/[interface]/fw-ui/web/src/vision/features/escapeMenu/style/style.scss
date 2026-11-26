@@ -1,0 +1,845 @@
+.MenuEscape {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  &__container {
+    position: absolute;
+    display: flex;
+    flex-direction: row;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 78.7%;
+    height: 60.3%;
+    gap: .8%;
+
+    .MenuEscape__containerrow {
+      position: relative;
+      display: flex;
+      width: 74.7%;
+      height: 100%;
+      gap: .8%;
+
+      .MenuEscape__container__Items {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 33.1%;
+        height: 100%;
+        cursor: pointer;
+        background: rgb(0, 0, 0, .55);
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.30;
+          filter: grayscale(100%);
+          transition: opacity 0.4s ease-in-out, filter 0.4s ease-in-out;
+        }
+
+        .promo_banner {
+          width: 100%;
+          height: auto;
+          background: rgba(0, 0, 0, 0.50);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          text-align: center;
+          filter: none;
+          opacity: 0.5;
+        }
+
+        .bandeaux_container {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 99;
+          display: flex;
+          flex-direction: column;
+          filter: none;
+        }
+
+        .promo_banner_dynamic {
+          width: 100%;
+          padding: 1.2vh 0;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          text-align: center;
+          filter: none;
+          position: relative;
+          overflow: hidden;
+          opacity: 0.5;
+          transition: opacity 0.3s ease;
+
+
+          span {
+            color: rgba(255, 255, 255, 0.55);
+            font-family: Montserrat, sans-serif;
+            font-size: 2.2vh;
+            font-weight: 300;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 1;
+          }
+        }
+
+        h1 {
+          position: absolute;
+          bottom: 3%;
+          left: 50%;
+          transform: translateX(-50%);
+          color: white;
+          font-size: 3vh;
+          font-weight: lighter;
+          text-transform: uppercase;
+          z-index: 2;
+          transition: font-weight 0.4s ease-in-out;
+        }
+
+        &:hover {
+          img {
+            opacity: 1;
+            filter: grayscale(0%);
+          }
+
+          h1 {
+            font-weight: 600;
+          }
+
+          .promo_banner_dynamic {
+            opacity: 1;
+
+            span {
+              color: #fff;
+              font-weight: 600;
+            }
+          }
+        }
+      }
+    }
+
+    .MenuEscape__containercolumn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 24.3%;
+      height: 100%;
+      gap: .8%;
+
+      .MenuEscape__container__Items {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 49.5%;
+        cursor: pointer;
+        background: rgb(0, 0, 0, .55);
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.30;
+          filter: grayscale(100%);
+          transition: opacity 0.4s ease-in-out, filter 0.4s ease-in-out;
+        }
+
+        h1 {
+          position: absolute;
+          bottom: 3%;
+          left: 50%;
+          transform: translateX(-50%);
+          color: white;
+          font-size: 3vh;
+          font-weight: lighter;
+          text-transform: uppercase;
+          z-index: 2;
+          transition: font-weight 0.4s ease-in-out;
+        }
+
+        &:hover {
+          img {
+            opacity: 1;
+            filter: grayscale(0%);
+          }
+
+          h1 {
+            font-weight: 600;
+          }
+        }
+      }
+
+      .SupportReport {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 90%;
+        background: linear-gradient(180deg, rgb(224, 31, 31, .8) 1.04%, rgb(255, 0, 0, .5) 100%);
+        transition: 0.2s;
+        text-align: right;
+        opacity: 80%;
+
+        &__container {
+          position: relative;
+          display: flex;
+          justify-content: flex-start;
+          align-items: flex-start;
+          flex-direction: column;
+          width: 90%;
+          height: 95%;
+
+          h1 {
+            color: white;
+            font-size: 1.7vh;
+            font-weight: 500;
+          }
+
+          textarea {
+            position: absolute;
+            top: 2.5vw;
+            left: 0;
+            width: 97%;
+            height: 58%;
+            background: rgba(0, 0, 0, 0.30);
+            border: none;
+            resize: none;
+            border-radius: .2vh;
+            padding: 0.5vh;
+            color: white;
+            outline: none;
+            font-size: 1.5vh;
+
+            &::placeholder {
+              color: white;
+              font-size: 1.2vh;
+              font-weight: lighter;
+            }
+          }
+
+          .error {
+            position: absolute;
+            bottom: 3.7vw;
+            left: 0;
+            width: 100%;
+            height: 8%;
+            border: none;
+            resize: none;
+            border-radius: .2vh .2vh 0 0;
+            color: white;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2vh;
+          }
+
+          .button {
+            position: absolute;
+            bottom: .8vw;
+            right: .1vh;
+            width: 32%;
+            height: 12%;
+            background: rgba(255, 255, 255, .90);
+            border: none;
+            color: #000000;
+            font-size: 1.5vh;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+        }
+      }
+    }
+  }
+
+  .MenuEscape__BoutiquePage {
+
+    .BoutiquePage__content {
+      position: absolute;
+      display: flex;
+      flex-direction: row;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100%;
+      height: 100%;
+      gap: 0.42vw;
+
+      .bandeaux_container {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 99;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
+        filter: none;
+      }
+
+      .promo_banner_dynamic {
+        width: 100%;
+        padding: 1.2vh 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        filter: none;
+        position: relative;
+        overflow: hidden;
+        opacity: 0.5;
+        transition: opacity 0.3s ease;
+
+        span {
+          color: rgba(255, 255, 255, 0.55);
+          font-family: Montserrat, sans-serif;
+          font-size: 2.2vh;
+          font-weight: 300;
+          text-transform: uppercase;
+          position: relative;
+          z-index: 1;
+        }
+      }
+
+      .BoutiquePage__items__container {
+        display: flex;
+        flex-direction: column;
+        gap: 0.74vh;
+        width: 33.1%;
+
+        .BoutiquePage__items {
+          width: 100%;
+          height: 49.5%;
+          flex: 1;
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          cursor: pointer;
+          background: rgb(0, 0, 0, .55);
+
+          &.alone {
+            height: 100%;
+          }
+
+          img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.30;
+            filter: grayscale(100%);
+            transition: opacity 0.4s ease-in-out, filter 0.4s ease-in-out;
+          }
+
+          h1 {
+            position: absolute;
+            top: 46%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 3vh;
+            font-weight: lighter;
+            text-transform: uppercase;
+            z-index: 2;
+            transition: font-weight 0.4s ease-in-out;
+          }
+
+          &:hover {
+            img {
+              opacity: 1;
+              filter: grayscale(0%);
+            }
+            h1 {
+              font-weight: 600;
+            }
+            .promo_banner_dynamic {
+              opacity: 1;
+
+              span {
+                color: #fff;
+              }
+            }
+          }
+        }
+      }
+
+      .BoutiquePage__items {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 33.1%;
+        height: 100%;
+        cursor: pointer;
+        background: rgb(0, 0, 0, .55);
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.30;
+          filter: grayscale(100%);
+          transition: opacity 0.4s ease-in-out, filter 0.4s ease-in-out;
+        }
+        
+        .escape-coins-bg {
+          display: flex;
+          background: linear-gradient(180deg, rgba(255, 181, 41, 0.8) 0%, rgba(255, 138, 0, 0.55) 100%);
+          width: 100%;
+          height: 100%;
+          transition: opacity 0.4s ease-in-out, filter 0.4s ease-in-out;
+          opacity: 0.30;
+          filter: grayscale(100%);
+          align-items: center;
+          justify-content: center;
+
+          img {
+            width: 70%;
+            height: 70%;
+            position: absolute;
+            object-fit: cover;
+          }
+        }
+
+        .promo_banner {
+          width: 100%;
+          height: auto;
+          background: rgba(0, 0, 0, 0.50);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          text-align: center;
+          filter: none;
+          opacity: 0.5;
+        }
+
+        h1 {
+          position: absolute;
+          top: 46%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          color: white;
+          font-size: 3vh;
+          font-weight: lighter;
+          text-transform: uppercase;
+          z-index: 2;
+          transition: font-weight 0.4s ease-in-out;
+        }
+
+        &:hover {
+          img {
+            opacity: 1;
+            filter: grayscale(0%);
+          }
+
+          .escape-coins-bg {
+            opacity: 1;
+            filter: grayscale(0%);
+          }
+
+          h1 {
+            font-weight: 600;
+          }
+
+          .promo_banner_dynamic {
+            opacity: 1;
+
+            span {
+              color: #fff;
+              font-weight: 600;
+            }
+          }
+        }
+      }
+    }
+
+    .vcoins-container {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 120%;
+      bottom: 0;
+      gap: .8%;
+
+      .admin-edit-panel {
+        top: auto;
+        bottom: -11vh;
+      }
+
+      &--staff .admin-edit-panel {
+        bottom: auto;
+        top: 0;
+        left: auto;
+        right: 14%;
+      }
+
+
+      &__header {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        height: 16%;
+
+        .right {
+          h1, h2 {
+            color: white;
+          }
+
+          h1 {
+            position: absolute;
+            font-size: 4vh;
+            font-weight: 700;
+            bottom: 20%;
+
+            img {
+              position: absolute;
+              top: -5%;
+              width: 6vh;
+              height: 6vh;
+            }
+          }
+
+          h2 {
+            position: absolute;
+            top: 50%;
+            font-size: 1.72vh;
+            font-weight: 600;
+          }
+        }
+
+        .left {
+          position: relative;
+          display: flex;
+          justify-content: flex-end;
+          align-items: flex-end;
+          width: 13.4%;
+          height: 70%;
+
+          .buttonCFX {
+            position: relative;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-end;
+            cursor: pointer;
+
+            .vCfx {
+              position: relative;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              width: 67px;
+              height: 31px;
+
+              background: linear-gradient(180deg, rgba(94, 108, 182, 0.55) 0%, rgba(94, 108, 182, 0.341) 100%);
+
+              h1 {
+                color: white;
+                font-size: 15px;
+                font-weight: bold;
+              }
+
+            }
+
+            .cfx {
+              position: relative;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              width: 133px;
+              height: 31px;
+              background: rgb(0, 0, 0, .55);
+              cursor: pointer;
+
+              h1 {
+                color: white;
+                font-size: 13px;
+                font-weight: 500;
+              }
+
+              &:hover {
+                background: rgb(0, 0, 0, .65);
+              }
+
+            }
+
+          }
+        }
+      }
+
+      &__content {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 84%;
+        gap: .5%;
+
+        .vcoins-container__containercolumn {
+          position: relative;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          flex-direction: column;
+          width: 50%;
+          height: 100%;
+          gap: 1%;
+
+          .vcoins-container__container__Items {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            width: 100%;
+            height: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            gap: .8%;
+            cursor: pointer;
+
+            &:hover:nth-of-type(1) {
+              background: linear-gradient(180deg, #FFB529 0.89%, rgba(255, 138, 0, 0.75) 100%);
+            }
+
+            &:hover:nth-of-type(2) {
+              background: linear-gradient(180deg, #FF782D 0.89%, rgba(255, 91, 21, 0.75) 100%);
+            }
+
+            h1 {
+              color: white;
+              font-size: 7vh;
+              font-weight: 200;
+            }
+
+            &:hover {
+              h1 {
+                font-weight: 500;
+              }
+            }
+
+            span {
+              color: white;
+              font-size: 2vh;
+              font-weight: 200;
+            }
+          }
+
+
+        }
+
+        .vcoins-container__containerrow {
+          position: relative;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          flex-direction: row;
+          width: 100%;
+          height: 100%;
+          gap: 1%;
+
+          .vcoins-container__container__Items {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            width: 50%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            gap: 1%;
+            cursor: pointer;
+
+            &:hover:first-child {
+              background: linear-gradient(180deg, #E31E11 0.89%, rgba(242, 56, 56, 0.75) 100%);
+            }
+
+            &:hover:last-child {
+              background: linear-gradient(180deg, #CB2BB2 0.89%, rgba(255, 31, 112, 0.75) 100%);
+            }
+
+            h1 {
+              color: white;
+              font-size: 7vh;
+              font-weight: 200;
+            }
+
+            &:hover {
+              h1 {
+                font-weight: 500;
+              }
+            }
+
+          }
+
+
+        }
+
+        .vcoins-container__containercolumns {
+          position: relative;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          flex-direction: column;
+          width: 50%;
+          height: 100%;
+          gap: 1%;
+
+          .vcoins-container__container__Items {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            width: 100%;
+            height: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            gap: .8%;
+            cursor: pointer;
+
+            &:hover:nth-of-type(1) {
+              background: linear-gradient(180deg, #07DCB7 0.89%, rgba(4, 191, 220, 0.6) 100%);
+            }
+
+            &:hover:nth-of-type(2) {
+              background: linear-gradient(180deg, rgba(6, 220, 170, 0.656) 0.89%, rgba(0, 98, 90, 0.48) 100%);
+            }
+
+            h1 {
+              color: white;
+              font-size: 7vh;
+              font-weight: 200;
+            }
+
+            &:hover {
+              h1 {
+                font-weight: 500;
+              }
+            }
+          }
+
+
+        }
+
+      }
+    }
+
+
+  }
+}
+
+.vcoins-admin {
+  position: absolute;
+  z-index: 10000;
+  top: -2vh;
+  right: 0;
+  width: 12vw;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6vh 0;
+    background: linear-gradient(to right, rgba(255, 50, 50, 0.5), rgba(255, 50, 50, 0.2));
+    font-family: Poppins, sans-serif;
+    font-size: 1.2vh;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5vw;
+    padding: 0.6vh 0.5vw;
+
+    span {
+      font-family: Poppins, sans-serif;
+      font-size: 0.9vh;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+    }
+  }
+
+  &__actions {
+    padding: 0.4vh 0.5vw 0.6vh;
+
+    button {
+      width: 100%;
+    }
+  }
+}
+
+.vcoins-urls-edit {
+  display: flex;
+  gap: 1vw;
+  padding: 0.5vh 2vw;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+    flex: 1;
+
+    label {
+      font-family: Poppins, sans-serif;
+      font-size: 1.2vh;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.4);
+      white-space: nowrap;
+    }
+
+    input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+      color: #fff;
+      font-family: Poppins, sans-serif;
+      font-size: 1.2vh;
+      padding: 0.5vh 0.5vw;
+      outline: none;
+
+      &:focus {
+        border-color: rgba(85, 102, 193, 0.5);
+      }
+    }
+  }
+}
+
+/* Card STORE (mode store) : image brandée affichée pleine (non grisée/atténuée) et
+   couvrant tout le container → plus de "noir" du fond de card derrière. */
+.MenuEscape__container__Items img.store-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  filter: none;
+  object-fit: cover;
+}
+

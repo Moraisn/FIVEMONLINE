@@ -1,0 +1,16 @@
+.newgrandcatalogue.activityCenter {
+ .newgrandcatalogue__navbarInterim__salary {display:none;}
+ .newgrandcatalogue__navbarInterim__background {aspect-ratio:2.13;object-fit:cover;border-radius:0.4vh;display:block;}
+ .newgrandcatalogue__newCategory {left:auto;right:2vw;width:calc(30vw + 3vh);}
+ .newgrandcatalogue__newCategory__container {grid-template-columns:repeat(6,1fr) !important;}
+ .newgrandcatalogue__newCategory__container__item {width:5vw;height:5vw;}
+ .newgrandcatalogue__newCategory__container__item img {width:64% !important;height:64% !important;object-fit:contain;}
+ .newgrandcatalogue__newCategory__container__item img[alt="wipeout"] {width:78% !important;height:78% !important;}
+}
+
+.newgrandcatalogue.activityCenter, .activity-center-preview .newgrandcatalogue {
+ .newgrandcatalogue__navbarTenue__button {bottom:5vh;}
+ .activityGpsLabel {display:flex;align-items:center;justify-content:center;gap:0.8vh;}
+}
+
+.newgrandcatalogue .activityGpsLabel {display:flex;align-items:center;justify-content:center;gap:0.8vh;}

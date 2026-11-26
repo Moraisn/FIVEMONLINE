@@ -10,7 +10,24 @@
 ## Branches
 `main` (production), `develop` (intégration), `feature/*`, `fix/*`, `hotfix/*`. Tags semver. PR obligatoires avec CI (tests unitaires + lint + vérif. migrations).
 
-## Prérequis serveur (à installer — rien n'est installé à ce jour)
+## Poste de développement actuel (installé le 2026-11-26)
+| Élément | Emplacement | Versionné ? |
+|---|---|---|
+| FXServer (artefacts Windows, signés Rockstar) | `fxserver/` | non (`.gitignore`) |
+| MariaDB 12.2 dédiée MERIDIAN, port **3307** | données `database/local/mariadb-data`, mot de passe root `database/local/root.secret` | non |
+| Base `meridian`, utilisateur `fw_game` (droits limités à `meridian`, dont TRIGGER pour LB Phone) | — | — |
+| Secrets (clé Cfx.re, chaîne MySQL, sel IP, jeton Discord) | `game-server/config/secrets.cfg` | non |
+| oxmysql 2.14.1 (copie Vision) | `game-server/resources/[deps]/oxmysql` | non |
+| Contenus streamés Vision : `[contrib]` (vêtements, tatouages, véhicules 911 / civils / autres / ONX, VisionWeapons copié sans l'anti-triche Vision) et `[mapping]` (bob74_ipl, cfx_vision_maps) | jonctions vers `Bureau\[CONTRIB]` et `Bureau\[Mapping]` (ne pas déplacer ces dossiers) | non |
+| LB Phone 2.7.3 (copie Vision, licence escrow du compte Cfx.re) | `game-server/resources/[integrations]/lb-phone` | non |
+
+Le MySQL de XAMPP (MariaDB 10.4, port 3306) reste celui de Vision : trop ancien pour nous (`JSON_TABLE` requis par `ledger_post` → MariaDB ≥ 10.6).
+
+**Démarrer** : `database\start-mariadb-dev.cmd` puis `game-server\start-dev.cmd` (OneSync passé en ligne de commande). Se connecter : F8 → `connect 127.0.0.1:30120`.
+**Discord** : `server.cfg` → `fw_discord_guild` (serveur lié, active la synchro) et `fw_discord_admin_role` (lié au démarrage au grade Fondateur « * » s'il est libre) ; jeton du bot dans `secrets.cfg`. Le joueur doit avoir Discord ouvert pour que FiveM transmette son identifiant `discord:`. Rôles relus toutes les 5 min (et à la connexion).
+**Devenir staff (sans Discord)** : après une 1re connexion, lire son identifiant dans `account_identifiers` puis ajouter dans `secrets.cfg` : `add_principal identifier.license:<…> group.admin` (ACE `fw.admin` = toutes les permissions).
+
+## Prérequis serveur (production)
 1. Artefacts FXServer récents (Windows ou Linux), licence Cfx.re (`sv_licenseKey`).
 2. MariaDB ≥ 10.11 (exigence LB Phone), utilisateur dédié, `utf8mb4`.
 3. Ressources tierces : `oxmysql` (LGPL-3.0), `pma-voice` (GPL-3.0, si D-106 validée), `lb-phone` (licence achetée), `loaf_bcrypt`.
@@ -18,7 +35,7 @@
 
 ## Configuration
 - `game-server/config/server.cfg` (versionné, sans secret) inclut `exec config/secrets.cfg` (non versionné ; modèle `secrets.example.cfg`).
-- OneSync : `set onesync on`, `set onesync_population true`, `sv_enforceGameBuild` (build à fixer selon les intérieurs DLC requis).
+- OneSync : ConVar interne → `+set onesync on` en ligne de commande (ignorée dans server.cfg) ; `set onesync_population true` ; `sv_enforceGameBuild 3095` (même build que Vision).
 
 ## Migrations
 `database/migrations/NNNN_description.sql`, appliquées dans l'ordre, enregistrées dans `schema_migrations`. Jamais de modification d'une migration déjà appliquée. Chaque migration destructrice exige une sauvegarde vérifiée et une note de rollback.

@@ -1,0 +1,81 @@
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeSlideUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes minimizeDockIn { from { opacity: 0; transform: translateY(-5px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.container {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(rgba(20,20,20,.4), rgba(0,0,0,.4)); animation: fadeIn .2s ease-out;
+    &.editorMode { background: none; pointer-events: none; .panel { display: none; } }
+    &.maximized .panel { width: 98%; height: 96%; max-height: 96vh; }
+    &.minimized {
+        inset: 2vh 2vw auto auto; width: min(250px, 38vw); background: none;
+        .panel { width: 100%; height: auto; max-height: none; background: transparent; border: 0; overflow: hidden; }
+    }
+}
+.panel {
+    --gestion-action-height: 38px; --gestion-footer-inset: 14px;
+    --gestion-sidebar-width: 15%; --gestion-tile-height: 13vh; --gestion-tile-icon: 3.5vh; --gestion-tile-text: 1.35vh;
+    --gestion-hover-background: linear-gradient(to bottom, rgba(94,108,182,.22), rgba(41,47,80,.14));
+    --gestion-hover-duration: 450ms; --gestion-hover-easing: cubic-bezier(.22,.61,.36,1);
+    --gestion-icon-opacity: .95; --gestion-icon-hover-scale: 1.14;
+    width: 84%; height: calc(80% + 4vw); max-height: 94vh;
+    position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; box-sizing: border-box;
+    background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.06); border-radius: 5px;
+    color: white; font-family: Montserrat, sans-serif;
+}
+.windowContent { position: relative; flex: 1; min-height: 0; min-width: 0; }
+.windowContent[hidden], .workspaceSurface[hidden] { display: none; }
+.workspaceSurface { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.browserToolbar {
+    height: max(30px, 3.7vh); flex-shrink: 0; display: flex; align-items: center; padding: 0 .5vw; gap: .25vw;
+    border-bottom: 1px solid rgba(255,255,255,.045); background: rgba(255,255,255,.025);
+    button { display: grid; place-items: center; width: max(28px, 2.1vw); height: 78%; padding: 0;
+        color: white; background: transparent; border: 0; border-radius: 3px; cursor: pointer;
+        &:hover:not(:disabled) { background: rgba(255,255,255,.09); }
+        &:disabled { opacity: .25; cursor: default; }
+        &:focus-visible { outline: 2px solid #b3c1ff; outline-offset: -2px; }
+        svg { width: max(12px,1.35vh); height: max(12px,1.35vh); }
+    }
+}
+.location { display: flex; align-items: center; gap: .65vw; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: max(10px,1.15vh); margin-left: .65vw; color: rgba(255,255,255,.8);
+    > span { color: rgba(255,255,255,.4); }
+    > span[aria-current="page"] { color: rgba(255,255,255,.85); overflow: hidden; text-overflow: ellipsis; }
+}
+.minimizeHint { position: absolute; top: calc(100% + .7vh); right: 0; color: rgba(255,255,255,.85); font: max(10px,1.2vh) Montserrat,sans-serif; white-space: nowrap;
+    kbd { margin-right: 5px; padding: .1vh .3vw; border-radius: 2px; background: rgba(255,255,255,.9); color: #161820; font: inherit; font-weight: 600; }
+}
+.workspaceBody {
+    position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden;
+    &, * { scrollbar-width: none; }
+    &::-webkit-scrollbar, *::-webkit-scrollbar { display: none; }
+}
+.moduleWorkspace {
+    overscroll-behavior: contain;
+    position: absolute; left: var(--gestion-sidebar-width); right: 0; top: 0; bottom: 0;
+    padding: 2vh 2.2vw var(--gestion-footer-inset); min-width: 0; min-height: 0; box-sizing: border-box; overflow: hidden;
+    &[hidden] { display: none; }
+}
+.categoryOverview .moduleWorkspace { padding-top: 2vh; }
+.frameEnter {
+    position: relative; min-width: 0; min-height: 0; height: 100%; overflow: hidden; animation: fadeSlideUp .2s ease-out both;
+    &, * { box-sizing: border-box; }
+    > * { min-width: 0; max-width: 100%; max-height: 100%; }
+    :where(button):focus-visible { outline: 2px solid #7786d0; outline-offset: 2px; }
+    :where(input,select,textarea):focus-visible { outline: none; }
+    :where(input[type="text"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], textarea, select) {
+        transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease;
+    }
+    :where(input[type="text"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], textarea, select):hover:not(:disabled):not([readonly]) {
+        background-color: rgba(11, 16, 22, .48) !important;
+        border-color: rgba(255, 255, 255, .30) !important;
+        box-shadow: none !important;
+    }
+    :where(input[type="text"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], textarea, select):focus:not(:disabled) {
+        border-color: rgba(255, 255, 255, .18) !important;
+        box-shadow: none !important;
+    }
+}
+@media (max-aspect-ratio: 4/3) { .panel { --gestion-sidebar-width: 19%; } }
+@media (max-width: 700px) { .panel { width: 96%; height: 94%; --gestion-sidebar-width: 29%; } .container.minimized { width: min(250px, 58vw); } }
+@media (prefers-reduced-motion: reduce) { .container, .frameEnter { animation: none; } }

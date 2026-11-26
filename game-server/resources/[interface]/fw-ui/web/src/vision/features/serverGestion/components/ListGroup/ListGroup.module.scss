@@ -1,0 +1,214 @@
+@keyframes fadeSlideIn {
+	from { opacity: 0; transform: translateY(8px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+.scrollbar {
+	&::-webkit-scrollbar { width: 3px; }
+	&::-webkit-scrollbar-track { background: transparent; }
+	&::-webkit-scrollbar-thumb {
+		background: rgba(255, 255, 255, 0.15);
+		border-radius: 10px;
+	}
+}
+
+/* ─── ListGroup ─── */
+.listGroup {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(155deg, rgba(36,43,55,.52), rgba(13,17,24,.58));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 6px;
+	animation: fadeSlideIn 0.3s ease-out both;
+	overflow: hidden;
+}
+
+.content {
+	display: flex;
+	flex-direction: column;
+}
+
+/* ─── SectionHeader ─── */
+.sectionHeader {
+	display: flex;
+	align-items: center;
+	gap: 0.4vw;
+	padding: 0.6vh 0.7vw;
+	min-height: 3.4vh;
+    background: linear-gradient(90deg, rgba(7,10,14,.42), rgba(10,13,18,.36));
+	border-radius: 4px 4px 0 0;
+	flex-shrink: 0;
+	box-sizing: border-box;
+}
+
+.sectionSubHeader {
+	display: flex;
+	align-items: center;
+	gap: 0.4vw;
+	padding: 0.4vh 0.7vw;
+	min-height: 2.8vh;
+    background: rgba(255, 255, 255, 0.055);
+	flex-shrink: 0;
+	box-sizing: border-box;
+}
+
+.sectionHeaderBack {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.2vh;
+	height: 2.2vh;
+	border-radius: 3px;
+	cursor: pointer;
+	transition: background 0.15s;
+	flex-shrink: 0;
+
+	img {
+		width: 1.1vh;
+		height: 1.1vh;
+		filter: brightness(0) invert(1);
+		opacity: 0.5;
+		transition: opacity 0.15s;
+	}
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.08);
+		img { opacity: 1; }
+	}
+}
+
+.sectionHeaderIcon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	img {
+		width: 1.4vh;
+		height: 1.4vh;
+		filter: brightness(0) invert(1);
+		opacity: 0.6;
+	}
+}
+
+.sectionHeaderTitle {
+	flex: 1;
+	font-family: Montserrat, sans-serif;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+
+	.sectionHeader & {
+		color: #FFF;
+		font-size: 1.2vh;
+	}
+
+	.sectionSubHeader & {
+		color: rgba(255, 255, 255, 0.5);
+		font-size: 1.1vh;
+		text-align: center;
+	}
+}
+
+.sectionHeaderCount {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 2.2vh;
+	height: 2.2vh;
+	padding: 0 0.4vw;
+	border-radius: 10px;
+	background: rgba(85, 102, 193, 0.2);
+	border: 1px solid rgba(85, 102, 193, 0.3);
+	color: rgba(255, 255, 255, 0.8);
+	font-family: Montserrat, sans-serif;
+	font-size: 1vh;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ─── Collapsible sections ─── */
+.collapsible {
+	display: flex;
+	flex-direction: column;
+
+	& + .collapsible {
+		border-top: 1px solid rgba(255, 255, 255, 0.04);
+	}
+}
+
+.collapsibleHeader {
+	display: flex;
+	align-items: center;
+	gap: 0.5vw;
+	padding: 0.65vh 0.7vw;
+	background: rgba(255, 255, 255, 0.05);
+	border-left: 2px solid transparent;
+	cursor: pointer;
+	transition: all 0.2s ease;
+	user-select: none;
+	flex-shrink: 0;
+
+	.collapsibleOpen & {
+		border-left-color: rgba(85, 102, 193, 0.5);
+		background: rgba(255, 255, 255, 0.07);
+	}
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.1);
+		border-left-color: rgba(85, 102, 193, 0.6);
+	}
+}
+
+.chevronSvg {
+	width: 1.2vh;
+	height: 1.2vh;
+	color: rgba(255, 255, 255, 0.35);
+	transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s;
+	flex-shrink: 0;
+
+	&.chevronSvgOpen {
+		transform: rotate(90deg);
+		color: rgba(85, 102, 193, 0.9);
+	}
+}
+
+.collapsibleTitle {
+	flex: 1;
+	color: rgba(255, 255, 255, 0.75);
+	font-family: Montserrat, sans-serif;
+	font-size: 1.1vh;
+	font-weight: 500;
+	transition: color 0.15s;
+
+	.collapsibleOpen & {
+		color: rgba(255, 255, 255, 0.9);
+	}
+}
+
+.collapsibleCount {
+	color: rgba(255, 255, 255, 0.4);
+	font-family: Montserrat, sans-serif;
+	font-size: 0.9vh;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	background: rgba(0, 0, 0, 0.2);
+	padding: 0.2vh 0.4vw;
+	border-radius: 4px;
+	min-width: 1.8vh;
+	text-align: center;
+	line-height: 1;
+	transition: color 0.15s, background 0.15s;
+
+	.collapsibleOpen & {
+		background: rgba(85, 102, 193, 0.12);
+		color: rgba(255, 255, 255, 0.55);
+	}
+}
+
+.collapsibleBody {
+	display: flex;
+	flex-direction: column;
+	max-height: 55vh;
+	overflow-y: auto;
+	@extend .scrollbar;
+}

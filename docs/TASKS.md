@@ -19,7 +19,15 @@
 - [ ] T-05 Tests natifs prioritaires (liste dans NATIVE_RESEARCH).
 - [x] T-06 fw-ui : squelette Vite + React + Tailwind + Motion, HUD argent/crew/étoiles, notifications, pile de focus NUI.
 - [x] T-07 fw-character : créateur branché sur `character.create` (code écrit, interface vérifiée en navigateur, non testé en jeu).
-- [ ] T-13 Écran de chargement (`loadscreen` NUI) et cinématique d'arrivée.
+- [x] T-13 Écran de chargement (`fw-loadscreen`) et cinématique d'arrivée (code écrit, vérifié en navigateur, non testé en jeu).
+- [ ] T-14 Interface Banque (fw-ui) sur `bank.*` : soldes, historique, dépôt/retrait au guichet, virement.
+- [x] T-17 Phase 1 du portage Vision : notifications, menu Échap, fw-vui, staff (grades, RPC, fw-admin) — code écrit, non testé en jeu.
+- [ ] T-18 Phase 2 : Gestion (layout Vision, permissions/grades, logs, joueurs, configuration à chaud, ressources D-116), puis frames retenues (VISION_PORT §2).
+- [ ] T-19 Phase 3 : boutique (D-017 révisée) — bloquée par V-5 pour l'activation des achats.
+- [x] T-20 Moteur de braquage (domaine testé, serveur, fw-robbery) — non testé en jeu.
+- [x] T-21 Moteur de missions v0 (domaine testé, Gestion, serveur, fw-missions) — non testé en jeu.
+- [ ] T-16 **Validation porteurs** : choisir le CDN de production (service payant), y téléverser `cdn-mirror/`, renseigner `fw_cdn_url` (D-115).
+- [ ] T-15 Interface Crew (fw-ui) sur `crew.*` : membres, grades, invitations, banque collective, validations.
 - [x] T-08 Service crews SQL (création, invitations, grades, exclusion, transfert) reprenant `CrewRegistry`.
 - [ ] T-09 Implémenter la contrepartie des crédits/débits LB Phone (actuellement refusés).
 - [ ] T-10 Vérifier la forme exacte du `subject` des webhooks Tebex (`transaction_id`, `last_payment`) sur un webhook de test réel.

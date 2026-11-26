@@ -7,4 +7,6 @@ FW.Config = {
   activityMinMove = 2.0,
   -- Neutralisation du système de police natif (D-107).
   disableNativeWanted = true,
+  -- Cinématique d'arrivée à la première apparition de la session (client/arrival.lua).
+  arrivalCinematic = true,
 }

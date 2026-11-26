@@ -1,0 +1,1092 @@
+{
+ "characterCreation": {
+  "camera": "Caméra",
+  "previous": "Précédent",
+  "next": "Suivant",
+  "identity": {
+   "title": "IDENTITÉ",
+   "firstName": "Prénom",
+   "lastName": "Nom",
+   "dateOfBirth": "Date de naissance",
+   "birthPlace": "Lieu de naissance",
+   "characterChoice": "Choix du personnage",
+   "recovery": "Récupération de personnages",
+   "man": "Homme",
+   "woman": "Femme",
+   "peds": "Peds",
+   "xmlSection": "Import / Export skin",
+   "importXml": "Importer un skin (XML Menyoo ou JSON appearance)",
+   "exportXml": "Exporter en XML",
+   "pasteXml": "Collez ici le contenu XML ou JSON",
+   "xmlEmpty": "Le contenu est vide.",
+   "xmlInvalid": "Format invalide : impossible de parser (attendu XML Menyoo ou JSON appearance).",
+   "xmlImported": "Skin appliqué depuis le XML.",
+   "xmlCopied": "XML copié dans le presse-papier.",
+   "xmlExportedFallback": "Presse-papier indisponible — XML affiché ci-dessous.",
+   "xmlExportFailed": "Impossible de récupérer l’apparence actuelle. Réessaie lorsque le personnage est chargé.",
+   "cancel": "Annuler",
+   "apply": "Appliquer",
+   "resetSkin": "Réinitialiser le perso",
+   "resetDone": "Perso remis à zéro."
+  },
+  "character": {
+   "title": "HÉRITAGE",
+   "parent1": "Parent 1",
+   "parent2": "Parent 2",
+   "resemblance": "Ressemblance",
+   "skin": "Peau"
+  },
+  "visage": {
+   "title": "TRAITS DU VISAGE",
+   "nose": "Nez",
+   "noseProfile": "Profil du nez",
+   "nosePointe": "Pointe du nez",
+   "sourcils": "Sourcils",
+   "pommettes": "Pommettes",
+   "menton": "Menton",
+   "mentonShape": "Forme du menton",
+   "machoire": "Mâchoire",
+   "joues": "Joues",
+   "yeux": "Yeux",
+   "levres": "Lèvres",
+   "cou": "Cou",
+   "high": "Haut",
+   "wide": "large",
+   "low": "bas",
+   "thin": "fin",
+   "brokenTopRight": "Casser à droite en haut",
+   "long": "long",
+   "brokenBottomLeft": "Casser à gauche en bas",
+   "short": "Court",
+   "brokenLeft": "cassé à gauche",
+   "tipHigh": "pointe haute",
+   "brokenRight": "cassé à droite",
+   "tipLow": "pointe basse",
+   "outer": "extérieur",
+   "inner": "intérieur",
+   "hollow": "creuse",
+   "puffy": "gonflée",
+   "pointed": "pointu",
+   "round": "rond",
+   "rounded": "arrondi",
+   "square": "carré",
+   "jawRound": "ronde",
+   "jawThin": "fine",
+   "jawSquare": "carrée",
+   "jawWide": "large",
+   "puffed": "Gonflées",
+   "hollows": "Creuses",
+   "eyesOpen": "Ouverts",
+   "eyesNarrow": "Plissés",
+   "lipsThick": "Épaisses",
+   "lipsThin": "Fines",
+   "thinM": "Fin",
+   "thickM": "Épais"
+  },
+  "apparence": {
+   "title": "APPARENCE",
+   "makeup": "Maquillage",
+   "tattoosForZone": "Tatouages — %s",
+   "noTattoosForZone": "Aucun tatouage pour cette zone",
+   "select": "Sélectionner"
+  },
+  "apparenceSelector": {
+   "colors": "Couleurs",
+   "secondaryColors": "Couleurs secondaires",
+   "opacity": "Opacité"
+  },
+  "outfit": {
+   "title": "VÊTEMENTS",
+   "categories": "Catégories",
+   "hauts": "Hauts",
+   "sousHauts": "Sous-Hauts",
+   "bras": "Bras",
+   "nextStep": "Étape Suivante",
+   "keyEnter": "ENTRER",
+   "keyDel": "SUPPR"
+  },
+  "ped": {
+   "title": "PED",
+   "character": "Personnage",
+   "face": "Visage",
+   "clothes": "Vêtements",
+   "variations": "Variations",
+   "pedNumber": "Ped %s",
+   "disabledRank": "Le menu de changement de ped est désactivé pour votre rang.",
+   "contactStaff": "Contactez le staff pour plus d'informations."
+  },
+  "spawn": {
+   "title": "LIEU D'APPARITION"
+  },
+  "categories": {
+   "pilosite": "Pilosité",
+   "yeux": "Yeux",
+   "maquillage": "Maquillage",
+   "details": "Détails",
+   "tatouages": "Tatouages"
+  },
+  "items": {
+   "hair": "cheveux",
+   "hairFull": "Coupes de cheveux",
+   "beard": "barbe",
+   "eyebrows": "sourcils",
+   "torso": "torse",
+   "eyes": "yeux",
+   "lips": "lèvres",
+   "colors": "couleurs",
+   "skinBlemishes": "taches cutanées",
+   "skinMarks": "marques de la peau",
+   "acne": "acné",
+   "scar": "cicatrice",
+   "complexion": "teint",
+   "freckles": "taches de rousseur",
+   "bodyBuild": "musculature",
+   "bodyBuildExtra": "musculature extra"
+  },
+  "tattooZone": {
+   "visage": "visage",
+   "torse": "torse",
+   "leftArm": "bras gauche",
+   "rightArm": "bras droit",
+   "leftLeg": "jambe gauche",
+   "rightLeg": "jambe droite"
+  }
+ },
+ "common": {
+  "save": "Sauvegarder",
+  "cancel": "Annuler",
+  "delete": "Supprimer",
+  "confirm": "Confirmer",
+  "close": "Fermer",
+  "back": "Retour",
+  "create": "Créer",
+  "edit": "Modifier",
+  "open": "Ouvrir",
+  "yes": "Oui",
+  "no": "Non",
+  "loading": "Chargement…",
+  "none": "Aucun",
+  "empty": "Vide",
+  "search": "Rechercher",
+  "filter": "Filtrer…",
+  "add": "Ajouter",
+  "remove": "Retirer",
+  "validate": "Valider",
+  "reset": "Réinitialiser",
+  "options": "Options",
+  "actions": "Actions",
+  "refresh": "Rafraîchir",
+  "unknown": "Inconnu"
+ },
+ "escapeMenu": {
+  "menu": {
+   "character": "PERSONNAGE",
+   "map": "CARTE",
+   "shop": "BOUTIQUE",
+   "settings": "PARAMÈTRES",
+   "support": "SUPPORT"
+  },
+  "support": {
+   "title": "Support",
+   "placeholder": "Décrivez votre problème…",
+   "errorMinWords": "Votre report doit contenir au moins 4 mots",
+   "reportButton": "ENVOYER"
+  },
+  "buyButton": {
+   "buy": "Acheter",
+   "tryVehicle": "ESSAYER LE VÉHICULE"
+  },
+  "boutique": {
+   "premium": "PREMIUM",
+   "premiumPlus": "PREMIUM+",
+   "vehicles": "VÉHICULES",
+   "weapons": "ARMES",
+   "packs": "PACKS"
+  },
+  "plate": {
+   "title": "Immatriculation",
+   "placeholder": "Plaque"
+  },
+  "adminPanel": {
+   "staff": "Staff",
+   "editMode": "Mode édition"
+  },
+  "color": {
+   "customColor": "Couleur custom"
+  },
+  "vcoinsBalance": {
+   "buy": "Acheter des %s"
+  },
+  "tryModal": {
+   "tryPackPrefix": "Vous êtes sur le point d'essayer",
+   "tryPackSuffix": "pendant 2 minutes",
+   "yesKey": "ENTRER",
+   "confirm": "CONFIRMER",
+   "noKey": "SUPPR"
+  },
+  "loadingModal": {
+   "processing": "Traitement en cours…"
+  },
+  "premium": {
+   "newDefault": "Nouvel avantage",
+   "titlePlaceholder": "Titre",
+   "advantageTextPlaceholder": "Texte de l'avantage",
+   "iconUrlPlaceholder": "URL de l'icône",
+   "addAdvantage": "Ajouter un avantage",
+   "role": "Rôle",
+   "discord": "Avantages Discord",
+   "offered": "offerts",
+   "subscribe": "S'ABONNER",
+   "advantages": "Avantages de",
+   "included": "inclus"
+  },
+  "purchaseModal": {
+   "aboutToBuy": "Vous êtes sur le point d'acheter %s pour",
+   "enterKey": "ENTRER",
+   "confirm": "CONFIRMER",
+   "deleteKey": "SUPPR",
+   "back": "RETOUR",
+   "insufficient": "Solde insuffisant",
+   "notEnough": "Vous n'avez pas assez de %s pour cet achat",
+   "reload": "Rechargez votre solde pour pouvoir l'acheter"
+  },
+  "cardPack": {
+   "pack": "Pack"
+  },
+  "packs": {
+   "title": "Packs",
+   "selectPack": "Sélectionnez un pack",
+   "noItem": "Aucun item disponible"
+  },
+  "weapons": {
+   "weapon": "Arme",
+   "accessories": "Accessoires",
+   "removeAll": "Retirer tous les accessoires",
+   "skin": "Skin d'arme",
+   "stats": "Statistiques",
+   "damage": "Dégâts",
+   "fireRate": "Cadence de tir",
+   "recoil": "Recul",
+   "skinOptions": {
+    "default": "Défaut/Noir",
+    "green": "Vert",
+    "gold": "Or",
+    "pink": "Rose",
+    "army": "Militaire",
+    "lspd": "LSPD",
+    "orange": "Orange",
+    "platinum": "Platine"
+   }
+  },
+  "common": {
+   "category": "Catégorie"
+  },
+  "vehicules": {
+   "title": "Véhicules",
+   "typeLabel": {
+    "vehicules": "Véhicules",
+    "nautic": "Bateaux",
+    "air": "Aérien"
+   },
+   "colorsTitle": "Couleurs",
+   "customColorTitle": "Couleur Custom",
+   "performanceTitle": "Performance",
+   "searchPlaceholder": "Rechercher",
+   "buyCoins": "Acheter des %s",
+   "buy": "Acheter",
+   "tryVehicle": "Essayer le véhicule",
+   "processing": "Traitement de l'achat en cours...",
+   "purchaseTitle": "Vous êtes sur le point d'acheter %s pour",
+   "tryTitle": "Vous êtes sur le point d'essayer le véhicule %s pendant 2 minutes",
+   "keyEnter": "ENTRER",
+   "keySupr": "SUPPR",
+   "confirm": "CONFIRMER",
+   "back": "RETOUR",
+   "insufficient": "Solde insuffisant",
+   "notEnough": "Vous n'avez pas assez de %s pour acheter ce véhicule",
+   "reload": "Rechargez votre solde pour pouvoir l'acheter",
+   "context": {
+    "edit": "Modifier",
+    "create": "Créer",
+    "delete": "Supprimer",
+    "name": "Nom",
+    "price": "Prix",
+    "spawn": "Spawn",
+    "marque": "Marque",
+    "validate": "Valider"
+   },
+   "notif": {
+    "editApplied": "Modification appliquée",
+    "createDuplicate": "Création impossible spawn déjà existant",
+    "createSuccess": "Création confirmée",
+    "deleteSuccess": "Suppression confirmée"
+   }
+  },
+  "nautic": {
+   "title": "Véhicules",
+   "colorsTitle": "Couleurs",
+   "customColorTitle": "Couleur Custom",
+   "performanceTitle": "Performance",
+   "searchPlaceholder": "Rechercher",
+   "typeName": "Nautiques",
+   "buyCoins": "Acheter des %s",
+   "buy": "Acheter",
+   "purchaseTitle": "Vous êtes sur le point d'acheter %s pour",
+   "tryTitle": "Vous êtes sur le point d'essayer le véhicule %s pendant 2 minutes",
+   "keyEnter": "ENTRER",
+   "keySupr": "SUPPR",
+   "confirm": "CONFIRMER",
+   "back": "RETOUR",
+   "insufficient": "Solde insuffisant",
+   "notEnough": "Vous n'avez pas assez de %s pour acheter ce véhicule",
+   "reload": "Rechargez votre solde pour pouvoir l'acheter"
+  },
+  "vcoins": {
+   "title": "CRÉDITS",
+   "subtitle": "CRÉDITER VOTRE COMPTE EN %s POUR UTILISER LA BOUTIQUE",
+   "id": "ID",
+   "urlCoins": "URL Coins",
+   "urlSub": "URL Subscription",
+   "coins": "COINS",
+   "bestSeller": "MEILLEUR VENTE",
+   "bestValue": "MEILLEURE RAPPORT",
+   "premium": "PREMIUM",
+   "permanent": "PERMANENT"
+  },
+  "air": {
+   "title": "Véhicules",
+   "colorsTitle": "Couleurs",
+   "customColorTitle": "Couleur Custom",
+   "performanceTitle": "Performance",
+   "searchPlaceholder": "Rechercher",
+   "typeName": "Aériens",
+   "buyCoins": "Acheter des %s",
+   "buy": "Acheter",
+   "purchaseTitle": "Vous êtes sur le point d'acheter %s pour",
+   "tryTitle": "Vous êtes sur le point d'essayer le véhicule %s pendant 2 minutes",
+   "keyEnter": "ENTRER",
+   "keySupr": "SUPPR",
+   "confirm": "CONFIRMER",
+   "back": "RETOUR",
+   "insufficient": "Solde insuffisant",
+   "notEnough": "Vous n'avez pas assez de %s pour acheter ce véhicule",
+   "reload": "Rechargez votre solde pour pouvoir l'acheter"
+  }
+ },
+ "hud": {
+  "dmvHud": {
+   "title": "EXAMEN DU PERMIS",
+   "progression": "Progression",
+   "timeRemaining": "Temps restant",
+   "errors": "Fautes"
+  },
+  "tutoFa": {
+   "special": {
+    "atmTitle": "Distributeur",
+    "atmDesc": "Vous pouvez retirer de l'argent ici.",
+    "racketTitle": "Racket",
+    "racket1Desc": "Approchez-vous du PNJ pour lancer le racket.",
+    "racket2Desc": "Suivez les instructions pour mener le racket.",
+    "racket3Desc": "Récupérez votre butin pour terminer."
+   },
+   "step": {
+    "phoneTitle": "Téléphone",
+    "phoneDesc": "Récupérez votre téléphone pour communiquer.",
+    "rentalVehicleTitle": "Location de véhicule",
+    "rentalVehicleDesc": "Rendez-vous au point de location pour récupérer un véhicule.",
+    "driverLicenseTitle": "Permis de conduire",
+    "driverLicenseDesc": "Passez le permis de conduire à l'auto-école.",
+    "idCardTitle": "Carte d'identité",
+    "idCardDesc": "Récupérez votre carte d'identité à la mairie.",
+    "clothingTitle": "Vêtements",
+    "clothingDesc": "Achetez de nouvelles tenues au magasin de vêtements.",
+    "groceryTitle": "Épicerie",
+    "groceryDesc": "Faites des courses à l'épicerie pour vous restaurer.",
+    "jobCenterTitle": "Pôle emploi",
+    "jobCenterDesc": "Choisissez votre premier emploi au pôle emploi.",
+    "endedTitle": "Tutoriel terminé",
+    "endedDesc": "Bienvenue sur le serveur ! Bonne aventure."
+   },
+   "form": {
+    "title": "Premier pas sur Vision",
+    "message": "Souhaitez-vous suivre le tutoriel de découverte ?",
+    "start": "Commencer",
+    "skip": "Passer"
+   }
+  },
+  "laboCuve": {
+   "activityName": {
+    "tank": "Cuve",
+    "synthesis": "Synthèse"
+   },
+   "headerTitle": "CUVE DE SYNTHÈSE",
+   "headerSub": "Approvisionnez les composants chimiques",
+   "temperature": "Température",
+   "purityEst": "Pureté estimée",
+   "full": "Plein",
+   "fill": "Remplir"
+  },
+  "weazelBroadcast": {
+   "preview": "PRÉVISUALISATION"
+  },
+  "notificationsPreset": {
+   "antiCheat": {
+    "title": "Anti-Cheat",
+    "player": "Joueur"
+   },
+   "job": {
+    "reportRp": "Rapport RP",
+    "reportBug": "Rapport Bug",
+    "boutique": "Boutique"
+   },
+   "adminReport": {
+    "hide": "Cacher"
+   }
+  },
+  "eventHud": {
+   "label": "Événement en cours"
+  },
+  "tuto": {
+   "title": "Tutoriel"
+  },
+  "noiseBar": {
+   "detection": "Détection"
+  },
+  "laboGestion": {
+   "labo": "Labo",
+   "headerTitle": "GESTION DU LABORATOIRE",
+   "operator": "Opérateur",
+   "production": "Production",
+   "stock": "Stock",
+   "level": "Niveau",
+   "levelShort": "N%s",
+   "upgrades": "Améliorations",
+   "active": "Actif",
+   "inactive": "Inactif",
+   "funds": "Fonds insuffisants",
+   "buy": "Acheter",
+   "noUpgrades": "Aucune amélioration disponible"
+  },
+  "laboHud": {
+   "production": "Production",
+   "stock": "Stock",
+   "upgrade": "Amélioration",
+   "labLevel": "Niveau du labo",
+   "levelValue": "N%s"
+  },
+  "laboProduction": {
+   "controlPanel": "PANNEAU DE CONTRÔLE",
+   "on": "EN MARCHE",
+   "off": "ARRÊTÉ",
+   "start": "DÉMARRER",
+   "stop": "ARRÊTER"
+  },
+  "staffBoard": {
+   "online": "En ligne",
+   "players": "Joueurs",
+   "staffs": "Staffs",
+   "reports": "Reports"
+  },
+  "speedometer": {
+   "kmh": "KM/H"
+  },
+  "weatherTime": {
+   "double": "double",
+   "xp": "xp"
+  }
+ },
+ "menuBuilder": {
+  "boutique": "BOUTIQUE",
+  "brand": "VISION",
+  "spawnByModel": "SPAWN PAR MODÈLE",
+  "listingProps": "LISTE DES PROPS"
+ },
+ "serverGestion": {
+  "components": {
+   "posCard": {
+    "define": "Définir",
+    "notSet": "Non défini",
+    "tp": "Téléporter"
+   },
+   "searchInput": {
+    "placeholder": "Rechercher…"
+   }
+  },
+  "dashboard": {
+   "homeSubtitle": "Configurez votre serveur sur mesure",
+   "homeSearch": "Rechercher un module ou une fonctionnalité…",
+   "categoriesHeading": "Catégories",
+   "home": "Accueil",
+   "navigation": "Catégories de gestion",
+   "search": "Rechercher un module…",
+   "clearSearch": "Effacer la recherche",
+   "quickAccess": "Accès rapide",
+   "recent": "Dernièrement utilisé",
+   "allCategories": "Toutes les catégories",
+   "noRecent": "Vos modules récemment ouverts apparaîtront ici.",
+   "results": "Résultats de recherche",
+   "noResults": "Aucun module trouvé. Essayez un autre terme.",
+   "restricted": "Accès non autorisé",
+   "moduleCount": "%s module",
+   "modulesCount": "%s modules",
+   "back": "Retour",
+   "minimize": "Réduire",
+   "restore": "Restaurer",
+   "close": "Fermer",
+   "categoryDescriptions": {
+    "general": "Personnalisez les essentiels de votre serveur, à votre façon.",
+    "companies": "Donnez vie aux métiers et à l’économie de votre ville.",
+    "public": "Organisez les services qui accompagnent la vie de vos joueurs.",
+    "illegal": "Façonnez les groupes et les activités de l’ombre.",
+    "features": "Ajustez les détails qui rendent votre serveur unique.",
+    "gameplay": "Imaginez les activités qui rythment votre monde.",
+    "media": "Soignez l’univers visuel de votre serveur.",
+    "system": "Veillez au bon fonctionnement de votre serveur.",
+    "addons": "Activez les contenus optionnels installés avec votre serveur."
+   },
+   "categories": {
+    "general": "Général",
+    "economy": "Économie",
+    "companies": "Entreprises",
+    "public": "Services publics",
+    "illegal": "Illégal",
+    "crews": "Crews",
+    "features": "Fonctionnalités",
+    "gameplay": "Gameplay",
+    "media": "Médias",
+    "system": "Système",
+    "addons": "Addons"
+   }
+  },
+  "header": {
+   "title": "GESTION",
+   "subtitle": "CONFIGURATION SERVEUR",
+   "othersTitle": "AUTRES",
+   "othersSubtitle": "CONFIGURATION ÉTENDUE"
+  },
+  "topBar": {
+   "title": "Gestion",
+   "minimizeHintBefore": "Appuyer sur",
+   "minimizeHintAfter": "pour interagir"
+  },
+  "window": {
+   "companyCategory": "Entreprise",
+   "breadcrumb": "Chemin de navigation",
+   "tabs": "Onglets de gestion",
+   "newTab": "Nouvel onglet",
+   "closeTab": "Fermer l’onglet %s",
+   "navigation": "Navigation de l’onglet",
+   "forward": "Suivant",
+   "refresh": "Actualiser",
+   "maximize": "Agrandir",
+   "restoreSize": "Rétablir la taille"
+  },
+  "items": {
+   "categoriesTitle": "Catégories",
+   "categories": {
+    "consumable": "Consommables",
+    "weapon": "Armes",
+    "objects": "Objets",
+    "drugs": "Drogues",
+    "ammo": "Munitions",
+    "gpb": "GPB"
+   },
+   "searchPh": "Rechercher...",
+   "globalSearch": "Recherche globale",
+   "filtersSort": "Filtres & Tri",
+   "sort": "Tri",
+   "state": "État",
+   "premiumOnly": "Premium uniquement",
+   "permanentOnly": "Permanent uniquement",
+   "weight": "Poids",
+   "buyPrice": "Prix d'achat",
+   "min": "Min",
+   "max": "Max",
+   "reset": "Réinitialiser",
+   "listTitle": "Liste des items",
+   "globalSearchResultsSingular": "RECHERCHE GLOBALE — %s résultat",
+   "globalSearchResultsPlural": "RECHERCHE GLOBALE — %s résultats",
+   "categoryResultsSingular": "%s — %s résultat",
+   "categoryResultsPlural": "%s — %s résultats",
+   "createItem": "Créer un item",
+   "noMatch": "Aucun item ne correspond à votre recherche.",
+   "edition": "Édition",
+   "generalProps": "Propriétés Générales",
+   "category": "Catégorie",
+   "uniqueId": "ID Unique",
+   "label": "Label",
+   "weightLabel": "Poids",
+   "buyPriceLabel": "Prix d'achat",
+   "imageUrl": "URL Image",
+   "props": "Props",
+   "premium": "Premium",
+   "permanent": "Permanent",
+   "specifications": "Spécifications",
+   "hunger": "Faim (%)",
+   "thirst": "Soif (%)",
+   "alcool": "Alcool",
+   "expiration": "Expiration (jours)",
+   "animation": "Animation",
+   "eat": "Manger",
+   "drink": "Boire",
+   "ammoType": "Type Munition",
+   "effectStrength": "Force Effet",
+   "durationSec": "Durée (sec)",
+   "actions": "Actions",
+   "duplicate": "Dupliquer",
+   "give": "Give",
+   "save": "Enregistrer",
+   "delete": "Supprimer",
+   "deleteTitle": "Supprimer",
+   "deleteMessage": "Voulez-vous supprimer l'item \"%s\" ?",
+   "expirationEnabled": "Expire",
+   "sortOptions": {
+    "alphaAsc": "Alphabétique (A → Z)",
+    "alphaDesc": "Alphabétique (Z → A)",
+    "weightAsc": "Poids (croissant)",
+    "weightDesc": "Poids (décroissant)",
+    "priceAsc": "Prix (croissant)",
+    "priceDesc": "Prix (décroissant)"
+   },
+   "buyPriceHint": "Prix par défaut. Il est ignoré si l'item est géré dans « Système de récolte » (prix de matière), ou si un prix est défini dans le catalogue LTD / Ammunation / Skateshop / Casse."
+  },
+  "logs": {
+   "action": "Action",
+   "all": "Tous",
+   "allLogs": "Tous les logs",
+   "categories": "Catégories",
+   "category": "Catégorie",
+   "details": "Détails",
+   "emptyLogs": "Aucun log",
+   "id": "ID",
+   "information": "Informations",
+   "metadata": "Métadonnées",
+   "name": "Nom",
+   "player": "Joueur",
+   "refresh": "Rafraîchir",
+   "searchPlaceholder": "Rechercher un log…",
+   "selectLog": "Sélectionnez un log",
+   "title": "Logs",
+   "categoryItems": {
+    "players": "Joueurs",
+    "economy": "Économie",
+    "inventory": "Inventaire",
+    "vehicles": "Véhicules",
+    "staff": "Staff",
+    "companies": "Sociétés",
+    "illegal": "Illégal",
+    "chat": "Chat"
+   },
+   "levels": {
+    "error": "Erreur",
+    "info": "Info",
+    "success": "Succès",
+    "warning": "Avertissement"
+   }
+  }
+ },
+ "inventory": {
+  "actions": {
+   "use": "Utiliser",
+   "throw": "Jeter",
+   "give": "Donner",
+   "exchange": "Échanger",
+   "quantity": "Quantité",
+   "split": "Split",
+   "rename": "Renommer",
+   "select": "Sélection",
+   "customize": "Personnaliser"
+  },
+  "attachments": {
+   "title": "Personnalisation",
+   "close": "Fermer",
+   "remove": "Retirer",
+   "notOwned": "Non possédé",
+   "empty": "Aucun accessoire compatible",
+   "rotateHint": "Glisser sur l'arme pour la faire pivoter",
+   "dropHint": "Glisser un accessoire de l'inventaire sur un emplacement",
+   "pullHint": "Glisser un accessoire posé vers l'inventaire pour le retirer"
+  },
+  "categories": {
+   "items": "Objets",
+   "keys": "Clés",
+   "weapons": "Armes",
+   "clothes": "Vêtements"
+  },
+  "search": {
+   "itemPlaceholder": "Rechercher un item…",
+   "chestPlaceholder": "Rechercher dans ce coffre…",
+   "clear": "Effacer"
+  },
+  "hud": {
+   "money": "Argent",
+   "avatarAlt": "Avatar"
+  },
+  "item": {
+   "draggedCount": "%s objets"
+  },
+  "hoverPreview": {
+   "quantity": "Quantité",
+   "weight": "Poids",
+   "unit": "Unitaire",
+   "serial": "Série",
+   "ammo": "Munitions",
+   "durability": "Durabilité",
+   "note": "Note",
+   "use": "Utiliser",
+   "actions": "Actions"
+  },
+  "contextMenu": {
+   "doubleClick": "2× clic",
+   "newName": "Nouveau nom…",
+   "ok": "OK",
+   "note": "Note",
+   "addNote": "Ajouter une note",
+   "notePresent": "Note présente",
+   "max": "Max"
+  },
+  "noteModal": {
+   "title": "Note de l'objet",
+   "placeholder": "Ex : à donner à Pierre, vol au PD...",
+   "save": "Enregistrer"
+  },
+  "weaponSlots": {
+   "quickInventory": "Inventaire rapide"
+  },
+  "settings": {
+   "title": "Paramètres",
+   "configuration": "Configuration",
+   "headerTitle": "Paramètres de l'inventaire",
+   "opacityHint": "Opacité (0 → 1)",
+   "resetAll": "Réinitialiser tout",
+   "feedback": {
+    "reset": "Paramètres réinitialisés",
+    "exported": "Config copiée dans le presse-papier",
+    "invalidCode": "Code invalide",
+    "imported": "Config appliquée"
+   },
+   "cycleKey": {
+    "title": "Touche cycle catégories",
+    "hint": "Cycle Objets / Clés / Armes / Vêtements",
+    "capturingTitle": "Appuie sur une touche (Suppr=effacer, Échap=annuler)",
+    "changeTitle": "Cliquer pour changer",
+    "pressKey": "Appuie…",
+    "none": "(aucune)"
+   },
+   "style": {
+    "title": "Style d'inventaire",
+    "hint": "1 = grille classique, 2 = grille dense + context menu"
+   },
+   "layout": {
+    "title": "Disposition",
+    "hint": "Déplacer / redimensionner les panneaux",
+    "activate": "Activer"
+   },
+   "presets": {
+    "title": "Thèmes prédéfinis"
+   },
+   "colors": {
+    "title": "Couleurs",
+    "emptyCells": {
+     "title": "Cases vides",
+     "hint": "Fond des slots non occupés"
+    },
+    "cellHover": {
+     "title": "Survol des cases",
+     "hint": "Couleur quand tu passes la souris / item sélectionné"
+    },
+    "header": {
+     "title": "Header \"Objets\"",
+     "hint": "Bandeau catégorie active + header coffre"
+    },
+    "categoryButtons": {
+     "title": "Boutons catégorie",
+     "hint": "Cellules clés / armes / vêtements (inactives)"
+    },
+    "searchBar": {
+     "title": "Barre de recherche",
+     "hint": "Fond de l'input \"Rechercher un item\""
+    },
+    "hud": {
+     "title": "Bandeaux HUD",
+     "hint": "Argent + carte personnage à droite"
+    },
+    "shortcuts": {
+     "title": "Raccourcis (1-5)",
+     "hint": "Bandeau bas + bouton Inventaire rapide"
+    }
+   },
+   "style2": {
+    "toggle": "Couleurs Style 2 (avancé)",
+    "hint": "Personnalisation fine du style 2 — chaque token override le thème global. Vide = fallback sur le thème.",
+    "resetToken": "Reset",
+    "resetAll": {
+     "title": "Tout réinitialiser",
+     "hint": "Reset tous les tokens style 2",
+     "button": "Reset Style 2"
+    }
+   },
+   "hud": {
+    "title": "HUD stats (poids / soif / faim)",
+    "foodVisible": {
+     "title": "Afficher faim / soif",
+     "hint": "Active la jauge faim/soif sur ton HUD",
+     "on": "Activé",
+     "off": "Désactivé"
+    },
+    "style": {
+     "title": "Style",
+     "hint": "Cercle / Barre / Bulles animées",
+     "circle": "Cercle",
+     "bar": "Barre",
+     "bubble": "Bulles"
+    },
+    "colorWeight": "Couleur poids",
+    "colorThirst": "Couleur soif",
+    "colorHunger": "Couleur faim"
+   },
+   "notifications": {
+    "title": "Notifications add/remove",
+    "direction": "Direction",
+    "vertical": "Vertical",
+    "horizontal": "Horizontal",
+    "colors": "Couleurs",
+    "colorsHint": "Ajout = vert, retrait = rouge",
+    "position": "Position",
+    "move": "Déplacer"
+   },
+   "advanced": {
+    "toggle": "CSS avancé (background, border, shadow…)",
+    "hint": "Whitelist : background, border, shadow, opacity, filter… Pas de position/transform.",
+    "placeholder": "background: linear-gradient(...); border: 1px solid #fff;"
+   },
+   "share": {
+    "title": "Partager la config",
+    "copy": "Copier ma config",
+    "import": "Importer",
+    "cancelImport": "Annuler import",
+    "copiedHint": "Copiée dans le presse-papier",
+    "importPlaceholder": "Colle un code reçu…",
+    "apply": "Appliquer"
+   }
+  },
+  "liveEdit": {
+   "title": "Mode édition live",
+   "hint": "Survole un élément (case, item, header, HUD…) puis clique pour éditer ses styles",
+   "done": "Terminé",
+   "background": "Fond",
+   "text": "Texte",
+   "border": "Bordure",
+   "borderWidth": "Épaisseur bordure",
+   "borderRadius": "Arrondi bordure",
+   "shadow": "Ombre",
+   "opacity": "Opacité",
+   "advancedLabel": "CSS avancé (couleurs / borders / shadows uniquement)",
+   "advancedPlaceholder": "Ex: background: linear-gradient(135deg, #1a1a2e, #16213e);\nborder-radius: 8px;\nbox-shadow: 0 4px 12px rgba(0,0,0,0.4);",
+   "applyAdvanced": "Appliquer le CSS avancé",
+   "reset": "Reset",
+   "ok": "OK"
+  },
+  "layoutEdit": {
+   "title": "Mode édition layout",
+   "hint": "Glisse les bords pour redimensionner, le bandeau ⬌ Déplacer pour bouger le panneau",
+   "move": "Déplacer",
+   "moveTitle": "Glisser pour déplacer le panneau",
+   "playerSide": "Joueur (gauche)",
+   "targetSide": "Coffre / cible (droite)",
+   "chestPreview": "Coffre (preview)",
+   "preview": "Preview"
+  },
+  "notifEditor": {
+   "title": "Glisse l'aperçu où tu veux que les notifications apparaissent",
+   "subtitle": "Aperçu réel avec les couleurs et la direction configurées",
+   "defaultPosition": "Position par défaut"
+  },
+  "health": {
+   "title": "État de santé",
+   "button": "Santé",
+   "warn": "Blessure critique — soins requis",
+   "state": {
+    "ok": "Stable",
+    "warn": "Blessé",
+    "crit": "Critique"
+   },
+   "view": {
+    "chair": "Chair",
+    "os": "Os",
+    "fusion": "Fusion"
+   },
+   "zone": {
+    "head": "Tête",
+    "torso": "Thorax",
+    "arm_l": "Bras gauche",
+    "arm_r": "Bras droit",
+    "leg_l": "Jambe gauche",
+    "leg_r": "Jambe droite"
+   }
+  }
+ },
+ "banking": {
+  "navbar": {
+   "global": "Globale",
+   "accounts": "Comptes",
+   "personalAccount": "Compte particulier"
+  },
+  "transactions": {
+   "title": "Transactions",
+   "columns": {
+    "name": "Nom",
+    "date": "Date",
+    "amount": "Montant",
+    "status": "Statut"
+   },
+   "types": {
+    "withdraw": "Retrait",
+    "deposit": "Dépôt",
+    "transfer": "Virement",
+    "payment": "Carte bancaire"
+   }
+  },
+  "statistics": {
+   "title": "Analyse",
+   "credit": "Crédit",
+   "debit": "Débit"
+  },
+  "transfer": {
+   "title": "Virements",
+   "iban": "Iban",
+   "amount": "Montant",
+   "message": "Message",
+   "payment": "Paiement"
+  },
+  "myAccount": {
+   "title": "Mon compte",
+   "balance": "Solde",
+   "withdraw": "Retrait",
+   "deposit": "Dépôt",
+   "depositLimit": "Limite de dépôt : %s par jour",
+   "amountPlaceholder": "Montant",
+   "depositAction": "Déposer",
+   "withdrawAction": "Retirer"
+  },
+  "card": {
+   "expire": "Expire",
+   "altStandard": "Carte Standard",
+   "altPremium": "Carte Premium",
+   "altPremiumPlus": "Carte Premium+",
+   "altSociety": "Carte Société"
+  }
+ },
+ "newGrandMenu": {
+  "tryVehicle": "Essayer",
+  "management": "Gestion",
+  "catalogue": "Catalogue",
+  "defaultPrice": "Prix par défaut",
+  "cameras": "Caméras",
+  "newItem": "Nouvel item",
+  "preview": "Aperçu",
+  "noImage": "Aucune image",
+  "creating": "Création en cours...",
+  "informations": "Informations",
+  "fieldName": "Nom",
+  "spawn": "Spawn",
+  "spawnPlaceholder": "Nom de spawn",
+  "ban": "Ban",
+  "fieldPrice": "Prix",
+  "fieldImage": "Image",
+  "capture": "Capture",
+  "recapture": "Recapturer",
+  "multiSelect": "Sélection multiple",
+  "selectedItems": "%s sélectionné(s)",
+  "selectAll": "Tout sélectionner",
+  "clearSelection": "Effacer",
+  "recaptureCount": "Recapturer (%s)",
+  "batchRecaptureFailed": "Impossible de lancer la recapture multiple",
+  "addCategory": "+ Catégorie",
+  "addVehicle": "+ Véhicule",
+  "itemName": "Nom de l'item",
+  "searchObject": "Rechercher un objet",
+  "searchPlacedObject": "Rechercher un objet placé",
+  "statistics": "Statistiques",
+  "hide": "Masquer",
+  "show": "Afficher",
+  "favorites": "Favoris",
+  "banId": "Ban ID",
+  "recover": "Récupérer",
+  "appear": "Apparaître",
+  "addOutfit": "+ Tenue",
+  "clothes": "Vêtements",
+  "accessories": "Accessoires",
+  "outfitName": "Nom de la tenue",
+  "missions": "Missions",
+  "examCost": "Coût de l'examen",
+  "salary": "Salaire",
+  "approxDuration": "Durée approximative",
+  "minutes": "%s minutes",
+  "numParticipants": "Nombre de participants",
+  "startExam": "Démarrer l'examen",
+  "acceptJob": "Accepter le métier",
+  "loot": "Butin",
+  "influence": "Influence",
+  "crewXp": "XP de crew",
+  "launchMission": "Lancer la mission",
+  "rules": "Règles",
+  "required": "Requis",
+  "acceptMission": "Accepter la mission",
+  "categories": "Catégories",
+  "colors": "Couleurs",
+  "secondaryColors": "Couleurs secondaires",
+  "opacity": "Opacité",
+  "confirmation": "Confirmation",
+  "deleteConfirm": "Supprimer « %s » ?",
+  "deleteCategoryConfirm": "Supprimer la catégorie « %s » et tous ses véhicules ?",
+  "newDivision": "Nouvelle Division",
+  "newCategory": "Nouvelle Catégorie",
+  "newOutfit": "Nouvelle Tenue",
+  "newVehicle": "Nouveau Véhicule",
+  "imageUrlOrPath": "Image (URL ou chemin)",
+  "male": "Homme",
+  "female": "Femme",
+  "currentOutfitCopied": "La tenue portée actuellement sera copiée (%s)",
+  "placeholders": {
+   "division": "Ex: Grades",
+   "category": "Ex: SWAT",
+   "outfit": "Ex: Tenue Patrouille",
+   "imageUrl": "Ex: https://... ou assets/catalogues/...",
+   "categoryName": "Ex: Service",
+   "vehicleName": "Ex: Stanier 2005",
+   "vehicleImage": "Ex: assets/vehicules/lspd/nom.webp"
+  },
+  "garageDeleteConfirm": "Supprimer la catégorie « %s » et tous ses véhicules ?",
+  "garageVehicleHint": "Les données du dernier véhicule rangé au garage seront utilisées.",
+  "vehicleImageLabel": "Image (URL ou chemin)",
+  "grossiste": {
+   "subtitle": "Cours et stocks en temps réel",
+   "sellTab": "Vendre",
+   "buyTab": "Acheter",
+   "perUnit": "/ unité",
+   "owned": "En stock : x%s",
+   "globalStock": "Stock : %s",
+   "outOfStock": "Rupture de stock",
+   "reserved": "Réservé : %s",
+   "max": "Max",
+   "sell": "Vendre",
+   "packOf": "Lot de %s",
+   "units": "x%s",
+   "total": "Total",
+   "selectedCount": "%s article(s) sélectionné(s)",
+   "buy": "Acheter",
+   "emptySell": "Vous n'avez aucun matériau à revendre ici.",
+   "emptyBuy": "Aucun matériau disponible à l'achat.",
+   "chart": "Historique des prix",
+   "chartTitle": "Évolution du cours",
+   "sellLine": "Vente",
+   "buyLine": "Achat",
+   "loading": "Chargement...",
+   "noData": "Pas encore de données",
+   "currentStock": "Stock actuel : %s",
+   "buyCompanyOnly": "Réservé aux entreprises (en service)",
+   "targetFull": "Stock cible atteint"
+  }
+ }
+}

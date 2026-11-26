@@ -1,0 +1,164 @@
+@keyframes overlayIn {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+@keyframes popupIn {
+	from { opacity: 0; transform: translateY(1.2vh) scale(0.97); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.overlay {
+	position: absolute;
+	inset: 0;
+	background: transparent;
+	backdrop-filter: blur(2px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 9999;
+	border-radius: 4px;
+	animation: overlayIn 0.15s ease-out;
+}
+
+.popup {
+	position: relative;
+	overflow: hidden;
+	box-sizing: border-box;
+	width: 34vh;
+	max-width: 90%;
+	background: rgba(16, 23, 29, 0.55);
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	border-radius: 0.7vh;
+	padding: 2.1vh 2.2vh 1.8vh;
+	display: flex;
+	flex-direction: column;
+	gap: 1.5vh;
+	box-shadow: 0 1.2vh 3vh rgba(0, 0, 0, 0.2);
+	animation: popupIn 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+	font-family: Montserrat, sans-serif;
+
+	// liseré lumineux en haut du panneau
+	&::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 1px;
+		background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+	}
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: 1.1vh;
+}
+
+.icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 3.2vh;
+	height: 3.2vh;
+	border-radius: 0.6vh;
+	border: 1px solid transparent;
+	font-size: 1.5vh;
+}
+
+.iconDanger {
+	color: #ff6b70;
+	background: rgba(194, 26, 32, 0.14);
+	border-color: rgba(194, 26, 32, 0.35);
+	box-shadow: 0 0 2vh rgba(194, 26, 32, 0.18);
+}
+
+.iconSave {
+	color: #5ee083;
+	background: rgba(33, 187, 75, 0.14);
+	border-color: rgba(33, 187, 75, 0.35);
+	box-shadow: 0 0 2vh rgba(33, 187, 75, 0.18);
+}
+
+// conservé pour les modales qui réutilisent ces styles avec une pastille simple
+.iconDot {
+	width: 0.8vh;
+	height: 0.8vh;
+	border-radius: 50%;
+	flex-shrink: 0;
+	box-shadow: 0 0 0 0.35vh rgba(255, 255, 255, 0.05);
+}
+
+.title {
+	font-size: 1.4vh;
+	font-weight: 600;
+	color: #fff;
+	letter-spacing: 0.01em;
+	line-height: 1.3;
+}
+
+.message {
+	font-size: 1.1vh;
+	font-weight: 400;
+	color: rgba(255, 255, 255, 0.55);
+	line-height: 1.55;
+	white-space: pre-line;
+}
+
+.actions {
+	display: flex;
+	gap: 0.8vh;
+	margin-top: 0.2vh;
+	padding-top: 1.4vh;
+	border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+// double classe : garantit la priorité sur Button.module.scss quel que soit l'ordre d'import
+.btn.btn {
+	flex: 1 1 0;
+	min-width: 0;
+	justify-content: center;
+	white-space: nowrap;
+	padding: 1vh 1.2vh;
+	font-size: 1vh;
+	border-radius: 0.5vh;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.7vh;
+}
+
+.label {
+	font-size: 1vh;
+	font-weight: 500;
+	color: rgba(255, 255, 255, 0.7);
+	letter-spacing: 0.02em;
+}
+
+.input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 1vh 1.1vh;
+	border-radius: 0.5vh;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background: rgba(0, 0, 0, 0.25);
+	color: #fff;
+	font-family: Montserrat, sans-serif;
+	font-size: 1.05vh;
+	font-weight: 400;
+	outline: none;
+	transition: border-color 0.15s, background-color 0.15s;
+
+	&::placeholder {
+		color: rgba(255, 255, 255, 0.3);
+	}
+
+	&:focus {
+		border-color: rgba(85, 102, 193, 0.7);
+		background: rgba(0, 0, 0, 0.35);
+	}
+}

@@ -1,0 +1,87 @@
+@media (prefers-reduced-motion: reduce) {
+    %navigation-tile-icon-reduced-motion { transition: none !important; }
+    %navigation-tile-reduced-motion { transition: none !important; }
+}
+
+@mixin layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--gestion-tile-icon) minmax(0, 1fr);
+    justify-items: center;
+    align-items: center;
+    height: var(--gestion-tile-height);
+    min-height: var(--gestion-tile-height);
+    min-width: 0;
+    gap: 0;
+    padding: 1.2vh .7vw;
+    box-sizing: border-box;
+}
+
+@mixin iconMotion {
+    opacity: var(--gestion-icon-opacity) !important;
+    transform: scale(1);
+    transform-origin: center;
+    transition: transform var(--gestion-hover-duration) var(--gestion-hover-easing), opacity var(--gestion-hover-duration) var(--gestion-hover-easing);
+    @extend %navigation-tile-icon-reduced-motion;
+}
+
+@mixin iconActive {
+    opacity: 1 !important;
+    transform: scale(var(--gestion-icon-hover-scale));
+}
+
+@mixin icon {
+    width: var(--gestion-tile-icon);
+    height: var(--gestion-tile-icon);
+    flex-shrink: 0;
+    object-fit: contain;
+    color: #fff;
+    @include iconMotion;
+}
+
+@mixin label {
+    min-width: 0;
+    margin: 0;
+    align-self: end;
+    font: 300 var(--gestion-tile-text) Montserrat, sans-serif;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, .85);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+@mixin tile {
+    @include layout;
+    position: relative;
+    isolation: isolate;
+    background: rgba(0, 0, 0, .26);
+    border: 1px solid transparent;
+    border-radius: 2px;
+    color: #fff;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--gestion-hover-duration) var(--gestion-hover-easing);
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background: var(--gestion-hover-background);
+        opacity: 0;
+        transition: opacity var(--gestion-hover-duration) var(--gestion-hover-easing);
+    }
+    &:is(:hover, :focus-visible):not(:disabled) {
+        border-color: rgba(112, 134, 171, .18);
+        &::before { opacity: 1; }
+    }
+    &:focus-visible { outline: 2px solid #7786d0; outline-offset: -2px; }
+    &:disabled { opacity: .35; cursor: not-allowed; }
+    @extend %navigation-tile-reduced-motion;
+    &::before { @extend %navigation-tile-reduced-motion; }
+    // Keep the icon at the exact centre, with its label beneath it.
+    > :first-child { grid-area: 2 / 1; }
+    > :nth-child(2) { grid-area: 3 / 1; align-self: end; }
+}

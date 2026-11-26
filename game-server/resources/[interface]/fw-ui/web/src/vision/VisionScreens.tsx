@@ -1,0 +1,36 @@
+// Écrans importés de Vision (D-114) : créateur de personnage, notifications, menu Échap, Gestion (G), inventaire (TAB), HUD d'arme, catalogue boutique (NewGrandMenu : magasins de vêtements), banque.
+// Code d'origine dans ./features et ./components ; les adaptations fw sont marquées « fw : ».
+import '@fontsource/montserrat/400.css';
+import '@fontsource/montserrat/500.css';
+import '@fontsource/montserrat/600.css';
+import '@fontsource/montserrat/700.css';
+import '@fontsource/lato/400.css';
+import '@fontsource/lato/700.css';
+import CreationPersonnage from './features/characterCration';
+import Notifications from './features/Hud/components/notifications';
+import EscapeMenu from './features/escapeMenu';
+import ServerGestion from './features/serverGestion';
+import Inventory from './features/inventory';
+import WeaponHud from './features/Hud/WeaponHud';
+import FoodDrinkHud from './features/Hud/FoodDrinkHud';
+import NewGrandMenu from './features/NewGrandMenu';
+import Banking from './features/Banking';
+import { startNotifyBridge } from './fwNotifyBridge';
+
+startNotifyBridge();
+
+export function VisionScreens() {
+  return (
+    <>
+      <CreationPersonnage />
+      <EscapeMenu />
+      <ServerGestion />
+      <Inventory />
+      <WeaponHud />
+      <FoodDrinkHud />
+      <NewGrandMenu />
+      <Banking />
+      <Notifications visible />
+    </>
+  );
+}

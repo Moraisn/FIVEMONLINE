@@ -90,3 +90,12 @@ exports('ApplyAppearance', FW.Appearance.Apply)
 exports('EnsureModel', FW.Appearance.EnsureModel)
 exports('ApplyAppearanceToPed', FW.Appearance.ApplyToPed)
 exports('DefaultAppearance', FW.Appearance.Default)
+
+-- Apparence modifiée par le serveur (vêtement porté / retiré, services/clothes.ts) : seule source de vérité.
+RegisterNetEvent('fw:appearance:set', function(a)
+  if type(a) ~= 'table' then return end
+  FW.Appearance.Current = a
+  FW.Appearance.EnsureModel(a.model)
+  FW.Appearance.ApplyToPed(PlayerPedId(), a)
+  TriggerEvent('fw:client:appearanceChanged', a)
+end)

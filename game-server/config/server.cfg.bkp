@@ -1,0 +1,61 @@
+# server.cfg — versionné, SANS secret. Les secrets sont dans secrets.cfg (non versionné).
+endpoint_add_tcp "0.0.0.0:30120"
+endpoint_add_udp "0.0.0.0:30120"
+
+sv_maxclients 64            # augmenter par paliers après tests de charge (objectif 200–300, D-002)
+# onesync : ConVar interne, réglée en ligne de commande (start-dev.cmd : +set onesync on)
+set onesync_population true
+sv_enforceGameBuild 3095     # même build que Vision : indices de vêtements cohérents avec les photos rapatriées (D-115)
+
+setr fw_env "development"   # répliquée (non secrète) : active les commandes /fw* de test côté client en dev
+# Racine du CDN des visuels (créateur…), répliquée et publique — D-115. En dev : miroir local (npm run cdn:serve).
+setr fw_cdn_url "http://127.0.0.1:4180/"
+sv_hostname "MERIDIAN (dev)"
+set sv_master1 "Moraisn DEV"           # dev : serveur NON listé publiquement (à retirer pour l'ouverture)
+sets sv_projectName "MERIDIAN (dev)"
+sets locale "fr-FR"
+
+exec config/secrets.cfg      # sv_licenseKey, mysql_connection_string, fw_ip_salt
+
+# Discord (non secret, non répliqué) : serveur lié et rôle « toutes permissions » (grade Fondateur).
+# Le jeton du bot reste dans secrets.cfg (fw_discord_bot_token). Modifiable ensuite dans Gestion → Discord / Permissions.
+set fw_discord_guild "992031086555172895"
+set fw_discord_admin_role "1549574808164106320"
+
+# Ordre de démarrage (exigences LB Phone : framework → oxmysql → inventaire → lb-phone → apps)
+ensure fw-loadscreen         # écran de chargement (HTML statique, fermeture manuelle par fw-core)
+
+# Contenus streamés (copies / jonctions vers le Bureau, non versionnés — voir docs/DEPLOYMENT.md)
+ensure [mapping]             # bob74_ipl (intérieurs) puis cfx_vision_maps
+ensure VisionEUP
+ensure VisionMale
+ensure VisionMale2
+ensure VisionMale3
+ensure VisionMale4
+ensure VisionMale5
+ensure VisionFemale
+ensure VisionFemale2
+ensure VisionFemale3
+ensure VisionUpdate
+ensure visiontatoonew
+ensure VisionWeapons
+ensure tete_invisible
+ensure tete_mannequin
+ensure [Véhicule]          # vêtements Vision (Male/Female/EUP/Update), tatouages, armes, véhicules (911, civils, autres, ONX)
+ensure oxmysql
+ensure fw-core
+ensure fw-ui                # nécessite web/dist (npm run build:ui)
+ensure fw-character
+ensure fw-vui                # menus en liste (VUI de Vision, D-114) — nécessite web/dist
+ensure fw-admin              # menu staff (F10), /report
+ensure fw-robbery            # braquages (lieux : Gestion → Braquages)
+ensure fw-missions           # missions de contact (Gestion → Missions)
+ensure fw-police             # police PNJ (directeur v0, Gestion → Police)
+ensure fw-vehicles           # concession, garages, verrouillage (Gestion → Véhicules)
+# ensure pma-voice          # D-106 (proposée)
+# add_unsafe_worker_permission loaf_bcrypt
+# ensure loaf_bcrypt
+ensure fw-phone-bridge       # avant lb-phone : l'adaptateur « fw » de LB Phone appelle ses exports
+ensure lb-phone              # copie de Vision (v2.7.3, licence escrow liée au compte Cfx.re) — non versionnée
+
+add_ace group.admin fw.admin allow

@@ -1,0 +1,176 @@
+// Police PNJ — directeur serveur v0 (Phase 5, D-107). Remplace le niveau de recherche provisoire.
+// - État de recherche par joueur (packages/domain/src/police/wanted.ts), publié dans le State Bag `fw:wanted`.
+// - Infractions : activités du serveur (braquages, missions) et dégâts détectés côté serveur (weaponDamageEvent).
+// - Incidents : suspects proches regroupés, budget global d'agents (dispatch.ts). Un client « hôte » par incident fait
+//   apparaître et pilote les unités (entités réseau) ; le serveur les connaît par leur netId, mesure lui-même leur
+//   distance aux suspects (repérage) et les supprime à la fin de l'incident.
+// STATUT : compilé, non exécuté avec un client.
+import { RpcError } from '../core/rpc.ts';
+import { logger } from '../core/log.ts';
+import { CLEAR, OFFENSES, evaluate, reportOffense, sighted, type Offense, type OffenseKey, type WantedLevel, type WantedState } from '@domain/police/wanted.ts';
+import { planDispatch } from '@domain/police/dispatch.ts';
+import { DEFAULT_POLICE, dispatchConfigOf, isSighted, wantedConfigOf, type PoliceSettings } from '@domain/police/director.ts';
+import * as sessions from './sessions.ts';
+import * as cfg from './config.ts';
+import { audit } from './audit.ts';
+
+const log = logger('police');
+const states = new Map<number, WantedState>();                       // src → recherche
+interface Live { level: WantedLevel; host: number; suspects: number[]; allocated: number; units: Set<number> }
+const incidents = new Map<string, Live>();                           // id → incident en cours
+const unitOwner = new Map<number, string>();                         // netId → incident
+
+function settings(): PoliceSettings {
+  const v = cfg.get<Record<string, number | boolean>>('police');
+  return {
+    enabled: v.enabled as boolean, sightRadius: v.sightRadius as number, globalBudget: v.globalBudget as number,
+    clearOnDeath: v.clearOnDeath as boolean,
+    unitsPerLevel: [0, v.units1, v.units2, v.units3, v.units4, v.units5] as number[],
+    escapeSeconds: [0, v.escape1, v.escape2, v.escape3, v.escape4, v.escape5] as number[],
+  };
+}
+
+function publishLevel(src: number, s: WantedState) {
+  const state = Player(src).state;
+  if (Number(state['fw:wanted'] ?? 0) !== s.level) state.set('fw:wanted', s.level, true);
+}
+
+function pos2(src: number) {
+  const p = sessions.serverPosition(src);
+  return p ? { x: p.x, y: p.y } : null;
+}
+
+/** Infraction constatée par le serveur. */
+export function report(src: number, offense: Offense, reason: string) {
+  const s = settings();
+  if (!s.enabled) return;
+  const p = pos2(src);
+  if (!p) return;
+  const before = states.get(src) ?? CLEAR;
+  const next = reportOffense(before, offense, Date.now(), p, wantedConfigOf(s));
+  states.set(src, next);
+  publishLevel(src, next);
+  if (next.level !== before.level) audit({ actorType: 'SYSTEM', action: 'police.wanted', targetType: 'PLAYER', targetId: sessions.get(src)?.accountId, details: { reason, from: before.level, to: next.level } });
+}
+
+/** Activités du serveur (braquage, mission) : niveau minimal imposé. */
+export function raise(src: number, level: number) {
+  if (level <= 0) return;
+  report(src, { minLevel: Math.min(5, level) as WantedLevel, points: 0 }, 'activity');
+}
+
+export function offense(src: number, key: OffenseKey) {
+  report(src, OFFENSES[key], key);
+}
+
+export function clear(src: number, reason: string) {
+  if (!states.has(src)) return;
+  states.delete(src);
+  Player(src).state.set('fw:wanted', 0, true);
+  log.info('wanted cleared', { src, reason });
+}
+
+export function forget(src: number) {
+  states.delete(src);
+}
+
+// ── Unités ──────────────────────────────────────────────────────────────────
+
+function unitPositions(inc: Live) {
+  const out: { x: number; y: number }[] = [];
+  for (const netId of inc.units) {
+    const ent = NetworkGetEntityFromNetworkId(netId);
+    if (!ent || !DoesEntityExist(ent)) { inc.units.delete(netId); unitOwner.delete(netId); continue; }
+    const [x, y] = GetEntityCoords(ent);
+    out.push({ x, y });
+  }
+  return out;
+}
+
+function release(id: string) {
+  const inc = incidents.get(id);
+  if (!inc) return;
+  for (const netId of inc.units) {
+    const ent = NetworkGetEntityFromNetworkId(netId);
+    if (ent && DoesEntityExist(ent)) DeleteEntity(ent);
+    unitOwner.delete(netId);
+  }
+  incidents.delete(id);
+  for (const src of inc.suspects) emitNet('fw:police:release', src, id);
+  emitNet('fw:police:release', inc.host, id);
+}
+
+/** L'hôte d'un incident déclare les unités qu'il a créées (entités réseau). */
+export function registerUnits(src: number, incidentId: string, netIds: number[]) {
+  const inc = incidents.get(incidentId);
+  if (!inc || inc.host !== src) throw new RpcError('NOT_HOST');
+  for (const netId of netIds) {
+    if (inc.units.size >= inc.allocated + 6) break; // agents + véhicules, avec une marge
+    const ent = NetworkGetEntityFromNetworkId(netId);
+    if (!ent || !DoesEntityExist(ent)) continue;
+    inc.units.add(netId);
+    unitOwner.set(netId, incidentId);
+  }
+  return { units: inc.units.size };
+}
+
+// ── Boucle du directeur ─────────────────────────────────────────────────────
+
+export function tick(now: number) {
+  const s = settings();
+  if (!s.enabled) {
+    for (const id of [...incidents.keys()]) release(id);
+    for (const src of [...states.keys()]) clear(src, 'disabled');
+    return;
+  }
+  const wcfg = wantedConfigOf(s);
+  // 1. Repérage par proximité des unités (calculé serveur) puis perte de la recherche.
+  for (const [src, st] of states) {
+    if (!sessions.get(src)) { states.delete(src); continue; }
+    const p = pos2(src);
+    if (!p) continue;
+    const ped = GetPlayerPed(String(src));
+    if (s.clearOnDeath && ped && GetEntityHealth(ped) <= 0) { clear(src, 'death'); continue; }
+    const inc = [...incidents.values()].find((i) => i.suspects.includes(src));
+    let next = st;
+    if (inc && isSighted(p, unitPositions(inc), s.sightRadius)) next = sighted(next, now, p);
+    next = evaluate(next, now, wcfg);
+    if (next.level === 0) { clear(src, 'escaped'); continue; }
+    states.set(src, next);
+    publishLevel(src, next);
+  }
+  // 2. Incidents : regroupement et budget.
+  const suspects = [...states].map(([src, st]) => ({ playerId: src, level: st.level, ...(st.lastKnown ?? pos2(src) ?? { x: 0, y: 0 }) }));
+  const plan = planDispatch(suspects, dispatchConfigOf(s));
+  const wanted = new Set<string>();
+  for (const i of plan.incidents) {
+    const host = i.suspects[0];
+    // Identifiant stable : rattaché à l'hôte (le suspect le plus recherché du groupe).
+    const id = `inc-${host}`;
+    wanted.add(id);
+    const prev = incidents.get(id);
+    const live: Live = { level: i.level, host, suspects: i.suspects, allocated: i.allocatedUnits, units: prev?.units ?? new Set() };
+    incidents.set(id, live);
+    emitNet('fw:police:assign', host, {
+      id, level: i.level, agents: i.allocatedUnits, allowHeli: i.allowHeli, suspects: i.suspects,
+      center: i.center, units: [...live.units],
+    });
+  }
+  for (const id of [...incidents.keys()]) if (!wanted.has(id)) release(id);
+}
+
+// ── Infractions détectées côté serveur ──────────────────────────────────────
+on('weaponDamageEvent', (sender: number, data: { hitGlobalId?: number; hitGlobalIds?: number[]; willKill?: boolean }) => {
+  const src = Number(sender);
+  if (!sessions.get(src)?.characterId) return;
+  const targets = data.hitGlobalIds?.length ? data.hitGlobalIds : data.hitGlobalId ? [data.hitGlobalId] : [];
+  for (const netId of targets) {
+    const ent = NetworkGetEntityFromNetworkId(netId);
+    if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1) continue; // ped uniquement
+    if (unitOwner.has(netId)) { offense(src, data.willKill ? 'kill_police' : 'attack_police'); continue; }
+    if (IsPedAPlayer(ent)) continue; // PvP : géré par les règles PvP, pas par la police
+    offense(src, data.willKill ? 'kill_civilian' : 'assault_civilian');
+  }
+});
+
+export const POLICE_DEFAULTS = DEFAULT_POLICE;

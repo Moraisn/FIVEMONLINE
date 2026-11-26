@@ -1,0 +1,885 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+
+.banking {
+    position: absolute;
+    top: calc(50% - 40%);
+    left: calc(50% - 34.6%);
+    height: 80%;
+    width: 69.25%;
+    font-family: "Montserrat", serif;
+    font-style: lighter;
+    overflow: hidden;
+
+    * {
+        box-sizing: border-box;
+    }
+
+    &__navbar {
+        position: absolute;
+        width: 20.3%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 5px 1px 1px 5px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+
+        &__img {
+            width: 40.5%;
+            margin: 5% auto 0;
+            display: block;
+        }
+
+        &__item {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            margin-top: 4%;
+            position: relative;
+
+            &_global {
+                padding: 2% 0 5% 9%;
+                font-size: 2.2vh;
+                color: white;
+            }
+
+            &_transactions {
+                transition-duration: 200ms;
+                width: 100%;
+                padding: 2.5% 0;
+                background: rgba(0, 0, 0, 0.3);
+                font-size: 1.1vh;
+                color: white;
+                text-align: center;
+                cursor: pointer;
+
+                &:hover {
+                    transition-duration: 200ms;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+
+            &__accountslist {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                flex: 1;
+                overflow-y: auto;
+                margin-top: 2%;
+
+                &::-webkit-scrollbar {
+                    width: 0.3vh;
+                }
+                &::-webkit-scrollbar-track {
+                    background: transparent;
+                }
+                &::-webkit-scrollbar-thumb {
+                    background: rgba(255, 255, 255, 0.2);
+                    border-radius: 1vh;
+                }
+            }
+
+            &_perso {
+                transition-duration: 200ms;
+                width: 100%;
+                padding: 1.8% 0;
+                background: rgba(0, 0, 0, 0.3);
+                font-size: 1.1vh;
+                font-weight: 300;
+                color: white;
+                text-align: center;
+                cursor: pointer;
+
+                &:hover {
+                    transition-duration: 200ms;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+
+                &.active {
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                    pointer-events: none;
+                }
+            }
+
+            &_accounts {
+                transition-duration: 200ms;
+                margin-top: 0.3vh;
+                width: 100%;
+                padding: 1.8% 0;
+                background: rgba(0, 0, 0, 0.3);
+                font-size: 1.1vh;
+                font-weight: 300;
+                color: white;
+                text-align: center;
+                cursor: pointer;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+
+                &:hover {
+                    transition-duration: 200ms;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+
+                &.active {
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                    pointer-events: none;
+                }
+            }
+
+            &_profile {
+                display: flex;
+                flex-direction: column;
+                padding: 8% 5%;
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 5px 1px 1px 5px;
+                margin-top: auto;
+
+                &_top {
+                    display: flex;
+                    align-items: center;
+                    gap: 15px;
+                }
+
+                &_img {
+                    width: 15%;
+                    aspect-ratio: 1;
+                    border-radius: 12px;
+                    object-fit: cover;
+                    box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+                    flex-shrink: 0;
+                }
+
+                &_name {
+                    font-size: min(2.8vh, 1.4vw);
+                    color: white;
+                    flex: 1;
+                    min-width: 0;
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                    text-align: right;
+                }
+
+                &_type {
+                    font-size: min(1.1vh, 0.6vw);
+                    font-weight: 300;
+                    color: white;
+                    text-align: right;
+                    margin-top: 2%;
+                }
+            }
+        }
+    }
+
+    .banking__component__transactions {
+        position: absolute;
+        bottom: 0%;
+        left: 20.5%;
+        width: 52.28%;
+        height: 49.75%;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 1px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+
+        .banking__component__transactions__label {
+            padding: 3% 0 2% 4.8%;
+            color: white;
+            font-size: 2.5vh;
+            flex-shrink: 0;
+        }
+
+        .banking__component__transactions__nav {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 9.5%;
+            background: rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+
+            .banking__component__transactions__nav__nom {
+                width: 32%;
+                padding-left: 12%;
+                color: white;
+                font-size: 1.1vh;
+            }
+
+            .banking__component__transactions__nav__date {
+                width: 20%;
+                color: white;
+                font-size: 1.1vh;
+                text-align: center;
+            }
+
+            .banking__component__transactions__nav__montant {
+                width: 24%;
+                padding-left: 2%;
+                color: white;
+                font-size: 1.1vh;
+                text-align: center;
+            }
+
+            .banking__component__transactions__nav__statut {
+                width: 24%;
+                color: white;
+                font-size: 1.1vh;
+                text-align: center;
+            }
+        }
+
+        .banking__component__transactions__list {
+            flex: 1;
+            overflow-y: auto;
+
+            &::-webkit-scrollbar {
+                width: 0.5vh;
+            }
+
+            &::-webkit-scrollbar-track {
+                background: rgba(0, 0, 0, 0.2);
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.3);
+                border-radius: 1vh;
+            }
+
+            &_item {
+                display: flex;
+                align-items: center;
+                width: 100%;
+                min-height: 5.5vh;
+                background: rgba(0, 0, 0, 0.3);
+
+                &:nth-child(odd) {
+                    background: rgba(0, 0, 0, 0.1);
+                }
+
+                img {
+                    width: 2.2vh;
+                    height: 2.2vh;
+                    border-radius: 50%;
+                    object-fit: cover;
+                    margin-left: 5%;
+                    box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+                    flex-shrink: 0;
+                }
+
+                &__name {
+                    width: 24%;
+                    margin-left: 2%;
+                    color: white;
+                    font-size: 1.1vh;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                &__date {
+                    width: 20%;
+                    color: white;
+                    font-size: 1.1vh;
+                    text-align: center;
+                }
+
+                &__montant {
+                    width: 24%;
+                    font-size: 1.1vh;
+                    font-weight: 600;
+                    text-align: center;
+
+                    &--positive {
+                        background: linear-gradient(to bottom, rgb(57, 217, 102), rgb(94, 130, 100));
+                        -webkit-background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        background-clip: text;
+                    }
+
+                    &--negative {
+                        background: linear-gradient(to bottom, rgb(217, 57, 57), rgb(130, 94, 94));
+                        -webkit-background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        background-clip: text;
+                    }
+                }
+
+                &__status {
+                    width: 24%;
+                    color: white;
+                    font-size: 1.1vh;
+                    text-align: center;
+                }
+            }
+        }
+    }
+
+    .statistiques {
+        position: absolute;
+        left: 20.5%;
+        width: 52.28%;
+        height: 49.896%;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 2px;
+        display: flex;
+        flex-direction: column;
+        padding: 1.5% 1% 0 1%;
+        overflow: hidden;
+
+        &__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2%;
+            flex-shrink: 0;
+            margin-bottom: 1%;
+        }
+
+        &__title {
+            color: #FFF;
+            font-size: 2.5vh;
+            font-weight: 300;
+        }
+
+        &__legend {
+            display: flex;
+            gap: 1.5vh;
+
+            &__item {
+                display: flex;
+                align-items: center;
+                gap: 0.4vh;
+            }
+
+            &__dot {
+                width: 1.2vh;
+                height: 1.2vh;
+                border-radius: 50%;
+
+                &--credit {
+                    background: linear-gradient(to bottom, rgb(50, 146, 60), rgb(30, 180, 90));
+                    opacity: 0.8;
+                }
+
+                &--debit {
+                    background: linear-gradient(to bottom, rgb(255, 0, 0), rgb(224, 31, 31));
+                    opacity: 0.8;
+                }
+            }
+
+            &__label {
+                color: white;
+                font-size: 1vh;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            &__title {
+                font-size: 1.6vh;
+            }
+            &__legend {
+                gap: 0.8vh;
+                &__dot {
+                    width: 0.8vh;
+                    height: 0.8vh;
+                }
+                &__label {
+                    font-size: 0.8vh;
+                }
+            }
+        }
+
+        @media (max-width: 900px) {
+            &__title {
+                font-size: 1.3vh;
+            }
+            &__legend {
+                gap: 0.5vh;
+                &__dot {
+                    width: 0.6vh;
+                    height: 0.6vh;
+                }
+                &__label {
+                    font-size: 0.65vh;
+                }
+            }
+        }
+    }
+
+    .banking__card {
+        position: relative;
+        width: 83%;
+        margin: 0 auto;
+        border-radius: 5px;
+        overflow: hidden;
+
+        &__img {
+            width: 100%;
+            display: block;
+            border-radius: 5px;
+        }
+
+        &__number {
+            position: absolute;
+            top: 36%;
+            left: 6%;
+            right: 6%;
+            color: white;
+            font-size: 1.55vh;
+            font-weight: 600;
+            letter-spacing: 0.3vh;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        &__expire {
+            position: absolute;
+            top: 62%;
+            left: 22%;
+            display: flex;
+            align-items: center;
+            gap: 0.3vh;
+
+            &__label {
+                color: white;
+                font-size: 1.05vh;
+            }
+
+            &__date {
+                color: white;
+                font-size: 1.05vh;
+            }
+        }
+
+        &__name {
+            position: absolute;
+            top: 78%;
+            left: 6%;
+            color: white;
+            font-size: 1.05vh;
+            letter-spacing: 0.03vh;
+        }
+    }
+
+    .banking__component__myaccount {
+        position: absolute;
+        left: 72.98%;
+        width: 26.8%;
+        height: 49.896%;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 1px;
+        display: flex;
+        flex-direction: column;
+        padding: 1.5% 0;
+
+        &__label {
+            padding: 0 7.7%;
+            color: white;
+            font-size: 2.5vh;
+            margin-bottom: 1.5%;
+        }
+
+        &__header {
+            display: flex;
+            align-items: center;
+            gap: 5%;
+            padding: 0 7.7%;
+            margin-bottom: 1.5%;
+
+            &__back {
+                width: 0.7vh;
+                cursor: pointer;
+                opacity: 0.9;
+            }
+
+            &__title {
+                color: white;
+                font-size: 2.5vh;
+                font-weight: 500;
+                cursor: pointer;
+            }
+        }
+
+        &__balance {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: 0 7.7%;
+            margin-top: auto;
+            margin-bottom: 4%;
+
+            &__label {
+                color: white;
+                font-size: 1.25vh;
+            }
+
+            &__amount {
+                color: white;
+                font-size: 2vh;
+                font-weight: 700;
+                text-align: right;
+            }
+        }
+
+        .banking__card {
+            margin-bottom: auto;
+        }
+
+        &__actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8vh;
+            padding: 0 8.4%;
+
+            &__btn {
+                transition-duration: 200ms;
+                width: 100%;
+                padding: 2% 0;
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 1px;
+                font-size: 0.95vh;
+                color: white;
+                text-align: center;
+                cursor: pointer;
+
+                &:hover {
+                    transition-duration: 200ms;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+        }
+
+        &__form {
+            padding: 0 8.4%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5vh;
+
+            &__limit {
+                color: rgba(255, 255, 255, 0.8);
+                font-size: 1vh;
+                margin-top: 1%;
+            }
+
+            &__progress {
+                width: 100%;
+                height: 0.4vh;
+                background: rgba(0, 0, 0, 0.15);
+                border-radius: 2px;
+                overflow: hidden;
+
+                &__bar {
+                    height: 100%;
+                    background: linear-gradient(to right, rgba(151, 211, 156, 0.5), #38DC66);
+                    border-radius: 2px;
+                }
+            }
+
+            &__input {
+                width: 100%;
+                height: 3.2vh;
+                border: none;
+                color: white;
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 1px;
+                padding-left: 3%;
+                font-size: 1.25vh;
+                font-weight: 200;
+                font-family: "Montserrat", serif;
+                box-sizing: border-box;
+
+                &::placeholder {
+                    color: rgba(255, 255, 255, 0.7);
+                    font-size: 1.25vh;
+                    font-weight: 200;
+                }
+
+                &:focus {
+                    outline: none;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+        }
+
+        &__presets {
+            display: flex;
+            gap: 0.5vh;
+            padding: 0 8.4%;
+            margin-top: 1.5%;
+
+            &__btn {
+                transition-duration: 200ms;
+                flex: 1;
+                padding: 1.8% 0;
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 1px;
+                font-size: 1.15vh;
+                font-weight: 200;
+                color: white;
+                text-align: center;
+                cursor: pointer;
+
+                &:hover {
+                    transition-duration: 200ms;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+        }
+
+        &__submit {
+            transition-duration: 200ms;
+            margin: 1.5% 8.4% 0;
+            width: calc(100% - 16.8%);
+            padding: 2% 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 1px;
+            font-size: 0.95vh;
+            color: white;
+            text-align: center;
+            cursor: pointer;
+
+            &:hover {
+                transition-duration: 200ms;
+                background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+            }
+        }
+
+        &--deposit .banking__component__myaccount__balance,
+        &--withdraw .banking__component__myaccount__balance {
+            margin-top: auto;
+        }
+
+        &--deposit .banking__component__myaccount__form,
+        &--withdraw .banking__component__myaccount__form {
+            margin-top: auto;
+        }
+
+        &--deposit, &--withdraw {
+            padding-top: 1.5%;
+        }
+    }
+
+    .banking__component__transfer {
+        position: absolute;
+        bottom: 0;
+        left: 72.98%;
+        width: 26.8%;
+        height: 49.75%;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 1px;
+        display: flex;
+        flex-direction: column;
+        padding: 1.5% 0;
+
+        .banking__component__transfer__label {
+            padding: 0 7.7%;
+            color: white;
+            font-size: 2.5vh;
+            margin-bottom: auto;
+        }
+
+        .banking__component__transfer__field {
+            padding: 0 8.1%;
+            margin-bottom: 2%;
+
+            &__label {
+                color: rgba(255, 255, 255, 0.9);
+                font-size: 1.25vh;
+                margin-bottom: 0.5vh;
+            }
+
+            &__iban {
+                position: relative;
+                display: flex;
+                align-items: center;
+
+                .banking__component__transfer__field__input {
+                    padding-right: 10%;
+                    font-weight: 300;
+                }
+
+                &__check {
+                    position: absolute;
+                    right: 3%;
+                    width: 2vh;
+                    height: 2vh;
+                    filter: brightness(0) invert(1);
+                }
+            }
+
+            &__input {
+                width: 100%;
+                height: 3.2vh;
+                border: none;
+                color: rgba(255, 255, 255, 0.9);
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 1px;
+                padding-left: 3%;
+                font-size: 1.2vh;
+                font-family: "Montserrat", serif;
+                box-sizing: border-box;
+
+                &::placeholder {
+                    color: rgba(255, 255, 255, 0.5);
+                    font-size: 1.2vh;
+                }
+
+                &:focus {
+                    outline: none;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+
+            &__textarea {
+                width: 100%;
+                height: 7vh;
+                border: none;
+                color: rgba(255, 255, 255, 0.9);
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 1px;
+                padding: 2% 3%;
+                font-size: 1.2vh;
+                font-family: "Montserrat", serif;
+                box-sizing: border-box;
+                resize: none;
+                overflow: hidden;
+
+                &::placeholder {
+                    color: rgba(255, 255, 255, 0.5);
+                    font-size: 1.2vh;
+                }
+
+                &:focus {
+                    outline: none;
+                    background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+                }
+            }
+        }
+
+        .banking__component__transfer__submit {
+            transition-duration: 200ms;
+            margin: 3% 8.1% 0;
+            width: calc(100% - 16.2%);
+            padding: 2% 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 1px;
+            font-size: 1.1vh;
+            font-weight: 300;
+            color: white;
+            text-align: center;
+            cursor: pointer;
+
+            &:hover {
+                transition-duration: 200ms;
+                background: linear-gradient(to bottom, rgba(94, 108, 182, .4), rgba(94, 108, 182, 0.248));
+            }
+        }
+    }
+
+    @media (max-width: 1100px) {
+        .banking__component__transactions__label,
+        .banking__component__myaccount__label,
+        .banking__component__myaccount__header__title,
+        .banking__component__transfer__label,
+        .banking__component__myaccount__balance__amount {
+            font-size: 1.6vh;
+        }
+
+        .banking__component__myaccount__balance__label,
+        .banking__component__transfer__field__label,
+        .banking__component__myaccount__form__input,
+        .banking__component__myaccount__form__input::placeholder {
+            font-size: 1vh;
+        }
+
+        .banking__component__transactions__nav__nom,
+        .banking__component__transactions__nav__date,
+        .banking__component__transactions__nav__montant,
+        .banking__component__transactions__nav__statut,
+        .banking__component__transactions__list_item__name,
+        .banking__component__transactions__list_item__date,
+        .banking__component__transactions__list_item__montant,
+        .banking__component__transactions__list_item__status {
+            font-size: 0.9vh;
+        }
+
+        .banking__component__myaccount__actions__btn,
+        .banking__component__myaccount__submit,
+        .banking__component__myaccount__presets__btn,
+        .banking__component__transfer__submit {
+            font-size: 0.8vh;
+        }
+
+        .banking__component__myaccount__form__limit {
+            font-size: 0.8vh;
+        }
+
+        .banking__navbar__item_global {
+            font-size: 1.3vh;
+        }
+
+        .banking__navbar__item_transactions,
+        .banking__navbar__item_perso,
+        .banking__navbar__item_accounts {
+            font-size: 0.9vh;
+        }
+
+        .banking__component__transfer__field__input,
+        .banking__component__transfer__field__textarea {
+            font-size: 1vh;
+        }
+    }
+
+    @media (max-width: 800px) {
+        .banking__component__transactions__label,
+        .banking__component__myaccount__label,
+        .banking__component__myaccount__header__title,
+        .banking__component__transfer__label,
+        .banking__component__myaccount__balance__amount {
+            font-size: 1.3vh;
+        }
+
+        .banking__component__myaccount__balance__label,
+        .banking__component__transfer__field__label,
+        .banking__component__myaccount__form__input,
+        .banking__component__myaccount__form__input::placeholder {
+            font-size: 0.85vh;
+        }
+
+        .banking__component__transactions__nav__nom,
+        .banking__component__transactions__nav__date,
+        .banking__component__transactions__nav__montant,
+        .banking__component__transactions__nav__statut,
+        .banking__component__transactions__list_item__name,
+        .banking__component__transactions__list_item__date,
+        .banking__component__transactions__list_item__montant,
+        .banking__component__transactions__list_item__status {
+            font-size: 0.75vh;
+        }
+
+        .banking__component__myaccount__actions__btn,
+        .banking__component__myaccount__submit,
+        .banking__component__myaccount__presets__btn,
+        .banking__component__transfer__submit {
+            font-size: 0.7vh;
+        }
+
+        .banking__navbar__item_global {
+            font-size: 1.1vh;
+        }
+
+        .banking__navbar__item_transactions,
+        .banking__navbar__item_perso,
+        .banking__navbar__item_accounts {
+            font-size: 0.75vh;
+        }
+
+        .banking__component__transfer__field__input,
+        .banking__component__transfer__field__textarea {
+            font-size: 0.85vh;
+        }
+    }
+}

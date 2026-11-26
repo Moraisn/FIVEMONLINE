@@ -27,7 +27,7 @@ import { decideSpend } from '@domain/crews/permissions.ts';
 const DAY = 24 * 3_600_000;
 
 /** Agences bancaires (coordonnées approximatives à vérifier en jeu, K-013). Rayon d'interaction 15 m. */
-const BANKS: sessions.Position[] = [
+export const BANK_LOCATIONS: sessions.Position[] = [
   { x: 149.9, y: -1040.5, z: 29.4, heading: 0 },
   { x: 314.2, y: -278.9, z: 54.2, heading: 0 },
   { x: -351.0, y: -49.9, z: 49.0, heading: 0 },
@@ -41,7 +41,7 @@ const BANK_RADIUS = 15;
 
 function atBank(src: number): boolean {
   const p = sessions.serverPosition(src);
-  return !!p && BANKS.some((b) => sessions.distance(b, p) <= BANK_RADIUS);
+  return !!p && BANK_LOCATIONS.some((b) => sessions.distance(b, p) <= BANK_RADIUS);
 }
 
 async function personal(characterId: number) {
@@ -142,12 +142,46 @@ export async function reward(characterId: number, amount: number, reason: string
   return r;
 }
 
+/** Gain en argent liquide créé par le jeu (butin de braquage…). Même règles que reward : clé unique par événement. */
+export async function rewardCash(characterId: number, amount: number, reason: string, key: string, origin: string) {
+  const a = await personal(characterId);
+  const r = await ledger.post({ idempotencyKey: key, reason, origin, actorCharacterId: characterId, postings: [{ accountId: await ledger.systemAccount('MINT'), amount: -amount }, { accountId: a.cash, amount }] });
+  if (r.ok && !r.replayed) pushBalances(characterId);
+  return r;
+}
+
+/** Gain versé à la banque d'un crew, créé par le jeu (part crew d'une mission). Clé unique par événement. */
+export async function rewardCrew(crewId: number, amount: number, reason: string, key: string, origin: string) {
+  const account = await crewAccount(crewId);
+  return ledger.post({ idempotencyKey: key, reason, origin, postings: [{ accountId: await ledger.systemAccount('MINT'), amount: -amount }, { accountId: account, amount }] });
+}
+
 /** Paiement vers le puits (achat PNJ, frais, amende). */
 export async function charge(characterId: number, from: 'cash' | 'bank', amount: number, reason: string, key: string, origin: string) {
   const a = await personal(characterId);
   const r = await ledger.post({ idempotencyKey: key, reason, origin, actorCharacterId: characterId, postings: [{ accountId: a[from], amount: -amount }, { accountId: await ledger.systemAccount('SINK'), amount }] });
   if (r.ok && !r.replayed) pushBalances(characterId);
   return r;
+}
+
+/**
+ * Ajustement par le staff (menu staff, permission money.give) : crédit depuis MINT ou débit vers SINK.
+ * Toujours une écriture du registre, idempotente (clé fournie par le client staff) et auditée par l'appelant.
+ */
+export async function staffAdjust(characterId: number, account: 'cash' | 'bank', amount: number, key: string, actorAccountId: number) {
+  if (!Number.isSafeInteger(amount) || amount === 0) throw new RpcError('INVALID_AMOUNT');
+  const a = await personal(characterId);
+  const target = a[account];
+  const system = await ledger.systemAccount(amount > 0 ? 'MINT' : 'SINK');
+  const postings = amount > 0
+    ? [{ accountId: system, amount: -amount }, { accountId: target, amount }]
+    : [{ accountId: target, amount }, { accountId: system, amount: -amount }];
+  const r = expect(await ledger.post({
+    idempotencyKey: key, reason: 'staff_adjust', origin: 'fw-core:staff',
+    postings, metadata: { staffAccountId: actorAccountId },
+  }));
+  if (!r.replayed) pushBalances(characterId);
+  return { txId: r.txId, replayed: r.replayed };
 }
 
 // ── Banque de crew ───────────────────────────────────────────────────────────

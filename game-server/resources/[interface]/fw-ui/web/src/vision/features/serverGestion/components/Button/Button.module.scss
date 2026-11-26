@@ -1,0 +1,34 @@
+.button {
+    --gestion-button-rgb: 230, 237, 245;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    flex-shrink: 0; min-width: 0; max-width: 100%; box-sizing: border-box;
+    padding: 8px 14px; min-height: var(--gestion-action-height, 38px);
+    border: 1px solid rgba(var(--gestion-button-rgb), .16); border-radius: 4px;
+    background: rgba(var(--gestion-button-rgb), .045); color: rgba(255,255,255,.8);
+    font-family: Montserrat, sans-serif; font-size: clamp(10px,1.15vh,12px); font-weight: 300;
+    letter-spacing: .015em; line-height: 1.4; cursor: pointer; white-space: normal;
+    transition: background-color 380ms ease, border-color 380ms ease, box-shadow 380ms ease, color 380ms ease;
+    &:is(:hover,:focus-visible):not(:disabled) {
+        background: rgba(var(--gestion-button-rgb), .13); border-color: rgba(var(--gestion-button-rgb), .32);
+        box-shadow: 0 0 14px rgba(var(--gestion-button-rgb), .08); color: #fff;
+        .labelText { font-weight: 450; }
+    }
+    &:focus-visible { outline: 1px solid rgba(var(--gestion-button-rgb), .5); outline-offset: 2px; }
+    &.disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+    > svg { width: 15px; height: 15px; flex-shrink: 0; }
+}
+.label { display: grid; min-width: 0; text-align: inherit; }
+.labelText, .labelSpace { grid-area: 1 / 1; }
+.labelText { font-weight: 300; transition: font-weight 380ms ease; }
+.labelSpace { font-weight: 450; visibility: hidden; pointer-events: none; }
+.dot { display: block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.save, .saved { --gestion-button-rgb: 65, 190, 105; }
+.danger { --gestion-button-rgb: 215, 67, 78; }
+.warning { --gestion-button-rgb: 218, 174, 70; }
+.info { --gestion-button-rgb: 145, 165, 200; }
+.saved { color: rgba(180,230,200,.65); }
+.dotSave, .dotSaved { background-color: #41be69; }
+.dotDanger { background-color: #d7434e; }
+.dotWarning { background-color: #daae46; }
+.dotInfo { background-color: #91a5c8; }
+@media (prefers-reduced-motion: reduce) { .button, .labelText { transition: none; } }

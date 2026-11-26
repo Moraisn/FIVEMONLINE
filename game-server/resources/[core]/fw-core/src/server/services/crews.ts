@@ -86,6 +86,20 @@ async function roles(crewId: number): Promise<CrewRole[]> {
   return rows.map(toRole);
 }
 
+/** Grades d'un crew (écran de gestion). */
+export function rolesOf(crewId: number) {
+  return roles(crewId);
+}
+
+/** Rediffuse l'état public du crew (nom, couleur) à ses membres en ligne. */
+export async function refreshPublic(crewId: number) {
+  const members = await db.query<{ character_id: number }>('SELECT character_id FROM crew_members WHERE crew_id = ?', [crewId]);
+  for (const m of members) {
+    const src = sessions.srcOf(Number(m.character_id));
+    if (src !== null) Player(src).state.set('fw:crew', await loadPublicCrew(Number(m.character_id)), true);
+  }
+}
+
 export async function loadPublicCrew(characterId: number): Promise<PublicCrew | null> {
   const c = await db.single<{ id: number; name: string; tag: string; color_primary: string }>(
     "SELECT c.id, c.name, c.tag, c.color_primary FROM crew_members cm JOIN crews c ON c.id = cm.crew_id AND c.status = 'active' WHERE cm.character_id = ?",

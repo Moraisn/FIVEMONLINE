@@ -1,0 +1,53 @@
+// fw : styles des pages de notre Gestion, alignés sur les primitives Vision (gestionLayout, FieldRow).
+.frame { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 1vh; color: #fff; font-family: Montserrat, sans-serif; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.2vh; padding-right: 0.4vw;
+  &::-webkit-scrollbar { width: 3px; display: block; }
+  &::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 10px; display: block; } }
+.fields { display: flex; flex-direction: column; gap: 2px; }
+.help { margin: 0.3vh 0 0.6vh 0.7vw; font-size: 0.62vw; color: rgba(255, 255, 255, 0.5); }
+.muted { color: rgba(255, 255, 255, 0.45); font-size: 0.65vw; }
+.ok { color: #38dc66; font-size: 0.65vw; }
+.error { color: #ff6b6b; font-size: 0.68vw; }
+.unit, .bounds { font-size: 0.62vw; color: rgba(255, 255, 255, 0.55); white-space: nowrap; }
+.mono { font-family: ui-monospace, monospace; font-size: 0.68vw; }
+
+.input {
+  background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px; color: #fff;
+  font-family: Montserrat, sans-serif; font-size: 0.7vw; padding: 0.6vh 0.6vw; min-width: 0; width: 100%; box-sizing: border-box;
+  &:focus { outline: none; border-color: rgba(255, 255, 255, 0.3); }
+}
+textarea.input { min-height: 8vh; resize: vertical; }
+.numberRow, .colorRow, .listRow, .posInput { display: flex; align-items: center; gap: 0.5vw; width: 100%; }
+.numberRow .input { max-width: 8vw; }
+.stack { display: flex; flex-direction: column; gap: 0.6vh; width: 100%; }
+.posSet { font-size: 0.66vw; color: #fff; white-space: nowrap; }
+.posUnset { font-size: 0.66vw; color: rgba(255, 255, 255, 0.4); white-space: nowrap; }
+
+.listEditor { display: grid; grid-template-columns: minmax(12vw, 16vw) 1fr; gap: 1vw; min-height: 40vh; }
+.listColumn { display: flex; flex-direction: column; gap: 0.8vh; background: rgba(0, 0, 0, 0.2); border-radius: 4px; padding: 0.8vh 0.6vw; }
+.listItems { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.listItem {
+  display: flex; align-items: center; gap: 0.5vw; text-align: left; background: rgba(255, 255, 255, 0.04); border: none; border-left: 2px solid transparent;
+  color: #fff; font-family: Montserrat, sans-serif; font-size: 0.68vw; padding: 0.8vh 0.6vw; cursor: pointer;
+  &:hover { background: rgba(255, 255, 255, 0.08); }
+  &.selected { background: rgba(255, 255, 255, 0.1); border-left-color: #fff; }
+  > :last-child { margin-left: auto; }
+}
+.badge { font-size: 0.55vw; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2vh 0.4vw; border-radius: 3px; background: rgba(255, 255, 255, 0.1); }
+.dot { width: 0.6vw; height: 0.6vw; border-radius: 50%; flex-shrink: 0; }
+.itemColumn { display: flex; flex-direction: column; gap: 1vh; min-width: 0; }
+.actionsRow { display: flex; gap: 0.5vw; justify-content: flex-end; align-items: center; }
+
+.footer { display: flex; align-items: center; justify-content: flex-end; gap: 0.6vw; padding-top: 0.8vh; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+
+.permGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16vw, 1fr)); gap: 0.8vw; }
+.permGroup { background: rgba(0, 0, 0, 0.2); border-radius: 4px; padding: 0.8vh 0.6vw;
+  h3 { margin: 0 0 0.6vh; font-size: 0.7vw; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.7); } }
+.permRow { display: flex; align-items: center; justify-content: space-between; gap: 0.6vw; padding: 0.5vh 0; font-size: 0.66vw; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+
+.table { display: flex; flex-direction: column; gap: 2px; }
+.tableRow { display: grid; grid-template-columns: 1fr 8vw auto; align-items: center; gap: 0.6vw; padding: 0.6vh 0.6vw; background: rgba(255, 255, 255, 0.04);
+  &:nth-child(odd) { background: rgba(255, 255, 255, 0.06); } }
+
+.nested { background: rgba(0, 0, 0, 0.15); border-radius: 4px; padding: 0.4vh 0.4vw; display: flex; flex-direction: column; gap: 0.6vh; }
+.nested .listItem { flex: 1; }

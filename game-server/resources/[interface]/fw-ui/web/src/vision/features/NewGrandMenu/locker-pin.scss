@@ -1,0 +1,95 @@
+@use './catalogue-tile' as tile;
+
+.inventory-wrapper .category-navigation.locker-header {
+    .locker-category-icon { width: 28px; height: 28px; }
+    .inventory-target-name { white-space: nowrap; }
+    .inventory-target-weight { margin: 0; flex: 0 0 40px; }
+    .locker-controls { position: relative; display: flex; align-items: stretch; gap: inherit; }
+    .locker-controls .navigation { box-sizing: border-box; border: 0; }
+    .locker-controls .locker-pin-save {
+        --inv-navigation-hover: linear-gradient(to bottom, rgba(56, 150, 100, .78), rgba(26, 82, 52, .78));
+    }
+    .locker-controls .locker-pin-delete {
+        --inv-navigation-hover: linear-gradient(to bottom, rgba(182, 76, 82, .78), rgba(100, 36, 43, .78));
+    }
+    .locker-pin-value.navigation {
+        flex: none; min-width: 72px; max-width: none; width: 72px; padding: 0 6px;
+        font: inherit; letter-spacing: .08em; font-variant-numeric: tabular-nums;
+        text-align: center; cursor: text; outline: none; box-shadow: none;
+        &::selection { color: inherit; background: transparent; }
+    }
+    .locker-add-pin { border: 0; }
+    .locker-add-pin:disabled { opacity: .5; cursor: default; }
+    .locker-add-pin, .locker-controls button { svg { width: 22px; height: 22px; transition: transform 250ms; } }
+    .locker-controls button:disabled { opacity: .45; cursor: default; }
+    [role=status] { position: absolute; z-index: 2; right: 0; top: 100%; white-space: nowrap; background: #18202b; padding: .4rem; font-size: .75rem; color: white; }
+}
+.locker-access { width: 100%; position: relative; }
+.locker-access > [role="status"] { position: absolute; bottom: 100%; background: #18202b; color: white; padding: .3rem .55rem; }
+.locker-keypad {
+    box-sizing: border-box;
+    width: 100%;
+    padding: clamp(6px, .85vh, 12px);
+    border: 1px solid rgba(255, 255, 255, .06);
+    border-radius: 6px;
+    background: transparent;
+    color: white;
+    outline: none;
+    font-family: Montserrat, sans-serif;
+    button { appearance: none; cursor: pointer; border: 0; color: inherit; background: transparent; font: inherit; }
+    button:focus-visible { outline: 1px solid #91a7da; outline-offset: -2px; }
+    &__display { display: flex; align-items: center; gap: .6rem; min-height: 22px; padding: 0 .4rem .25rem; }
+    &__display button { margin-left: auto; display: grid; place-items: center; padding: .2rem; }
+    &__display button:disabled { opacity: .35; }
+    &__display span { font-size: .72rem; }
+    &__slots { display: flex; gap: 6px; }
+    &__slots i { width: 7px; height: 7px; border-radius: 50%; background: #494c51; }
+    &__slots i[data-filled=true] { background: #f1f2f3; }
+    &__keys {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(34px, .85fr); gap: 3px;
+        button {
+            min-width: 0; min-height: clamp(30px, 3.9vh, 52px); padding: 0; border-radius: 3px;
+            @include tile.surface;
+            font-size: clamp(18px, 2.4vh, 30px); font-variant-numeric: tabular-nums;
+            transition: background .14s, transform .14s;
+        }
+        button:not(:disabled):hover, button:focus-visible { @include tile.hover; }
+        button:not(:disabled):active { transform: scale(.94); }
+        .locker-keypad__validate { grid-column: 6; grid-row: 1 / span 2; display: grid; place-items: center; }
+    }
+    &__validate i { width: 17px; height: 17px; box-sizing: border-box; border: 2px solid #ed414a; border-radius: 3px; box-shadow: 0 0 5px #bc121830; }
+    &[data-state=accepted] &__validate i { border-color: #60e49a; box-shadow: 0 0 9px #4deb8d70; }
+    @media (prefers-reduced-motion: reduce) { &__keys button { transition: none; } }
+}
+
+.locker-access {
+    display: grid;
+    align-items: end;
+    > button, &__pad { grid-area: 1 / 1; }
+    > button, &__pad { transition: opacity 180ms ease, transform 180ms ease, visibility 180ms; }
+    > button { opacity: 1; }
+    &__pad {
+        display: grid; grid-template-rows: 0fr; min-width: 0; opacity: 0; visibility: hidden;
+        transition: grid-template-rows 180ms ease, opacity 180ms ease, transform 180ms ease, visibility 180ms;
+        transform: translateY(2px); pointer-events: none;
+    }
+    &__clip { min-height: 0; overflow: hidden; }
+    &[data-locked=true] {
+        > button { opacity: 0; visibility: hidden; transform: translateY(-2px); pointer-events: none; }
+        .locker-access__pad { grid-template-rows: 1fr; opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+    }
+    .locker-keypad { background: rgba(17, 20, 23, .32); }
+    @media (prefers-reduced-motion: reduce) { > button, &__pad { transition: none; } }
+}
+.locker-keypad__validate i { position: relative; transition: border-color 160ms, box-shadow 180ms; }
+.locker-keypad[data-state=pending] .locker-keypad__validate i::after {
+    content: ""; position: absolute; inset: -5px; border-radius: 50%;
+    border: 1.5px solid transparent; border-top-color: #f2c791; border-right-color: #f2c791;
+    animation: locker-verify .55s linear infinite;
+}
+.locker-keypad[data-state=accepted] .locker-keypad__validate i { animation: locker-unlock .4s ease-out; }
+@keyframes locker-verify { to { transform: rotate(360deg); } }
+@keyframes locker-unlock { 40% { transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+    .locker-keypad[data-state] .locker-keypad__validate i, .locker-keypad[data-state] .locker-keypad__validate i::after { animation: none; }
+}

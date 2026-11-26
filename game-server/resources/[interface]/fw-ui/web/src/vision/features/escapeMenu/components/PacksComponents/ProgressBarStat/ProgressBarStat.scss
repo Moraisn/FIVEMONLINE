@@ -1,0 +1,43 @@
+.progress-bar-stat {
+  align-items: center;
+  margin-bottom: 0.8rem;
+
+  .label {
+    color: #fff;
+    font-size: 1.39vh;
+    font-weight: 400;
+  }
+
+  .bar-container {
+    position: relative;
+    flex: 1;
+    height: 1.85vh;
+    transform: skew(-10deg);
+
+    .bar-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .bar-base {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: linear-gradient(to right, rgba(172, 172, 172, 1) 0%, rgba(255, 255, 255, 1) 100%);
+      transition: width 0.3s ease;
+    }
+
+    .bar-delta {
+      position: absolute;
+      top: 0; bottom: 0;
+      transition: left 0.3s ease, width 0.3s ease;
+    }
+  }
+
+  .value {
+    width: 2.5rem;
+    color: #fff;
+    text-align: right;
+    font-size: 0.9rem;
+  }
+}

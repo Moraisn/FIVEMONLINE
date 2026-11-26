@@ -48,6 +48,11 @@ Routing buckets + `SetRoutingBucketEntityLockdownMode('strict')`, objets serveur
 ## 8. Vocal
 pma-voice : `MumbleSetVoiceTarget`, routage par bucket, exports `setPlayerRadio`, `setPlayerCall`, `setCallChannel` (à confirmer dans le README de pma-voice). Non testé.
 
+## 9. Staff (serveur, OneSync)
+- `SetEntityCoords` et `FreezeEntityPosition` appelés **côté serveur** sur le ped d'un joueur (téléportation, gel) : RPC natives OneSync, effet attendu sur l'entité possédée par le client — **à vérifier en jeu** (CORE_SMOKE §8.3).
+- `SetPlayerRoutingBucket` avant téléportation / spectate (cible dans une autre instance).
+- Client : `NetworkSetInSpectatorMode`, `CreateFakeMpGamerTag`, `DisplayOnscreenKeyboard`, `ActivateFrontendMenu(FE_MENU_VERSION_MP_PAUSE / FE_MENU_VERSION_LANDING_MENU)`.
+
 ## Tests à mener en premier (client réel requis)
 1. Wanted natif neutralisé à 100 % avec 2 clients (aucun policier natif généré, y compris en tirant).
 2. Migration d'owner d'un PNJ policier en poursuite (owner se déconnecte) → la tâche est-elle perdue ?
