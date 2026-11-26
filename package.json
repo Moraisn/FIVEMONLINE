@@ -1,0 +1,13 @@
+{
+  "name": "meridian-monorepo",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Persistent multiplayer game on FiveM (codename MERIDIAN, temporary). See README.md.",
+  "type": "module",
+  "engines": { "node": ">=22.6" },
+  "packageManager": "pnpm@9",
+  "scripts": {
+    "test": "node --test --experimental-strip-types \"tests/unit/**/*.test.ts\"",
+    "sim": "node --experimental-strip-types tools/economy-sim/run.ts"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+*.log
+.env
+.env.*
+!.env.example
+# FXServer runtime
+game-server/cache/
+game-server/txData/
+game-server/config/secrets.cfg
+# Commercial escrowed resources are never committed (license)
+game-server/resources/[integrations]/lb-phone/
+# Local scratch
+.DS_Store
+Thumbs.db

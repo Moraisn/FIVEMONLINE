@@ -1,0 +1,11 @@
+{
+  "$comment": "Single source of truth for the project identity. The final name is NOT decided yet; change it here only.",
+  "codename": "MERIDIAN",
+  "displayName": "Project Meridian",
+  "shortName": "MRD",
+  "tagline": "Build an empire. Together.",
+  "resourcePrefix": "fw",
+  "currency": { "symbol": "$", "code": "LSD", "label": "Los Santos Dollar" },
+  "website": "https://example.invalid",
+  "discord": null
+}

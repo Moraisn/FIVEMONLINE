@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CLEAR, OFFENSES, reportOffense, sighted, evaluate } from '../../packages/domain/src/police/wanted.ts';
+import { addHeat, currentHeat, tierOf, raidAllowed, seizureAmount } from '../../packages/domain/src/police/heat.ts';
+import { planDispatch, clusterSuspects, DEFAULT_DISPATCH } from '../../packages/domain/src/police/dispatch.ts';
+
+const P = { x: 0, y: 0 };
+
+test('escalade : tirs puis attaque de policiers', () => {
+  let s = reportOffense(CLEAR, OFFENSES.shots_fired, 0, P);
+  assert.equal(s.level, 2);
+  s = reportOffense(s, OFFENSES.attack_police, 1, P);
+  assert.equal(s.level, 3);
+  for (let i = 0; i < 10; i++) s = reportOffense(s, OFFENSES.kill_police, 2 + i, P);
+  assert.equal(s.level, 5);
+});
+
+test('désengagement : hors de vue assez longtemps → 0 étoile ; être revu réinitialise le délai', () => {
+  let s = reportOffense(CLEAR, OFFENSES.vehicle_theft, 0, P); // niveau 1, 20 s
+  assert.equal(evaluate(s, 19_000).level, 1);
+  s = sighted(s, 15_000, P);
+  assert.equal(evaluate(s, 30_000).level, 1);
+  assert.equal(evaluate(s, 35_000).level, 0);
+});
+
+test('surveillance : décroissance de moitié en 72 h, plafonnée à 1000', () => {
+  const H = 3_600_000;
+  let r = addHeat({ heat: 0, updatedAt: 0 }, 800, 0);
+  assert.equal(tierOf(r.heat), 'raid');
+  assert.equal(currentHeat(r, 72 * H), 400);
+  r = addHeat(r, 5000, 0);
+  assert.equal(r.heat, 1000);
+  assert.equal(raidAllowed(0, 47 * H), false);
+  assert.equal(raidAllowed(0, 48 * H), true);
+  assert.equal(seizureAmount(1000), 300);
+});
+
+test('directeur : suspects proches partagent un incident', () => {
+  const clusters = clusterSuspects([
+    { playerId: 1, level: 3, x: 0, y: 0 },
+    { playerId: 2, level: 2, x: 100, y: 50 },
+    { playerId: 3, level: 1, x: 3000, y: 0 },
+  ]);
+  assert.equal(clusters.length, 2);
+});
+
+test('directeur : 60 joueurs recherchés ne dépassent jamais le budget global', () => {
+  const suspects = Array.from({ length: 60 }, (_, i) => ({ playerId: i, level: ((i % 5) + 1) as 1 | 2 | 3 | 4 | 5, x: i * 600, y: 0 }));
+  const plan = planDispatch(suspects);
+  assert.ok(plan.totalAllocated <= DEFAULT_DISPATCH.globalBudget);
+  assert.equal(plan.degraded, true);
+  assert.ok(plan.incidents.every((i) => !i.allowRoadblocks));
+});
+
+test('directeur : 10 suspects groupés coûtent bien moins que 10 incidents isolés', () => {
+  const grouped = planDispatch(Array.from({ length: 10 }, (_, i) => ({ playerId: i, level: 3 as const, x: i * 5, y: 0 })));
+  const spread = planDispatch(Array.from({ length: 10 }, (_, i) => ({ playerId: i, level: 3 as const, x: i * 1000, y: 0 })));
+  assert.equal(grouped.incidents.length, 1);
+  assert.ok(grouped.totalAllocated < spread.totalAllocated / 3);
+});

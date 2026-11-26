@@ -1,0 +1,13 @@
+{
+  "name": "@fw/core-resource",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "build": "esbuild src/server/main.ts --bundle --platform=node --target=node16 --format=cjs --outfile=dist/server.js",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "typescript": "5.6.3"
+  }
+}

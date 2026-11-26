@@ -1,0 +1,14 @@
+{
+  "$comment": "Paramètres économiques initiaux (ECONOMY.md). Valeurs à calibrer par simulation puis télémétrie. Montants en $ entiers.",
+  "missions": { "rewardPerHour": 30000, "repeatDecay": 0.15, "crewShare": 0.4 },
+  "crew": { "creationCost": 25000, "approvalThreshold": 500000, "approvalsRequired": 2 },
+  "medical": { "base": 500, "cashRatio": 0.05, "cap": 5000 },
+  "market": { "feeRatio": 0.03 },
+  "businesses": {
+    "lab_alpha":   { "price": 350000,  "ratePerHour": 10, "unitPrice": 4000, "supplyHoursPerRun": 8, "upkeepPerActiveHour": 1000, "weeklyUpkeepRatio": 0.0075, "capacityUnits": 120, "maxPerCrew": 3 },
+    "warehouse":   { "price": 900000,  "ratePerHour": 12, "unitPrice": 5500, "supplyHoursPerRun": 6, "upkeepPerActiveHour": 2500, "weeklyUpkeepRatio": 0.0075, "capacityUnits": 150, "maxPerCrew": 3 },
+    "nightclub":   { "price": 1200000, "ratePerHour": 8,  "unitPrice": 7000, "supplyHoursPerRun": 10, "upkeepPerActiveHour": 3000, "weeklyUpkeepRatio": 0.0075, "capacityUnits": 100, "maxPerCrew": 1 }
+  },
+  "duplicatePriceIncrease": 0.25,
+  "sellUnitsPerMemberHour": 60
+}
