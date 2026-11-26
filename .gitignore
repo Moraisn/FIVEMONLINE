@@ -9,6 +9,7 @@ dist/
 game-server/cache/
 game-server/txData/
 game-server/config/secrets.cfg
+game-server/config/server.cfg
 # Commercial escrowed resources are never committed (license)
 game-server/resources/\[integrations\]/lb-phone/
 # Local scratch
@@ -31,4 +32,4 @@ game-server/resources/\[mapping\]/
 
 # Historique de la console FXServer
 .replxx_history
-game-server/config/server.cfg
+
