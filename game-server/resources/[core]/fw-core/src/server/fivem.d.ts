@@ -12,6 +12,7 @@ declare function GetPlayers(): string[];
 declare function GetEntityCoords(entity: number): number[];
 declare function GetEntityHeading(entity: number): number;
 declare function GetAllVehicles(): number[];
+declare function GetEntityVelocity(entity: number): number[];
 declare function GetPedInVehicleSeat(vehicle: number, seat: number): number;
 declare function RegisterCommand(name: string, handler: (src: number, args: string[], raw: string) => void, restricted: boolean): void;
 declare function DoesEntityExist(entity: number): boolean;

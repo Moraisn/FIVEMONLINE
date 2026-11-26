@@ -1,0 +1,303 @@
+.scrollbar {
+	&::-webkit-scrollbar { width: 3px; }
+	&::-webkit-scrollbar-track { background: transparent; }
+	&::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 10px; }
+}
+
+
+.list {
+	min-width: 0;
+	width: 100%;
+
+	.items {
+		max-height: 100%;
+		overflow-y: auto;
+		overflow-x: hidden;
+
+		@extend .scrollbar;
+
+		.item {
+			display: flex;
+			flex-direction: row;
+			justify-content: space-between;
+			align-items: center;
+			gap: 10px;
+			transition: background-color 0.2s ease, transform 0.15s ease;
+			position: relative;
+			background: linear-gradient(155deg, rgba(100,104,110,.12), rgba(35,38,43,.18));
+			border: none;
+			border-radius: 3px;
+			animation: rowSlideIn 0.3s ease-out both;
+
+			@for $i from 1 through 10 {
+				&:nth-child(#{$i}) { animation-delay: #{$i * 0.04}s; }
+			}
+
+			.row {
+				display: flex;
+				flex-direction: row;
+				align-items: center;
+					min-height: 40px;
+					height: auto;
+					min-width: 0;
+					padding-block: .4vh;
+				justify-content: space-between;
+				width: 100%;
+
+				.buttonT {
+					position: relative;
+					margin-right: .5vw;
+					background-color: rgba(0, 0, 0, 0.20);
+					color: #FFF;
+					text-align: center;
+					font-family: Montserrat;
+					font-size: .55vw;
+					font-style: normal;
+					font-weight: 400;
+					line-height: normal;
+					border: none;
+					transition: all 0.2s ease;
+					width: 13vw;
+					padding: .5vh 0;
+					border-radius: 0.2vh;
+
+					&:hover {
+						background-color: rgba(0, 0, 0, 0.30);
+						cursor: pointer;
+					}
+
+					&:active { transform: scale(0.96); }
+				}
+
+				.tooltip {
+					position: absolute;
+					top: 120%;
+					left: 50%;
+					transform: translateX(-50%);
+					z-index: 10;
+					background-color: rgba(0, 0, 0, 0.75);
+					color: white;
+					padding: 5px 10px;
+					border-radius: 5px;
+					white-space: nowrap;
+					font-size: 12px;
+					visibility: hidden;
+					opacity: 0;
+					transition: opacity 0.2s ease-in-out;
+				}
+
+				.buttonT:hover .tooltip {
+					visibility: visible;
+					opacity: 1;
+				}
+
+				.inputt {
+					margin-right: .5vw;
+					background-color: rgba(0, 0, 0, 0.10);
+					border: none;
+					color: #FFF;
+					font-size: small;
+					font-family: Montserrat;
+					width: 7.2vw;
+					padding: .4vh .3vw;
+					border: none;
+					outline: none;
+				}
+			}
+
+			.label {
+				display: flex;
+				flex-direction: row;
+				justify-content: start;
+				align-items: center;
+				font-size: small;
+				flex: 1 1 0;
+				min-width: 0;
+				overflow: hidden;
+				padding: 0 10px;
+				gap: 6px;
+
+				> span {
+					display: block;
+					white-space: normal;
+					overflow-wrap: anywhere;
+					line-height: 1.4;
+					min-width: 0;
+					flex: 1 1 0;
+					max-width: 100%;
+				}
+
+				> input {
+					background-color: transparent;
+					border: none;
+					color: #FFF;
+					font-size: small;
+					font-family: Montserrat;
+					width: 100%;
+					border: none;
+					outline: none;
+				}
+
+				> input::placeholder {
+					color: #FFF;
+				}
+
+				.deleteIcon {
+					width: 10px;
+					height: 10px;
+					margin-left: auto;
+					visibility: hidden;
+				}
+
+				.deleteIcon:hover {
+					transform: scale(1.2);
+				}
+
+					.inlineIcon {
+						display: flex;
+						width: 19px;
+						height: 19px;
+						flex: 0 0 19px;
+						margin-right: 10px;
+						svg { width: 100%; height: 100%; }
+					}
+					.icon {
+					width: 17px;
+					height: 17px;
+					padding: 5px;
+					margin-right: 5px;
+					border-radius: 50%;
+					background-color: rgba(black, 0.3);
+
+					&.largeIcon {
+						width: 32px;
+						height: 32px;
+						padding: 1px;
+						margin-right: 6px;
+						object-fit: contain;
+					}
+				}
+			}
+
+			.endlabel {
+				display: flex;
+				flex-direction: row;
+				align-items: center;
+				justify-content: center;
+				width: 4vw;
+				height: 100%;
+				font-size: 11px;
+				font-family: Montserrat, sans-serif;
+				color: rgba(255, 255, 255, 0.5);
+				background: transparent;
+
+				span {
+					font-weight: 500;
+				}
+
+				input {
+					width: 36px;
+					background: rgba(0, 0, 0, 0.3);
+					border: 1px solid rgba(255, 255, 255, 0.08);
+					border-radius: 4px;
+					color: #fff;
+					font-family: Montserrat, sans-serif;
+					font-size: 12px;
+					font-weight: 500;
+					text-align: center;
+					padding: 5px 4px;
+					outline: none;
+					box-sizing: border-box;
+					transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+
+					&:hover { border-color: rgba(255, 255, 255, 0.15); }
+					&:focus { border-color: rgba(85, 102, 193, 0.5); background: rgba(0, 0, 0, 0.4); box-shadow: 0 0 0 2px rgba(85, 102, 193, 0.1); }
+
+					&::-webkit-inner-spin-button,
+					&::-webkit-outer-spin-button { opacity: 0; }
+				}
+			}
+
+			&:hover {
+				background: linear-gradient(155deg, rgba(65,77,111,.18), rgba(22,27,41,.28));
+				cursor: pointer;
+			}
+
+			&.selected {
+				background: linear-gradient(155deg, rgba(74,88,151,.22), rgba(27,34,67,.32));
+			}
+
+			&:active { transform: scale(0.98); }
+
+			&:last-child {
+				border-bottom: none;
+			}
+		}
+
+		.item:hover .label .deleteIcon {
+			visibility: visible;
+		}
+	}
+
+	&.influences {
+		padding-top: 20px;
+	}
+
+	.circle {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		margin-right: 8px;
+		flex-shrink: 0;
+	}
+
+	.circlePadding {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
+		background-color: transparent;
+		border-radius: 50%;
+		margin-right: 8px;
+		flex-shrink: 0;
+
+		.inner {
+			border-radius: 50%;
+			width: 8px;
+			height: 8px;
+		}
+	}
+}
+
+.title, .subtitle {
+	color: #FFF;
+	font-family: Montserrat, sans-serif;
+	font-style: normal;
+	font-weight: 500;
+	line-height: normal;
+	letter-spacing: 0.04em;
+}
+
+.title {
+	background-color: rgba(0, 0, 0, 0.20);
+	padding: 0.6vh 0.7vw;
+	min-height: 3.4vh;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	border-radius: 4px 4px 0px 0px;
+	font-size: 1.2vh;
+}
+
+.subtitle {
+	background-color: rgba(255, 255, 255, 0.06);
+	padding: 0.5vh 0.7vw;
+	font-size: 1.1vh;
+	color: rgba(255, 255, 255, 0.5);
+}
+
+@keyframes rowSlideIn {
+	from { opacity: 0; transform: translateX(-6px); }
+	to { opacity: 1; transform: translateX(0); }
+}

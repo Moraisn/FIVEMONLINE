@@ -683,6 +683,297 @@
     "success": "Succès",
     "warning": "Avertissement"
    }
+  },
+  "players": {
+   "tabs": {
+    "joueurs": "Joueurs",
+    "mapInfluence": "MAP Influence"
+   },
+   "filters": {
+    "all": "Tous",
+    "online": "Connectés",
+    "warn": "Warns",
+    "ban": "Bannis",
+    "premium": "Premium"
+   },
+   "sorts": {
+    "playtime": "Heures",
+    "money": "Argent"
+   },
+   "premiumStatus": {
+    "basique": "Basique",
+    "premium": "Premium",
+    "premiumPlus": "Premium Plus",
+    "inactif": "Inactif"
+   },
+   "selectAll": "Tout sélect.",
+   "selectCount": "%s sélect.",
+   "loading": "Chargement...",
+   "warnsSingular": "%s warn",
+   "warnsPlural": "%s warns",
+   "emptyList": "Aucun joueur trouvé",
+   "searchPlaceholder": "Rechercher un joueur",
+   "sheet": {
+    "title": "Fiche du joueur",
+    "informations": "Informations",
+    "discord": "Discord",
+    "accountTag": "(Compte)",
+    "creationDate": "Date de création",
+    "lastConnection": "Dernière connexion",
+    "playtime": "Temps de jeu",
+    "warns": "Nombre de warns",
+    "crew": "Crew",
+    "job": "Job",
+    "onDuty": "En service",
+    "onDutyYes": "Oui",
+    "onDutyNo": "Non",
+    "bank": "Argent banque",
+    "cash": "Argent espèces",
+    "status": "Statut",
+    "linkedCharacters": "Personnages liés au compte discord"
+   },
+   "boutique": {
+    "title": "Boutique",
+    "info": "Info",
+    "transactions": "Transactions",
+    "status": "Statut",
+    "vcoinsBalance": "Solde Vcoins",
+    "removeVcoins": "Retirer",
+    "emptyTx": "Aucune transaction"
+   },
+   "inventory": {
+    "title": "Inventaire",
+    "empty": "Inventaire vide",
+    "filterAll": "Tout",
+    "types": {
+     "objects": "Objet",
+     "consumable": "Conso",
+     "weapon": "Arme",
+     "drugs": "Drogue",
+     "ammo": "Munition",
+     "gpb": "GPB"
+    }
+   },
+   "instances": {
+    "title": "Liste des instances",
+    "empty": "Aucune propriété",
+    "tp": "TP"
+   },
+   "vehicles": {
+    "title": "Liste des véhicules",
+    "empty": "Aucun véhicule"
+   },
+   "logs": {
+    "title": "Logs serveur",
+    "empty": "Aucun log"
+   },
+   "emptyState": "Sélectionnez un joueur",
+   "confirmSingle": "%s \"%s\" ?",
+   "bulkTitle": "%s (%s joueurs)",
+   "bulkMessage": "%s %s joueur(s) sélectionné(s) ?",
+   "andMore": "et %s autres...",
+   "playerLabel": "Joueur",
+   "reason": "Raison",
+   "reasonPlaceholder": "Raison",
+   "timeHours": "Temps (heures)",
+   "timeHoursPerm": "Temps (heures, 0 = perm)",
+   "timeJailPh": "Ex: 1",
+   "timeBanPh": "Ex: 24",
+   "cancel": "Annuler",
+   "validate": "Valider",
+   "actions": {
+    "deban": "Deban",
+    "bannir": "Bannir",
+    "warn": "Warn",
+    "debanAll": "Deban all",
+    "bannirAll": "Bannir all",
+    "warnAll": "Warn all"
+   },
+   "influenceMap": {
+    "statistics": "Statistiques",
+    "playersOnline": "Joueurs en ligne",
+    "mostActiveZone": "Zone la plus active",
+    "display": "Affichage",
+    "heatZone": "Zone chaleur",
+    "players": "Joueurs",
+    "playerPosition": "Position joueur",
+    "layers": "Calques",
+    "heatmap": "Densité",
+    "crews": "Crews",
+    "factions": "Factions",
+    "recenterMap": "Recentrer la carte",
+    "refresh": "Rafraîchir",
+    "refreshing": "Actualisation…",
+    "loading": "Chargement…",
+    "noPlayers": "Aucun joueur en ligne",
+    "online": "%s en ligne",
+    "crewLegend": "Crews illégaux",
+    "factionLegend": "Services publics",
+    "densityLegend": "Densité de population",
+    "low": "Faible",
+    "high": "Élevée",
+    "pinTitle": "%s",
+    "pinSubtitle": "%s",
+    "pinJob": "Job : %s",
+    "pinPlaytime": "Temps : %s",
+    "pinCrew": "Crew : %s",
+    "unknown": "Inconnu"
+   }
+  },
+  "crews": {
+   "crewType": "Type de crew",
+   "crewRequests": "Demandes de crew",
+   "requests": "Demandes",
+   "noRequest": "Aucune demande en attente",
+   "noCrew": "Aucun crew",
+   "createCrew": "Créer un crew",
+   "groupSheet": "Fiche de groupe",
+   "pending": "En attente",
+   "stat": {
+    "level": "Niv.",
+    "xp": "XP",
+    "members": "Mbr."
+   },
+   "field": {
+    "moto": "Devise",
+    "color": "Couleur",
+    "lead": "Lead",
+    "level": "Niveau",
+    "xp": "XP",
+    "laboratory": "Laboratoire",
+    "url": "URL",
+    "radialIcon": "Radial Icon"
+   },
+   "logo": "Logo",
+   "infrastructure": "Infrastructure",
+   "manageGradesBtn": "Gérer les grades",
+   "tab": {
+    "positions": "Positions",
+    "properties": "Propriétés",
+    "territories": "Territoires"
+   },
+   "section": {
+    "storage": "Stockage",
+    "storageNonInstanced": "Stockage (Non instancier)",
+    "garage": "Garage"
+   },
+   "addStorage": "Ajouter un stockage",
+   "addGarage": "Ajouter un garage",
+   "defaultChestName": "Coffre",
+   "chestNamePlaceholder": "ex: Stockage haut",
+   "slots": "Slots",
+   "maxWeightKg": "Poids max (kg)",
+   "noProperty": "Aucune propriété",
+   "addProperty": "Ajouter une propriété",
+   "noTerritory": "Aucun territoire",
+   "resetAllTerritories": "Reset tous les territoires",
+   "resetTerritoriesTitle": "Reset territoires",
+   "resetTerritoriesMessage": "Remettre à 0 l'influence de \"%s\" sur tous les territoires ?",
+   "join": "Rejoindre",
+   "startCrew": "Start le crew",
+   "wipe": "Wipe",
+   "wipeTitle": "Wipe le crew",
+   "wipeMessage": "Supprimer et wipe \"%s\" ? Irréversible.",
+   "deleteMessage": "Supprimer le crew \"%s\" ?",
+   "selectCrewHint": "Sélectionnez un crew dans la liste",
+   "members": "Membres",
+   "searchMember": "Rechercher un membre...",
+   "rankLabel": "Rang %s",
+   "noMember": "Aucun membre trouvé",
+   "addMemberId": "Ajouter (ID personnage)",
+   "removeMemberTitle": "Retirer le membre",
+   "removeMemberMessage": "Voulez-vous retirer %s de l'organisation ?",
+   "ranks": {
+    "navTitle": "Rangs & récompenses",
+    "listTitle": "Rangs",
+    "loading": "Chargement des rangs…",
+    "noPermission": "Vous n'avez pas la permission de configurer les rangs de crew.",
+    "emptyList": "Aucun rang configuré",
+    "selectRank": "Sélectionnez un rang",
+    "add": "Ajouter un rang",
+    "defaultLabel": "Rang %s",
+    "deleteTitle": "Supprimer le rang",
+    "deleteMessage": "Supprimer définitivement le rang %s ?",
+    "generalTitle": "Général",
+    "key": "Clé",
+    "label": "Nom",
+    "keyHint": "La clé identifie le rang dans les autres configurations (labos, plafonds…). La renommer casse les configs existantes.",
+    "duplicateKey": "Cette clé est déjà utilisée par un autre rang.",
+    "emptyKey": "La clé ne peut pas être vide.",
+    "rewardsTitle": "Récompenses",
+    "rewardXp": "XP bonus",
+    "rewardMoney": "Argent",
+    "itemsTitle": "Items",
+    "noItem": "Aucun item",
+    "addItem": "Ajouter un item",
+    "weaponsTitle": "Armes",
+    "noWeapon": "Aucune arme",
+    "addWeapon": "Ajouter une arme",
+    "vehiclesTitle": "Véhicules",
+    "noVehicle": "Aucun véhicule",
+    "vehicleModel": "Modèle du véhicule",
+    "addVehicle": "Ajouter un véhicule",
+    "modified": "Modifié",
+    "upToDate": "À jour",
+    "deleteWarning": "Les crews actuellement à ce rang retomberont au rang inférieur, et les réglages liés à ce rang (paliers de labo, quotas, rang requis des braquages) seront reportés sur le rang inférieur.",
+    "deleteWarningXp": "L'XP à accumuler de ce rang est reportée sur le rang précédent : les seuils des rangs supérieurs ne bougent pas.",
+    "itemPickerTitle": "Sélectionner des items",
+    "weaponPickerTitle": "Sélectionner des armes",
+    "keyLocked": "Identifiant technique, non modifiable après création. Utilisez le nom pour renommer le rang.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "orderHint": "Ordre d'affichage : le premier de la liste est le rang le plus bas. Utilisez les flèches pour déplacer un rang.",
+    "progressionTitle": "Progression",
+    "saveFailed": "Échec de l'enregistrement. Aucune modification n'a été appliquée.",
+    "vehicleHint": "La liste des véhicules n'est pas disponible (permission manquante ou serveur indisponible).",
+    "xpAbsolute": "Seuil total",
+    "xpNextAbsolute": "Seuil du rang suivant",
+    "xpToNext": "XP jusqu'au rang suivant",
+    "xpToNextHint": "XP à accumuler depuis ce rang pour atteindre le suivant. Le seuil total est recalculé automatiquement.",
+    "xpToNextLast": "Dernier rang de la progression : il n'y a pas de palier suivant.",
+    "vehiclePickerTitle": "Sélectionner des véhicules",
+    "noCategory": "Sans catégorie",
+    "vehicleCategory": {
+     "sport": "Sportives",
+     "sportclassic": "Sportives classiques",
+     "supersportive": "Super-sportives",
+     "moto": "Motos",
+     "toutterrain": "Tout-terrain",
+     "suv": "SUV",
+     "sedans": "Berlines",
+     "coupe": "Coupés",
+     "compact": "Compactes",
+     "muscles": "Muscle cars",
+     "van": "Utilitaires",
+     "avion": "Avions",
+     "helicopter": "Hélicoptères",
+     "lore": "Lore-friendly",
+     "addon": "Add-ons"
+    }
+   }
+  },
+  "common": {
+   "active": "Actif",
+   "duplicate": "Dupliquer",
+   "inactive": "Inactif",
+   "information": "Informations",
+   "preview": "Aperçu",
+   "selection": "Sélection",
+   "selectItem": "Sélectionnez un item",
+   "name": "Nom",
+   "type": "Type",
+   "status": "Statut",
+   "price": "Prix",
+   "label": "Label",
+   "category": "Catégorie",
+   "position": "Position",
+   "localisation": "Localisation",
+   "positionNotDefined": "Position non définie",
+   "define": "Définir",
+   "tp": "TP",
+   "nameAlreadyUsed": "Ce nom est déjà utilisé",
+   "save": "Enregistrer",
+   "gizmo": "Gizmo"
   }
  },
  "inventory": {
@@ -1087,6 +1378,231 @@
    "currentStock": "Stock actuel : %s",
    "buyCompanyOnly": "Réservé aux entreprises (en service)",
    "targetFull": "Stock cible atteint"
+  }
+ },
+ "orgaManagement": {
+  "typeLabel": {
+   "crew": "GANG",
+   "company": "ENTREPRISE",
+   "faction": "FACTION"
+  },
+  "messages": {
+   "memberExcluded": "Le membre a été exclu",
+   "memberPromoted": "Le membre a été promu",
+   "memberDemoted": "Le membre a été rétrogradé",
+   "gradeUpdateError": "Erreur lors de la modification du grade",
+   "memberKicked": "Le membre a été expulsé",
+   "kickError": "Erreur lors de l'expulsion"
+  },
+  "navigation": {
+   "info": "Informations",
+   "management": "Gestion",
+   "members": "Membres",
+   "properties": "Propriétés",
+   "invoices": "Factures"
+  },
+  "info": {
+   "title": "INFORMATIONS",
+   "nextRank": "Rang suivant",
+   "name": "Nom",
+   "motto": "Devise",
+   "location": "Emplacement",
+   "colors": "Couleurs"
+  },
+  "manage": {
+   "title": "GESTION",
+   "roles": "Rôles",
+   "permissions": "Permissions",
+   "access": "Accès",
+   "newGrade": "Nouveau grade",
+   "addGrade": "Ajouter un grade",
+   "saveGrades": "Enregistrer les grades"
+  },
+  "member": {
+   "membersHeader": "MEMBRES",
+   "zeroMin": "0min",
+   "minutesShort": "%smin",
+   "hoursShort": "%sh",
+   "playHours": "Heures de jeu",
+   "serviceHours": "Heures de service",
+   "role": "Rôle",
+   "seniority": "Ancienneté",
+   "speciality": "Spécialité",
+   "total": "Total",
+   "statistics": "Statistiques",
+   "activities": "Activités",
+   "ranking": "Classement",
+   "status": "Statut",
+   "online": "En ligne",
+   "offline": "Hors ligne",
+   "promote": "Promouvoir",
+   "demote": "Rétrograder",
+   "kick": "Expulser",
+   "sort": {
+    "hierarchy": "Hiérarchie",
+    "influence": "Influence",
+    "activity": "Activité"
+   }
+  },
+  "activity": {
+   "drugs_sell": "Vente de drogue",
+   "heist": "Braquage",
+   "drugs_production": "Production de drogue",
+   "kill": "Meurtre",
+   "gofast": "GoFast",
+   "gofast_maritime": "GoFast Maritime",
+   "atm": "Braquage ATM",
+   "fleeca": "Braquage Fleeca",
+   "heist_entreprise": "Braquage Entreprise",
+   "racket": "Racket",
+   "yacht": "Braquage Yacht",
+   "tablet_delivery": "Livraison Tablet",
+   "recel": "Recel"
+  },
+  "stat": {
+   "service_hours": "Heures de service",
+   "arrests": "Arrestations",
+   "calls": "Appels pris",
+   "mdt_reports": "Rapports MDT",
+   "heals": "Personnes soignées",
+   "revives": "Réanimations",
+   "revenue": "Chiffre d'affaire",
+   "invoices": "Factures",
+   "crafts": "Crafts",
+   "products_sold": "Produits vendus"
+  },
+  "property": {
+   "title": "PROPRIÉTÉS",
+   "properties": "Propriétés",
+   "vehicles": "Véhicules",
+   "territories": "Territoires",
+   "garage": "Garage",
+   "storage": "Stockage",
+   "laboratories": "Laboratoires",
+   "vehicle": "Véhicule",
+   "placesAt": "%s Places - %s",
+   "tp": "TP"
+  },
+  "ranks": {
+   "crew": {
+    "0": "",
+    "1": "Recrues",
+    "2": "Membres",
+    "3": "Gradés",
+    "4": "Co-Lead",
+    "5": "Lead"
+   },
+   "company": {
+    "0": "",
+    "1": "Stagiaire",
+    "2": "Salarié",
+    "3": "DRH",
+    "4": "CO-PDG",
+    "5": "PDG"
+   },
+   "faction": {
+    "0": "",
+    "1": "Rookie",
+    "2": "Officer",
+    "3": "Supervisor",
+    "4": "Command Staff",
+    "5": "Chef"
+   }
+  },
+  "invoices": {
+   "title": "Factures impayées",
+   "unpaidCount": "Factures en attente",
+   "unpaidTotal": "Montant en attente",
+   "listLabel": "Émises par l'entreprise",
+   "loading": "Chargement...",
+   "denied": "Vous n'avez pas la permission Facture.",
+   "empty": "Aucune facture impayée.",
+   "issuedBy": "Émise par %s",
+   "delete": "Annuler",
+   "confirm": "Confirmer",
+   "refresh": "Actualiser"
+  }
+ },
+ "activityCreationMenu": {
+  "title": "INFORMATIONS",
+  "name": "Nom",
+  "label": "Label",
+  "motto": "Devise",
+  "colors": "Couleurs",
+  "location": "Emplacement",
+  "submit": "Soumettre",
+  "factions": {
+   "crew": {
+    "subTitle": "Créer ou rejoins un crew pour accéder à l'illégal",
+    "activityLabel": "Hiérarchie"
+   },
+   "company": {
+    "subTitle": "Créer ou rejoins une entreprise",
+    "activityLabel": "Activité"
+   },
+   "faction": {
+    "subTitle": "Créer ou rejoins une Faction",
+    "activityLabel": "Faction"
+   }
+  },
+  "activities": {
+   "crew": {
+    "normal": "Petite Frappe",
+    "gang": "Gang de rue",
+    "mc": "Club de motards",
+    "orga": "Orga",
+    "mafia": "Mafia"
+   },
+   "company": {
+    "bar": "Bar",
+    "resto": "Restaurant",
+    "garage": "Garage",
+    "club": "Club de nuit",
+    "epicerie": "Épicerie"
+   },
+   "faction": {
+    "police": "Police",
+    "medecin": "Médecin",
+    "pompier": "Pompier",
+    "federal": "Fédéral",
+    "militaire": "Militaire"
+   }
+  }
+ },
+ "radialMenus": {
+  "rank": "Rang"
+ },
+ "deathscreen": {
+  "timeRemaining": "Temps avant respawn",
+  "action": {
+   "alertEmergency": "Alerter les secours",
+   "makeReport": "Faire un report",
+   "respawn": "Respawn"
+  },
+  "report": {
+   "placeholder": "Décrivez ce qu'il s'est passé…",
+   "errorMinWords": "Votre report doit contenir au moins 4 mots",
+   "send": "Envoyer le report"
+  },
+  "message": {
+   "youAre": "Vous êtes",
+   "unconscious": "inconscient"
+  },
+  "id": {
+   "label": "ID"
+  },
+  "v3": {
+   "description": "Vous êtes actuellement en état d'inconscience. En attendant l'arrivée des secours, vous pouvez appeler un médecin ou patienter.",
+   "callStaff": "APPELER STAFF",
+   "callEms": "APPELER EMS",
+   "respawn": "RESPAWN"
+  },
+  "v2": {
+   "youAre": "Vous êtes",
+   "unconscious": "inconscient",
+   "emergencyAlerted": "Alerter les secours",
+   "respawn": "Respawn",
+   "report": "Faire un report"
   }
  }
 }

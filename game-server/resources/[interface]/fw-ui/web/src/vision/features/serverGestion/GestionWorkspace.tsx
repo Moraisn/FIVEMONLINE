@@ -2,7 +2,7 @@
 // pages), branché sur NOS modules : configuration à chaud (packages/domain/src/config), Permissions, Items, Serveur.
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6';
-import { LuHouse, LuLoaderCircle, LuGamepad2, LuShield, LuServer, LuDrama, LuRoute, LuSiren, LuCar, LuPackage, LuShirt, LuScrollText, LuSun } from 'react-icons/lu';
+import { LuHouse, LuLoaderCircle, LuGamepad2, LuShield, LuServer, LuDrama, LuRoute, LuSiren, LuCar, LuPackage, LuShirt, LuScrollText, LuSun, LuUsers, LuFlag, LuHeartPulse, LuLock } from 'react-icons/lu';
 import { FaDiscord } from 'react-icons/fa6';
 import GestionFrame from './components/GestionFrame';
 import GestionDashboard from './components/GestionDashboard/GestionDashboard';
@@ -17,6 +17,8 @@ import PermissionsFrame from './fw/PermissionsFrame';
 import ServerFrame from './fw/ServerFrame';
 import ItemsFrame from './Frames/item/items';
 import LogsFrame from './Frames/logs/logs';
+import PlayersFrame from './Frames/players/players';
+import CrewsFrame from './fw/CrewsFrame';
 import { errorText, rpc } from './fw/api';
 import { mockModules } from './fw/mock';
 import styles from './index.module.scss';
@@ -39,12 +41,14 @@ interface Props {
 }
 
 const ICONS: Record<string, JSX.Element> = {
-    loader: <LuLoaderCircle />, discord: <FaDiscord />, gamepad: <LuGamepad2 />, mask: <LuDrama />, route: <LuRoute />, police: <LuSiren />, car: <LuCar />, shirt: <LuShirt />, sun: <LuSun />,
+    loader: <LuLoaderCircle />, discord: <FaDiscord />, gamepad: <LuGamepad2 />, mask: <LuDrama />, route: <LuRoute />, police: <LuSiren />, car: <LuCar />, shirt: <LuShirt />, sun: <LuSun />, heart: <LuHeartPulse />, lock: <LuLock />,
 };
 export const PERMISSIONS_PAGE = 10;
 export const SERVER_PAGE = 11;
 export const ITEMS_PAGE = 12;
 export const LOGS_PAGE = 13;
+export const PLAYERS_PAGE = 14;
+export const CREWS_PAGE = 15;
 
 export default function GestionWorkspace({ id, isActive, homeVariant, allowedPages, externalItems, pageRequest, onLocationChange }: Props) {
     const t = useT();
@@ -86,6 +90,8 @@ export default function GestionWorkspace({ id, isActive, homeVariant, allowedPag
         { id: PERMISSIONS_PAGE, name: 'Permissions', svg: <LuShield /> },
         { id: ITEMS_PAGE, name: 'Items', svg: <LuPackage /> },
         { id: LOGS_PAGE, name: 'Logs', svg: <LuScrollText /> },
+        { id: PLAYERS_PAGE, name: 'Joueurs', svg: <LuUsers /> },
+        { id: CREWS_PAGE, name: 'Crews', svg: <LuFlag /> },
         { id: SERVER_PAGE, name: 'Serveur', svg: <LuServer /> },
     ];
     const moduleName = items.find(i => i.id === activeItem)?.name ?? '';
@@ -125,6 +131,8 @@ export default function GestionWorkspace({ id, isActive, homeVariant, allowedPag
                         <ConfigModuleFrame module={m} entry={entries.find(e => e.key === m.key)} onSave={save} />
                     </GestionFrame>)}
                     {activeItem === PERMISSIONS_PAGE && <GestionFrame className={styles.frameEnter}><PermissionsFrame /></GestionFrame>}
+                    {activeItem === PLAYERS_PAGE && <GestionFrame className={styles.frameEnter}><PlayersFrame /></GestionFrame>}
+                    {activeItem === CREWS_PAGE && <GestionFrame className={styles.frameEnter}><CrewsFrame /></GestionFrame>}
                     {activeItem === LOGS_PAGE && <GestionFrame className={styles.frameEnter}><LogsFrame /></GestionFrame>}
                     {activeItem === ITEMS_PAGE && <GestionFrame className={styles.frameEnter}><ItemsFrame /></GestionFrame>}
                     {activeItem === SERVER_PAGE && <GestionFrame className={styles.frameEnter}><ServerFrame /></GestionFrame>}

@@ -249,6 +249,58 @@ MODULES.push({
   },
 });
 
+// Mort et hôpital (GAME_DESIGN §7, D-012). Positions par défaut approximatives (K-044).
+const hospital = (id: string, label: string, x: number, y: number, z: number, w: number) => ({ id, label, position: { x, y, z, w } });
+MODULES.push({
+  key: 'medical', page: 16, category: 'gameplay', icon: 'heart', public: true,
+  label: 'Mort et hôpital',
+  description: 'Délai avant réapparition, frais médicaux (base + % du liquide porté, plafonnés), hôpitaux de réapparition, protection à la réapparition.',
+  fields: {
+    respawnSeconds: { type: 'int', label: 'Délai avant de pouvoir réapparaître', min: 5, max: 900, default: 60, unit: 's' },
+    feeBase: { type: 'int', label: 'Frais médicaux de base', min: 0, max: 100_000, default: 500, unit: '$' },
+    feeCashPercent: { type: 'number', label: 'Part du liquide porté ajoutée aux frais', min: 0, max: 100, step: 1, default: 10, unit: '%' },
+    feeCap: { type: 'int', label: 'Plafond des frais médicaux', min: 0, max: 1_000_000, default: 5000, unit: '$' },
+    protectionSeconds: { type: 'int', label: 'Protection à la réapparition (invulnérable, sans arme)', min: 0, max: 60, default: 10, unit: 's' },
+    hospitals: {
+      type: 'list', label: 'Hôpitaux (réapparition au plus proche)', maxItems: 20, itemLabel: 'hôpital', titleField: 'label',
+      default: [
+        hospital('pillbox', 'Pillbox Hill', 298.6, -584.5, 43.3, 70), hospital('zonah', 'Mount Zonah', -449.7, -340.8, 34.5, 80),
+        hospital('central', 'Central Los Santos', 340.2, -1396.1, 32.5, 50), hospital('sandy', 'Sandy Shores', 1839.4, 3672.9, 34.3, 210),
+        hospital('paleto', 'Paleto Bay', -247.3, 6331.2, 32.4, 225),
+      ],
+      fields: {
+        id: { type: 'text', label: 'Identifiant', min: 2, max: 30, default: 'hopital' },
+        label: { type: 'text', label: 'Nom', min: 2, max: 50, default: 'Nouvel hôpital' },
+        position: { type: 'position', label: 'Point de réapparition', heading: true },
+      },
+    },
+  },
+});
+
+// Arrestation et prison (D-013). Bolingbroke par défaut, positions approximatives (K-045).
+MODULES.push({
+  key: 'prison', page: 17, category: 'gameplay', icon: 'lock', public: true,
+  label: 'Arrestation et prison',
+  description: 'Peine selon les étoiles (comptée en ligne seulement), amende, périmètre de la prison, travail (réduction de peine), évasion (réussite : 3 étoiles ; échec : +50 % de peine).',
+  fields: {
+    enabled: { type: 'bool', label: 'Arrestations par la police PNJ', default: true },
+    minMinutes: { type: 'int', label: 'Peine à 1 étoile', min: 1, max: 60, default: 3, unit: 'min' },
+    maxMinutes: { type: 'int', label: 'Peine à 5 étoiles', min: 1, max: 120, default: 12, unit: 'min' },
+    finePerStar: { type: 'int', label: 'Amende par étoile', min: 0, max: 100_000, default: 1000, unit: '$' },
+    inside: { type: 'position', label: 'Arrivée en cellule (cour)', heading: true, optional: true, help: 'Vide : Bolingbroke par défaut.' },
+    release: { type: 'position', label: 'Point de libération', heading: true, optional: true, help: 'Vide : Bolingbroke par défaut.' },
+    center: { type: 'position', label: 'Centre du périmètre', optional: true, help: 'Vide : Bolingbroke par défaut.' },
+    radius: { type: 'number', label: 'Rayon du périmètre', min: 30, max: 400, step: 5, default: 170, unit: 'm' },
+    workPoints: { type: 'positionList', label: 'Postes de travail', help: 'Vide : trois postes par défaut dans la cour.', maxItems: 12 },
+    workPay: { type: 'int', label: 'Paie par tâche', min: 0, max: 1000, default: 15, unit: '$' },
+    workReduceSeconds: { type: 'int', label: 'Réduction de peine par tâche', min: 0, max: 120, default: 15, unit: 's' },
+    workSeconds: { type: 'int', label: 'Durée d’une tâche', min: 3, max: 60, default: 8, unit: 's' },
+    escapePoint: { type: 'position', label: 'Point d’évasion (brèche)', optional: true, help: 'Vide : mur sud-est de Bolingbroke.' },
+    escapeHoldSeconds: { type: 'int', label: 'Durée pour forcer la brèche', min: 5, max: 300, default: 45, unit: 's' },
+    escapeWindowMinutes: { type: 'int', label: 'Délai pour sortir du périmètre après la brèche', min: 1, max: 30, default: 4, unit: 'min' },
+  },
+});
+
 export const CONFIG_MODULES: readonly ConfigModule[] = MODULES;
 
 export function moduleByKey(key: string): ConfigModule | undefined {

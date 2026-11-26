@@ -17,7 +17,8 @@ export const STAFF_PERMISSIONS = [
   'items.give',           // donner / retirer des items à un joueur
   'reports.handle',
   'players.message',      // message privé staff → joueur
-  'players.slay',         // tuer (/kill)
+  'players.slay',
+  'players.jail',         // mettre en prison / libérer         // tuer (/kill)
   'players.offline',      // recherche et fiche des personnages hors ligne
   'players.inventory',    // voir / retirer / vider l'inventaire d'un joueur
   'vehicles.spawn',       // /car, réparer
@@ -42,6 +43,8 @@ export const STAFF_PERMISSIONS = [
   'gestion.vehicles',
   'gestion.items',
   'gestion.clothes',
+  'gestion.medical',
+  'gestion.prison',       // arrestation et prison      // mort et hôpital
   'gestion.world',        // météo / heure (module Monde)
   'gestion.crews',        // administration des crews
   'gestion.permissions',  // grades staff et liaison aux rôles Discord

@@ -190,6 +190,18 @@ playerMenu.OnOpen(function()
   if Staff.Can('players.slay') then
     playerMenu.Button('Tuer', nil, nil, nil, false, async(function() Staff.Call('staff.slay', t) end))
   end
+  if Staff.Can('players.jail') then
+    playerMenu.Button('Mettre en prison', 'Durée en minutes, puis raison', nil, nil, false, async(function()
+      local raw = Staff.Input('Durée (minutes)', '10', 3)
+      local minutes = raw and math.tointeger(tonumber(raw))
+      if not minutes or minutes < 1 then return end
+      local reason = Staff.Input('Raison', '', 200)
+      if reason and Staff.Call('staff.jail', { target = p.src, minutes = minutes, reason = reason }) then Staff.Notify('VERT', ('En prison pour %d min.'):format(minutes)) end
+    end))
+    playerMenu.Button('Libérer de prison', nil, nil, nil, false, async(function()
+      if Staff.Call('staff.unjail', t) then Staff.Notify('VERT', 'Joueur libéré.') end
+    end))
+  end
 
   playerMenu.Separator('Sanctions')
   if Staff.Can('sanctions.warn') then

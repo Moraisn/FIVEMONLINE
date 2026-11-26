@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## [0.16.0] — 2026-11-26 — Arrestation et prison (D-013)
+### Ajouté
+- Domaine `police/arrest.ts` (+ 2 tests) ; migration 0008 `jail_sentences`.
+- fw-core `services/jail.ts` : arrestation par les agents PNJ ou reddition, amende, peine comptée en ligne, périmètre, travail, évasion ; routes `jail.*`, `staff.jail`, `staff.unjail` ; commandes /jail /unjail ; aides `police.levelOf`, `police.nearestUnitDistance`, `missions.failForArrest`.
+- fw-police `client/jail.lua` (mains levées X, affichage de la peine, tâches) ; F10 et menu ALT ; module Gestion « Arrestation et prison » (page 17).
+
+## [0.15.0] — 2026-11-26 — Mort et hôpital (D-012)
+### Ajouté
+- Domaine `character/death.ts` (frais médicaux, paiement liquide puis banque, hôpital le plus proche, délai) + 3 tests.
+- fw-core `services/death.ts` (constat serveur, réapparition payante, téléportation serveur), routes `death.respawn`, `death.state` ; module Gestion « Mort et hôpital » (page 16).
+- fw-ui : écran de mort de Vision, `client/death.lua` (réanimation, protection 10 s).
+
+## [0.14.0] — 2026-11-26 — Gestion → Joueurs et Crews
+### Ajouté
+- Gestion → Joueurs (écran Vision, pont RPC) : services `gestionPlayers.ts`, routes `gestion.players`, `gestion.player`, `gestion.playerItemSet`, `gestion.playerBan`, `gestion.playerUnban`, `gestion.playerWarn` (avertissement hors ligne possible).
+- Gestion → Crews (composants Vision) : services `gestionCrews.ts` + fonctions d'administration dans `crews.ts` (grade, exclusion, ajout, dissolution sous verrou de crew, historique, audit) ; routes `gestion.crew*`.
+
+## [0.13.0] — 2026-11-26 — Crew F1, menu ALT, F10 complet, commandes staff (D-119)
+### Ajouté
+- Menu staff F10 à la structure de Vision (fiche joueur complète, joueurs hors ligne, staff en ligne, outils, météo / heure) ; services `staffTools`, `staffCommands` (26 commandes « / » serveur + 7 locales).
+- Inventaire : coffre de véhicule (K / ALT), recharge R, faim et soif (migration 0007, `needs.ts` + tests, jauges Vision).
+- Gestion : Logs (audit), Météo et heure (module `world`, horloge synchronisée `fw-core/client/world.lua`).
+- Crew : radial F1, gestion du crew et création (écrans Vision) ; service `crewUi.ts`.
+- Menu contextuel ALT (écran Vision) avec API d'extension.
+- `npm run seed:test` : 70 braquages repris de Vision + 3 missions de test.
+### Corrigé
+- `fw-clothing` n'était pas lancé (ajout `server.cfg` sans effet à cause des fins de ligne) ; `ensure chat` ajouté.
+
 ## [0.12.0] — 2026-11-26 — Inventaire, vêtements et banque (repris de Vision, D-118)
 ### Ajouté
 - Migration 0006 `items` + `inventories` ; import du catalogue Vision (`npm run import:items`, 1143 items) ; rapatriement des images (`npm run cdn:items`).

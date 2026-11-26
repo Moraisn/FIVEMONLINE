@@ -14,6 +14,7 @@ import * as money from './money.ts';
 import { audit } from './audit.ts';
 import * as clothes from './clothes.ts';
 import * as needs from './needs.ts';
+import * as jail from './jail.ts';
 import * as vehicles from './vehicles.ts';
 import { partsOf } from '@domain/inventory/clothing.ts';
 
@@ -148,6 +149,7 @@ export function useItem(src: number, characterId: number, category: Category, at
     const ped = GetPlayerPed(String(src));
     switch (d.type) {
       case 'weapon': {
+        if (jail.isJailed(src)) throw new RpcError('JAILED'); // pas d'arme en prison
         const cur = equipped.get(src);
         RemoveAllPedWeapons(ped, true);
         if (cur && cur.x === at.x && cur.y === at.y) { equipped.delete(src); emitNet('fw:inventory:weapon', src, { name: null }); return { equipped: null }; }
@@ -480,6 +482,12 @@ export async function reload(src: number, characterId: number) {
 }
 
 clothes.setGiver(giveItem);
+jail.setDisarm((src) => {
+  if (!equipped.has(src)) return;
+  equipped.delete(src);
+  RemoveAllPedWeapons(GetPlayerPed(String(src)), true);
+  emitNet('fw:inventory:weapon', src, { name: null });
+});
 
 export function forget(src: number) {
   openTargets.delete(src);

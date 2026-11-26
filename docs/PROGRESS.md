@@ -1,5 +1,41 @@
 # PROGRESS — Reprise du développement
 
+## État au 2026-11-26 (session 17 — arrestation et prison, D-013)
+- **Arrestation par la police PNJ** (constat serveur chaque seconde) : agent à pied à ≤ 2,5 m d'un suspect immobile pendant 4 s, ou véhicule arrêté avec un agent à ≤ 7 m pendant 6 s, ou **reddition** (X, mains levées) avec un agent à ≤ 25 m pendant 3 s. Conséquences : amende (1 000 $ / ★, liquide puis banque, registre), recherche effacée, mission en cours échouée (marchandise saisie), arme rangée, transfert en cour de Bolingbroke.
+- **Peine** : 3 min (1 ★) à 12 min (5 ★), décomptée seulement en ligne, persistée (migration 0008 `jail_sentences`), reprise à la reconnexion. Sortie du périmètre sans évasion → ramené en cour. Pas d'arme en prison.
+- **Travail** : postes dans la cour (E) → 15 $ et −15 s de peine par tâche. **Évasion** : forcer la brèche (45 s sur place, l'alarme donne 2 ★), puis sortir du périmètre en moins de 4 min → libre avec 3 ★ ; délai dépassé, mort ou déconnexion → +50 % de la peine restante.
+- Staff : F10 (mettre en prison / libérer), menu ALT (libérer), /jail /unjail. Gestion → **Arrestation et prison** (peines, amende, points, périmètre, travail, évasion ; points vides = Bolingbroke).
+- Domaine `police/arrest.ts` (2 tests). Tests 94/94, builds OK. **Rien testé en jeu** (le comportement des agents PNJ au contact est la grande inconnue).
+- Reste avant M1 : entreprises (critères 9–11), progression ; puis la checklist en jeu.
+- Prochaine tâche : entreprises (fw-business : achat par le crew, approvisionnement, production par périodes d'activité).
+
+## État au 2026-11-26 (session 16 — mort et hôpital, D-012)
+- Mort constatée par le serveur (vie du ped à 0, OneSync, toutes les secondes) ; écran de mort de Vision (compte à rebours, report ; « alerter les secours » retiré faute de service médical joueur).
+- Réapparition : après le délai (Gestion → Mort et hôpital, 60 s par défaut), frais médicaux = base + % du liquide porté, plafonnés (500 $ + 10 %, max 5 000 $), payés liquide puis banque au registre (idempotent par mort, jamais de solde négatif), téléportation serveur à l'hôpital le plus proche (5 hôpitaux par défaut), protection de 10 s (invulnérable, sans tir).
+- Soin staff pendant la mort : écran fermé, sans frais. Marchandises de mission perdues et recherche effacée : déjà gérées par missions / police (même constat).
+- Domaine `character/death.ts` (3 tests). Tests 92/92, builds OK, écran vérifié dans l'aperçu navigateur. **Rien testé en jeu.**
+- Reste avant M1 : arrestation / prison / évasion (D-013), entreprises (critères 9–11), progression, puis exécution de la checklist en jeu.
+- Prochaine tâche : arrestation et prison.
+
+## État au 2026-11-26 (session 15 — Gestion → Joueurs et Crews)
+- **Gestion → Joueurs** : écran de Vision repris presque à l'identique (pont `fw/playersBridge.ts` vers les routes `gestion.player*`) : liste de tous les personnages (en ligne, warns, bannis, tri temps de jeu / argent), fiche (Discord, création, dernière connexion, temps de jeu depuis `game_sessions`, crew, banque / liquide, personnages du même compte), inventaire modifiable (quantité, retrait), instance (TP), véhicules, logs du joueur, actions Bannir / Déban / Warn (aussi en lot, hors ligne compris). Retirés : carte d'influence (territoires) et boutique (vcoins), sans équivalent chez nous.
+- **Gestion → Crews** : écran aux styles et composants de Vision, limité à nos crews : liste, fiche (nom, tag, couleur, devise, logo, niveau, XP, réputation, banque, véhicules), membres (changer de grade, exclure, ajouter par identifiant de personnage), dissolution (membres retirés, historique conservé). Fondateur : ni rétrogradé ni exclu (transfert dédié).
+- Vérifié dans l'aperçu navigateur (données fictives d'aperçu uniquement) : les deux pages s'affichent. Tests 89/89, builds OK. **Rien testé en jeu.**
+- Prochaine tâche : test en jeu (CORE_SMOKE §14–20), puis mort / hôpital et arrestation / prison.
+
+## État au 2026-11-26 (session 14 — audit Vision, crew F1, menu ALT, commandes staff)
+- **Audit F10 / inventaire / Gestion face à Vision** puis compléments :
+  - F10 (structure Vision) : mode staff, reports (+ aller au joueur), joueurs, staff en ligne, joueurs hors ligne (inventaire, véhicules, ban, sanctions), outils (noclip F3, godmode, invisible, gamertags, blips des joueurs, TP marqueur, spectate aléatoire, /car, réparer, /dv), météo et heure, accès à la Gestion. Fiche joueur : Discord, donner un item (catalogue filtrable), inventaire (retirer), vider l'inventaire (contenu gardé dans les logs), véhicules, donner un véhicule, argent, message, réanimer, spectate, GPS, aller / ramener / renvoyer, geler, tuer, avertir / expulser / bannir, historique.
+  - **Commandes staff** (serveur, permission vérifiée) : /car /dv /repair /tp /goto /bring /return /heal /revive /kill /freeze /unfreeze /spectate /kick /warn /msg /giveitem /clearinventory /givemoney /announce /weather /time /freezetime /blackout ; locales : /noclip (F3) /tpm /god /invisible /coords /id /staffhelp. `ensure chat` ajouté.
+  - Inventaire : **coffre de véhicule** (K ou ALT, véhicules possédés / crew, déverrouillé, ≤ 4,5 m, 60 kg), **recharge R**, **faim / soif** (serveur, migration 0007, Gestion → Variables de jeu, jauges Vision).
+  - Gestion : **Logs** (écran Vision sur `audit_logs`), **Météo et heure** (module `world`, horloge commune).
+- **Braquages et missions préconfigurés** : 70 braquages importés de la table `heists` de Vision (supérettes, Binco, Ammu-Nation, barbiers, tatoueurs ; caisse placée devant le PNJ) + 3 missions de test (`npm run seed:test`, déjà exécuté).
+- **Crew** : menu radial **F1** (Vision) : créer un crew, rejoindre / refuser une invitation, gestion, inviter le joueur proche, quitter (confirmation) ; écran de **gestion du crew** (orgaManagement : membres, promotion / rétrogradation, exclusion, permissions par grade avec anti-escalade, couleur, devise, véhicules) ; écran de **création** (activityCreationMenu : Nom = nom du crew, Label = tag 2–5 caractères).
+- **Menu contextuel ALT** (Vision) : joueur (identifiant, donner de l'argent, inviter dans le crew, staff : soigner, geler, ramener), véhicule (plaque, coffre, verrou, staff : supprimer, modèle), sol (point GPS, staff : se téléporter, coordonnées), objets / PNJ (modèle). API : exports fw-ui `ContextAddButton`, `ContextAddSubmenu`, `ContextAddInfo`.
+- Tests 89/89, typecheck + build fw-core et fw-ui OK, Lua analysé (luaparse). **Rien testé en jeu.**
+- Reste par rapport à Vision : Gestion → Joueurs et Gestion → Crews (écrans Vision de 3 000 et 3 800 lignes) ; ajout / suppression de grades de crew ; scène de peds de la gestion de crew ; freecam ; jail (attend la prison).
+- Prochaine tâche : test en jeu (CORE_SMOKE §14–19), puis Gestion → Joueurs / Crews, puis mort / hôpital.
+
 ## État au 2026-11-26 (session 13 — inventaire, vêtements, banque repris de Vision)
 - **Inventaire Vision** (TAB) sur un inventaire serveur autoritatif : table `inventories` (migration 0006, JSON + version, verrou par personnage), catalogue `items` importé de Vision (1143 + 3 items vêtements), règles `packages/domain/src/inventory/inventory.ts`. Déplacer, diviser, utiliser (consommable, arme, munitions, gilet, vêtement), donner (≤ 3 m), jeter au sol / ramasser, renommer, note, raccourcis d'armes 1–5.
 - **Armes** : données au ped par le serveur, munitions portées par l'item (le client ne peut signaler qu'une baisse). **Roulette d'armes désactivée** (TAB, chiffres, molette). **HUD de l'arme** (composant Vision : image, chargeur).

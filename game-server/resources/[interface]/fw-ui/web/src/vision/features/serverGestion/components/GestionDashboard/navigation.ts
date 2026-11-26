@@ -1,14 +1,14 @@
-// fw : modules de notre Gestion (pages : packages/domain/src/config/modules.ts + 10 Permissions, 11 Serveur, 12 Items, 13 Logs).
+// fw : modules de notre Gestion (pages : packages/domain/src/config/modules.ts + 10 Permissions, 11 Serveur, 12 Items, 13 Logs, 14 Joueurs, 15 Crews).
 export const categories = [
-    { id: 'general', modules: [10] },
-    { id: 'gameplay', modules: [3, 5, 6, 7, 8, 12] },
+    { id: 'general', modules: [10, 14, 15] },
+    { id: 'gameplay', modules: [3, 5, 6, 7, 8, 12, 16, 17] },
     { id: 'illegal', modules: [4] },
     { id: 'media', modules: [1] },
     { id: 'system', modules: [2, 9, 11, 13] },
 ] as const;
 
 export type CategoryId = typeof categories[number]['id'];
-export const QUICK_ACCESS_IDS = [10, 12, 5, 4, 3, 11];
+export const QUICK_ACCESS_IDS = [14, 15, 12, 4, 10, 11];
 export const RECENTS_KEY = 'serverGestion.recentModules.v1';
 export const RECENTS_LIMIT = 6;
 

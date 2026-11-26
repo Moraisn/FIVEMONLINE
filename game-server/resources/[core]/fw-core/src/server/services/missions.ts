@@ -193,6 +193,13 @@ export async function tick(now: number) {
   }
 }
 
+/** Arrestation : la mission du joueur échoue (marchandise saisie, D-013). */
+export async function failForArrest(characterId: number, now: number) {
+  const runId = byCharacter.get(characterId);
+  const run = runId ? runs.get(runId) : undefined;
+  if (run) await finish(run, 'failed', 'ARRESTED', now);
+}
+
 /** Déconnexion : le joueur quitte sa mission (les autres continuent ; échec si plus personne). */
 export function forgetCharacter(characterId: number) {
   byCharacter.delete(characterId);

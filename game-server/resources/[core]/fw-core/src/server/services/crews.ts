@@ -331,3 +331,72 @@ export async function info(characterId: number) {
     activeNow: presence.activeCount(ctx.crewId),
   };
 }
+
+// ── Administration par le staff (Gestion → Crews) ─────────────────────────────
+// Permission gestion.crews vérifiée par l'appelant (gestionCrews.ts). Sous verrou du crew ; historique et audit.
+
+export async function adminSetRole(crewId: number, characterId: number, roleId: number, actorAccountId: number) {
+  return withCrewIdLock(crewId, async () => {
+    const role = (await roles(crewId)).find((r) => r.id === roleId);
+    if (!role) throw new RpcError('ROLE_NOT_FOUND');
+    if (role.isFounder) throw new RpcError('USE_TRANSFER_LEADERSHIP');
+    const cur = await db.single<{ role_id: number }>('SELECT role_id FROM crew_members WHERE character_id = ? AND crew_id = ?', [characterId, crewId]);
+    if (!cur) throw new RpcError('NOT_SAME_CREW');
+    if ((await roles(crewId)).find((r) => r.id === Number(cur.role_id))?.isFounder) throw new RpcError('USE_TRANSFER_LEADERSHIP');
+    await db.update('UPDATE crew_members SET role_id = ? WHERE character_id = ? AND crew_id = ?', [roleId, characterId, crewId]);
+    await history(crewId, characterId, 'role_changed', null, { roleId, by: 'staff' });
+    audit({ actorType: 'ADMIN', actorId: actorAccountId, action: 'crew.admin.setRole', targetType: 'character', targetId: characterId, details: { crewId, roleId } });
+    return { ok: true };
+  });
+}
+
+export async function adminKick(crewId: number, characterId: number, actorAccountId: number, now: number) {
+  return withCrewIdLock(crewId, async () => {
+    const cur = await db.single<{ role_id: number }>('SELECT role_id FROM crew_members WHERE character_id = ? AND crew_id = ?', [characterId, crewId]);
+    if (!cur) throw new RpcError('NOT_SAME_CREW');
+    if ((await roles(crewId)).find((r) => r.id === Number(cur.role_id))?.isFounder) throw new RpcError('FOUNDER_MUST_TRANSFER');
+    await db.update('DELETE FROM crew_members WHERE character_id = ? AND crew_id = ?', [characterId, crewId]);
+    await history(crewId, characterId, 'kicked', null, { by: 'staff' });
+    await membershipChanged(characterId, null, now);
+    notify(characterId, { key: 'crew.kicked' });
+    publish('crew:memberLeft', { crewId, characterId, reason: 'kicked' });
+    audit({ actorType: 'ADMIN', actorId: actorAccountId, action: 'crew.admin.kick', targetType: 'character', targetId: characterId, details: { crewId } });
+    return { ok: true };
+  });
+}
+
+export async function adminAddMember(crewId: number, characterId: number, actorAccountId: number, now: number) {
+  return withCrewIdLock(crewId, async () => {
+    if (await db.scalar('SELECT 1 FROM crew_members WHERE character_id = ?', [characterId])) throw new RpcError('ALREADY_IN_CREW');
+    if (!(await db.scalar('SELECT 1 FROM characters WHERE id = ? AND deleted_at IS NULL', [characterId]))) throw new RpcError('NOT_FOUND');
+    const size = Number(await db.scalar('SELECT COUNT(*) FROM crew_members WHERE crew_id = ?', [crewId]));
+    if (size >= MAX_CREW_SIZE) throw new RpcError('CREW_FULL');
+    const list = await roles(crewId);
+    const lowest = [...list].sort((a, b) => b.rankOrder - a.rankOrder)[0];
+    if (!lowest) throw new RpcError('ROLE_NOT_FOUND');
+    await db.update('INSERT INTO crew_members (character_id, crew_id, role_id) VALUES (?, ?, ?)', [characterId, crewId, lowest.id]);
+    await history(crewId, characterId, 'joined', null, { by: 'staff' });
+    await membershipChanged(characterId, crewId, now);
+    publish('crew:memberJoined', { crewId, characterId });
+    audit({ actorType: 'ADMIN', actorId: actorAccountId, action: 'crew.admin.addMember', targetType: 'character', targetId: characterId, details: { crewId } });
+    return { ok: true };
+  });
+}
+
+/** Dissolution : le crew passe « dissolved », les membres sont retirés (historique conservé). Banque et véhicules restent au crew. */
+export async function adminDissolve(crewId: number, actorAccountId: number, now: number) {
+  return withCrewIdLock(crewId, async () => {
+    const n = await db.update("UPDATE crews SET status = 'dissolved', dissolved_at = UTC_TIMESTAMP(3) WHERE id = ? AND status = 'active'", [crewId]);
+    if (n === 0) throw new RpcError('CREW_NOT_FOUND');
+    const members = await db.query<{ character_id: number }>('SELECT character_id FROM crew_members WHERE crew_id = ?', [crewId]);
+    await db.update('DELETE FROM crew_members WHERE crew_id = ?', [crewId]);
+    for (const m of members) {
+      const id = Number(m.character_id);
+      await history(crewId, id, 'left', null, { reason: 'dissolved_by_staff' });
+      await membershipChanged(id, null, now);
+      notify(id, { key: 'crew.kicked' });
+    }
+    audit({ actorType: 'ADMIN', actorId: actorAccountId, action: 'crew.admin.dissolve', targetType: 'crew', targetId: crewId, details: { members: members.length } });
+    return { ok: true, members: members.length };
+  });
+}

@@ -7,6 +7,7 @@ import { logger } from '../core/log.ts';
 import * as staff from './staff.ts';
 import * as tools from './staffTools.ts';
 import * as sessions from './sessions.ts';
+import * as jail from './jail.ts';
 import type { StaffPermission } from '@domain/staff/permissions.ts';
 
 const log = logger('staff-cmd');
@@ -17,7 +18,7 @@ const reply = (src: number, ok: boolean, text: string) =>
 const ERRORS: Record<string, string> = {
   NO_PERMISSION: 'Permission insuffisante.', TARGET_OFFLINE: 'Joueur introuvable.', TARGET_PROTECTED: 'Grade égal ou supérieur au vôtre.',
   NO_CHARACTER: 'Ce joueur n’a pas de personnage chargé.', UNKNOWN_ITEM: 'Item inconnu.', SPAWN_FAILED: 'Modèle invalide ou création impossible.',
-  INVALID_WEATHER: 'Météo inconnue.', NOT_FOUND: 'Aucune position enregistrée.', TOO_HEAVY: 'Inventaire trop lourd.',
+  INVALID_WEATHER: 'Météo inconnue.', NOT_JAILED: 'Ce joueur n’est pas en prison.', NOT_FOUND: 'Aucune position enregistrée.', TOO_HEAVY: 'Inventaire trop lourd.',
 };
 
 interface Cmd { perm: StaffPermission; usage: string; help: string; run: (src: number, args: string[]) => Promise<string> | string }
@@ -73,6 +74,12 @@ const COMMANDS: Record<string, Cmd> = {
     if (text.length < 2) return 'Utilisation : /msg <id> <message>';
     tools.message(src, who(src, a[0]), text.slice(0, 300)); return 'Message envoyé.';
   } },
+  jail: { perm: 'players.jail', usage: '/jail <id> <minutes> <raison>', help: 'Mettre en prison', run: async (src, a) => {
+    const minutes = int(a[1]); const reason = a.slice(2).join(' ');
+    if (!(minutes >= 1 && minutes <= 600) || reason.length < 3) return 'Utilisation : /jail <id> <minutes> <raison>';
+    await jail.staffJail(src, who(src, a[0]), minutes, reason); return `Joueur en prison pour ${minutes} min.`;
+  } },
+  unjail: { perm: 'players.jail', usage: '/unjail <id>', help: 'Libérer de prison', run: async (src, a) => { await jail.staffUnjail(src, who(src, a[0])); return 'Joueur libéré.'; } },
   giveitem: { perm: 'items.give', usage: '/giveitem <id> <item> [quantité]', help: 'Donner un item', run: async (src, a) => {
     const t = who(src, a[0]); const count = Math.min(1000, Math.max(1, int(a[2]) || 1));
     if (!a[1]) return 'Utilisation : /giveitem <id> <item> [quantité]';

@@ -25,4 +25,7 @@ client_scripts {
   'client/inventory.lua',
   'client/catalogue.lua',
   'client/banking.lua',
+  'client/crew.lua',
+  'client/context.lua',
+  'client/death.lua',
 }

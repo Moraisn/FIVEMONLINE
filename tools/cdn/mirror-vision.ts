@@ -116,6 +116,10 @@ const STATIC = [
   ...['items', 'key', 'weapon', 'tshirt', 'mouse-arrows', 'quantitys', 'renames', 'selections', 'splits'].map((n) => `vision-cdn-v2/assets/icons/${n}.svg`),
   ...['cdnweight.svg', 'hunger.webp', 'thirst.webp', 'moneys.svg', 'giveMoney.svg'].map((n) => `vision-cdn-v2/assets/inventory/${n}`),
   'vision-cdn-v2/assets/items/unknown.webp',
+  // Crew : radial, gestion, création
+  ...['gestion.svg', 'leave.svg', 'back.svg', 'mission.svg', 'territoire.svg', 'Tablette.svg'].map((n) => `vision-cdn-v2/assets/radialmenus/${n}`),
+  'vision-cdn-v2/assets/crew-creation/crew.png', 'vision-cdn-v2/assets/crew-management/storage.png', 'vision-cdn-v2/assets/crew-management/vehicle.png',
+  ...['Garage.svg', 'Laboratoire.svg', 'Stockage.svg'].map((n) => `vision-cdn-v2/assets/interacts/${n}`), 'vision-cdn-v2/assets/icons/next.svg',
   // Banque
   ...['back.png', 'card.png', 'card_premium.png', 'card_premiumplus.png', 'card_society.png', 'logo.png'].map((n) => `vision-cdn-v2/assets/banking/${n}`),
   'vision-cdn-v2/assets/catalogues/binco/catalogue.png', 'vision-cdn-v2/aucun.png', 'vision-cdn-v2/assets/catalogues/headers/header_binco.webp',

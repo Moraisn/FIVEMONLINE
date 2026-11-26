@@ -329,10 +329,9 @@ local function vehicleInFront()
   return (hit == 1 and ent ~= 0 and IsEntityAVehicle(ent)) and ent or 0
 end
 
-RegisterCommand('+fw_trunk', function()
-  if open or FWUI.HasFocus() or IsPauseMenuActive() or not spawned then return end
-  local veh = vehicleInFront()
-  if veh == 0 then return end
+--- Ouvre le coffre d'un véhicule (touche K, menu contextuel ALT). Le serveur vérifie accès, verrou et distance.
+function FWUI.OpenTrunk(veh)
+  if open or not spawned or veh == 0 then return end
   CreateThread(function()
     local r = core:Rpc('inventory.trunk', { netId = NetworkGetNetworkIdFromEntity(veh) })
     if not r.ok then return notifyError(r.data) end
@@ -345,6 +344,11 @@ RegisterCommand('+fw_trunk', function()
     while open do Wait(250) end
     if DoesEntityExist(veh) then SetVehicleDoorShut(veh, 5, false) end
   end)
+end
+
+RegisterCommand('+fw_trunk', function()
+  if open or FWUI.HasFocus() or IsPauseMenuActive() or not spawned then return end
+  FWUI.OpenTrunk(vehicleInFront())
 end, false)
 RegisterCommand('-fw_trunk', function() end, false)
 RegisterKeyMapping('+fw_trunk', 'Coffre du véhicule', 'keyboard', 'K')

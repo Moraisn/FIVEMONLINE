@@ -166,6 +166,18 @@ export function deleteVehicles(src: number, radius: number) {
   return { deleted: n };
 }
 
+/** Menu contextuel : supprimer un véhicule précis (jamais s'il est conduit par un joueur). */
+export function deleteVehicle(src: number, netId: number) {
+  const acc = staff.requirePerm(src, 'vehicles.delete');
+  const ent = NetworkGetEntityFromNetworkId(netId);
+  if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 2) throw new RpcError('NOT_FOUND');
+  const driver = GetPedInVehicleSeat(ent, -1);
+  if (driver && IsPedAPlayer(driver)) throw new RpcError('VEHICLE_OCCUPIED');
+  DeleteEntity(ent);
+  staff.act(src, acc, 'deleteVehicle', null, { netId });
+  return { ok: true };
+}
+
 export function repair(src: number) {
   const acc = staff.requirePerm(src, 'vehicles.spawn');
   emitNet('fw:staff:repair', src);

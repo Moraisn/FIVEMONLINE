@@ -70,6 +70,29 @@ export function clear(src: number, reason: string) {
   log.info('wanted cleared', { src, reason });
 }
 
+/** Niveau de recherche actuel (0 si aucun). */
+export function levelOf(src: number): number {
+  return states.get(src)?.level ?? 0;
+}
+
+/** Distance (m, 3D) de l'agent PNJ le plus proche parmi les unités des incidents de ce suspect ; null si aucune. */
+export function nearestUnitDistance(src: number): number | null {
+  const p = sessions.serverPosition(src);
+  if (!p) return null;
+  let best: number | null = null;
+  for (const inc of incidents.values()) {
+    if (!inc.suspects.includes(src)) continue;
+    for (const netId of inc.units) {
+      const ent = NetworkGetEntityFromNetworkId(netId);
+      if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1 || GetEntityHealth(ent) <= 0) continue; // agents à pied vivants
+      const [x, y, z] = GetEntityCoords(ent);
+      const d = Math.hypot(x - p.x, y - p.y, z - p.z);
+      if (best === null || d < best) best = d;
+    }
+  }
+  return best;
+}
+
 export function forget(src: number) {
   states.delete(src);
 }

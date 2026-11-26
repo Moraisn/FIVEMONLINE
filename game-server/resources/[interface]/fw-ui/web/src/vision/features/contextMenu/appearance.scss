@@ -1,0 +1,264 @@
+@use 'sass:color';
+.context-menu-container.context-menu-v3 {
+.context-menu-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.context-menu {
+  position: relative;
+  box-shadow: 0 0.2vh 1vh rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  width: 10vw;
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-size: 1.2vh;
+  color: #fff;
+
+  .context-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    .context-menu-item {
+      height: 3vh;
+      padding-left: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      position: relative;
+      font-weight: lighter;
+
+      &.has-value {
+        background-color: rgba(0, 0, 0, 0.66);
+      }
+
+      &.even {
+        background-color: rgba(0, 0, 0, 0.44);
+      }
+
+      &.odd {
+        background-color: rgba(29, 29, 29, 0.44);
+      }
+
+      .context-menu-item-value {
+        position: absolute;
+        left: 0;
+        text-align: center;
+        display: flex;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+
+        .context-menu-item-value-data {
+          width: 5.2vw;
+          font-weight: 500;
+          height: 100%;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background-color: rgba(0, 0, 0, 0.275);
+        }
+
+        .context-menu-item-value-name {
+          align-items: center;
+          width: 9.3vw;
+        }
+      }
+
+      &:hover:not(.has-value) {
+        background-color: color.scale(rgba(94, 108, 182, 0.55), $lightness: -10%);
+        font-weight: 500;
+      }
+
+      &:hover.has-value {
+        background-color: rgba(0, 0, 0, 0.825);
+        font-weight: 500;
+      }
+
+      &:hover:not(.has-value) > .context-menu-list,
+      .context-menu-list:hover {
+        display: block;
+      }
+
+      .context-menu-list {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 100%;
+        box-shadow: 0 0.2vh 1vh rgba(0, 0, 0, 0.2);
+        width: 10vw;
+        z-index: 1001;
+
+        .context-menu-item {
+          height: 3vh;
+          padding-left: 10px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          position: relative;
+
+          &.has-value {
+            background-color: rgba(0, 0, 0, 0.66);
+          }
+
+          &.even {
+            background-color: rgba(0, 0, 0, 0.44);
+          }
+
+          &.odd {
+            background-color: rgba(29, 29, 29, 0.44);
+          }
+
+          .context-menu-item-value {
+            position: absolute;
+            left: 0;
+            text-align: center;
+            display: flex;
+            width: 100%;
+            height: 100%;
+            align-items: center;
+            font-weight: lighter;
+
+            .context-menu-item-value-data {
+              width: 5.2vw;
+              font-weight: 500;
+              height: 100%;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              background-color: rgba(0, 0, 0, 0.275);
+            }
+
+            .context-menu-item-value-name {
+              align-items: center;
+              width: 9.3vw;
+            }
+          }
+
+          &:hover:not(.has-value) {
+            background-color: color.scale(rgba(94, 108, 182, 0.55), $lightness: -10%);
+            font-weight: 500;
+          }
+
+          &:hover.has-value {
+            background-color: rgba(0, 0, 0, 0.825);
+            font-weight: 500;
+          }
+
+          &:hover:not(.has-value) > .context-menu-list,
+          .context-menu-list:hover {
+            display: block;
+          }
+        }
+      }
+    }
+  }
+}
+
+.icon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1vw;
+  height: 1vw;
+  background-color: rgba(29, 28, 28, 0.1);
+  border-radius: 50%;
+  margin-left: auto;
+  margin-right: 0;
+
+  svg {
+    width: 0.45vw;
+    height: 0.45vw;
+    fill: #fff;
+  }
+}
+
+.context-menu { background:transparent; animation:none; box-shadow:none; }
+.context-menu .context-menu-list .context-menu-item { min-height:3vh; box-sizing:border-box; height:auto; padding:5px 10px; gap:8px; letter-spacing:normal; color:#fff; transition:none; }
+.context-menu .context-menu-list .context-menu-item .ctx-label { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; white-space:normal; overflow:visible; text-overflow:clip; }
+.context-menu .context-menu-list .context-menu-item.has-custom-color { background:rgba(var(--ctx-custom-rgb), .35); }
+.context-menu .context-menu-list .context-menu-item.has-custom-color:hover { background:rgba(var(--ctx-custom-rgb), .65); }
+.context-menu .context-menu-list .context-menu-item .ctx-checkbox { box-sizing:border-box; flex:0 0 14px; width:14px; height:14px; margin:0; }
+.context-menu .context-menu-list .context-menu-item .icon-container { flex:0 0 18px; margin:0; }
+.context-menu .context-menu-list .context-menu-item .context-menu-list { background:transparent; border:0; padding:0; animation:none; }
+.context-menu .context-menu-list .context-menu-item.has-value .context-menu-item-value-data,
+.context-menu .context-menu-list .context-menu-item.has-value .context-menu-item-value-name { padding:0; font-size:inherit; color:#fff; border:0; min-width:0; }
+.icon-container.flipped { transform:rotate(180deg); }
+}
+/* Preview interactions: reserve room for icons and animate only visual children. */
+.context-menu-container.context-menu-v3 .context-menu .context-menu-list .context-menu-item {
+  transition: background-color 260ms ease, color 260ms ease, font-weight 260ms ease;
+  &:hover { font-weight: 400; }
+  > .ctx-label { transform-origin:left center; transition:transform 260ms cubic-bezier(.2,.7,.2,1); }
+  &:hover > .ctx-label { transform:scale(1.018); }
+  > .icon-container { background-color:rgba(44,135,255,.12); transition:background-color 260ms ease,box-shadow 260ms ease,transform 260ms ease; }
+  &:hover > .icon-container { background-color:rgba(44,135,255,.55); box-shadow:0 0 7px rgba(44,135,255,.3); transform:scale(1.05); }
+  &:hover > .icon-container.flipped { transform:rotate(180deg) scale(1.05); }
+  &.has-value { padding:0; }
+  > .context-menu-item-value { position:relative; inset:auto; width:100%; min-height:3vh; align-self:stretch; }
+  > .context-menu-item-value > .context-menu-item-value-data,
+  > .context-menu-item-value > .context-menu-item-value-name { box-sizing:border-box; flex:1 1 50%; width:50%; min-width:0; align-self:stretch; display:flex; align-items:center; padding:5px 10px; height:auto; background:transparent; }
+  > .context-menu-item-value > .context-menu-item-value-data { background:rgba(0,0,0,.275); }
+  &.has-value:hover { background-color:rgba(94,108,182,.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .context-menu-container.context-menu-v3 .context-menu * { transition:none !important; transform:none !important; }
+}
+.context-menu-container.context-menu-v3 .context-menu .context-menu-list .context-menu-item {
+  &.has-custom-color.even { background:rgba(0,0,0,.44); }
+  &.has-custom-color.odd { background:rgba(29,29,29,.44); }
+  &.has-custom-color:hover { background:rgba(var(--ctx-custom-rgb), .605); }
+  > .icon-container { background:transparent; box-shadow:none; }
+  &:hover > .icon-container { background:rgba(94,108,182,.65); box-shadow:0 0 6px rgba(94,108,182,.25); }
+  &.has-custom-color:hover > .icon-container { background:rgba(var(--ctx-custom-rgb), .65); box-shadow:none; }
+}
+.context-menu-container.context-menu-v3 .context-menu .context-menu-list .context-menu-item .ctx-checkbox {
+  background:transparent;
+  border:1px solid rgba(255,255,255,.25);
+  color:#58d68a;
+  &.checked { background:transparent; border-color:rgba(255,255,255,.35); }
+  &.checked svg { stroke:#58d68a; color:#58d68a; }
+}
+/* Original sizing with rounded corners and room for controls. */
+.context-menu-container.context-menu-v3 .context-menu {
+  width:10vw;
+  font-size:1.2vh;
+  .context-menu-list {
+    border-radius:6px;
+    > .context-menu-item {
+      min-height:3vh;
+      padding:5px 10px;
+      gap:8px;
+      &:first-child { border-top-left-radius:6px; border-top-right-radius:6px; }
+      &:last-child { border-bottom-left-radius:6px; border-bottom-right-radius:6px; }
+      > .context-menu-list { width:10vw; border-radius:6px; }
+      > .ctx-checkbox { flex-basis:14px; width:14px; height:14px; }
+      > .icon-container { flex-basis:18px; width:18px; height:18px; svg { width:.45vw; height:.45vw; } }
+      &.has-value { padding:0; }
+      > .context-menu-item-value { min-height:3vh; border-radius:inherit; }
+      > .context-menu-item-value > .context-menu-item-value-data,
+      > .context-menu-item-value > .context-menu-item-value-name { padding:5px 10px; }
+      &:first-child > .context-menu-item-value > .context-menu-item-value-data { border-top-left-radius:6px; }
+    }
+  }
+}
+
+.context-menu-container.context-menu-v3 .context-menu .context-menu-list .context-menu-item:not(.has-value) { font-weight:300; &:hover { font-weight:450; } }
+
+.context-menu-v3 .context-menu-item-value-data .ctx-copy-feedback {
+ display:inline-flex; align-items:center; justify-content:center; color:#58d68a;
+ animation:ctxCopyPop 300ms cubic-bezier(.2,.8,.2,1) both;
+ svg { width:18px; height:18px; }
+ .ctx-copy-check { stroke-dasharray:14; stroke-dashoffset:14; animation:ctxCopyDraw 260ms ease 100ms forwards; }
+}
+.context-menu-v3 .ctx-copy-value { animation:ctxCopyReturn 180ms ease both; }
+@keyframes ctxCopyPop { from { opacity:0; transform:translateY(4px) scale(.7); } 65% { opacity:1; transform:translateY(0) scale(1.12); } to { transform:scale(1); } }
+@keyframes ctxCopyDraw { to { stroke-dashoffset:0; } }
+@keyframes ctxCopyReturn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+@media(prefers-reduced-motion:reduce) {
+ .context-menu-v3 .ctx-copy-feedback,.context-menu-v3 .ctx-copy-value,.context-menu-v3 .ctx-copy-feedback .ctx-copy-check { animation:none !important; stroke-dashoffset:0 !important; }
+}

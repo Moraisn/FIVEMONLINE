@@ -15,6 +15,11 @@ import WeaponHud from './features/Hud/WeaponHud';
 import FoodDrinkHud from './features/Hud/FoodDrinkHud';
 import NewGrandMenu from './features/NewGrandMenu';
 import Banking from './features/Banking';
+import RadialMenus from './features/RadialMenus';
+import OrgaManagement from './features/orgaManagement/orgaManagement';
+import ActivityCreationMenu from './features/activityCreationMenu';
+import ContextMenu from './features/contextMenu';
+import DeathScreen from './features/deathscreen';
 import { startNotifyBridge } from './fwNotifyBridge';
 
 startNotifyBridge();
@@ -30,6 +35,11 @@ export function VisionScreens() {
       <FoodDrinkHud />
       <NewGrandMenu />
       <Banking />
+      <RadialMenus />
+      <OrgaManagement />
+      <ActivityCreationMenu />
+      <ContextMenu />
+      <DeathScreen />
       <Notifications visible />
     </>
   );

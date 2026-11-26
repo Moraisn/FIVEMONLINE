@@ -163,3 +163,39 @@ Reporter chaque échec avec la sortie console serveur et F8 dans KNOWN_ISSUES.md
 2. Dépôt / retrait : soldes HUD mis à jour ; hors agence : refus.
 3. Virement vers l'IBAN d'un autre personnage (en ligne ou non) : reçu ; IBAN faux : « IBAN invalide » ; vers soi : refus.
 4. Membre d'un crew avec `bank.view` : onglet du crew ; dépôt / retrait selon le grade (plafonds, validation collective au-dessus du seuil).
+
+## 17. Menu staff F10 et commandes
+1. F10 : mode staff (godmode + gamertags), joueurs → fiche : donner un item (filtre), inventaire → retirer, véhicules, message, GPS, ramener puis renvoyer.
+2. Joueurs hors ligne : rechercher un nom → inventaire, véhicules, sanctions.
+3. Commandes : /car sultan, /repair, /dv, /tp 0 0 72, /tpm, /noclip (F3), /weather RAIN, /time 22 0, /freezetime, /blackout, /giveitem <id> water 3, /staffhelp. Sans permission : « Permission insuffisante ».
+4. Gestion → Logs : les actions ci-dessus apparaissent (catégorie Staff).
+
+## 18. Inventaire : coffre, recharge, faim / soif
+1. Véhicule possédé déverrouillé : K (ou ALT → Ouvrir le coffre) ; glisser un objet dans le coffre puis le reprendre ; un second joueur voit le même contenu. Verrouillé : refus.
+2. Arme en main + munitions : R recharge. Jauges faim / soif en bas à gauche ; manger / boire les remonte ; à 0 % : perte de vie.
+
+## 19. Crew (F1) et menu contextuel (ALT)
+1. Sans crew : F1 → Créer un crew (Nom, Label = tag 2–5) ; coût prélevé ; F1 affiche la barre du crew.
+2. ALT sur un joueur proche → Inviter dans mon crew ; l'autre joueur : F1 → Rejoindre.
+3. F1 → Gestion : promouvoir / rétrograder, permissions d'un grade (refus si on donne une permission qu'on n'a pas), couleur et devise, exclure.
+4. ALT : sol → point GPS ; joueur → identifiant, donner de l'argent ; véhicule → plaque, verrou ; staff → se téléporter, supprimer un véhicule.
+5. Braquages : Gestion → Braquages liste 70 lieux ; aller à une supérette, menacer le caissier, vider la caisse.
+
+## 20. Gestion → Joueurs et Crews
+1. Joueurs : la liste contient les personnages connus ; filtre « en ligne » ; fiche : argent, temps de jeu, crew, comptes liés ; modifier une quantité d'inventaire → visible dans l'inventaire du joueur (TAB) ; Warn hors ligne → visible dans F10 → historique.
+2. Bannir 1 h puis Déban ; bannir un staff de grade égal → refus.
+3. Crews : modifier la couleur / devise → le joueur voit la nouvelle couleur (F1) ; changer le grade d'un membre ; ajouter un personnage par identifiant ; exclure ; dissoudre (confirmation) → membres sans crew.
+
+## 21. Mort et hôpital
+1. Mourir (chute, /kill par un staff) : écran de mort, compte à rebours (60 s par défaut) ; Échap ne le ferme pas.
+2. Avant la fin : « Respawn » refusé. Après : réapparition à l'hôpital le plus proche ; notification des frais ; liquide puis banque débités (SQL `ledger_entries`, raison `medical.fee`) ; 10 s sans pouvoir tirer ni être blessé.
+3. Mort puis soin staff (F10 → réanimer) : écran fermé, aucun frais.
+4. Mort avec marchandise de mission : mission échouée ; mort avec étoiles : recherche effacée.
+
+## 22. Arrestation et prison
+1. Obtenir 2 ★, s'arrêter près d'un agent PNJ : « Arrestation en cours » puis arrêté ; amende débitée (`police.fine`), transfert à Bolingbroke, compteur en haut de l'écran.
+2. Avec 2 ★, lever les mains (X) près d'agents : arrêté en ~3 s. Fuir en courant : la progression retombe.
+3. En prison : TAB → utiliser une arme : refusé. Sortir en noclip : ramené en cour. Poste de travail (E) : +15 $, compteur −15 s.
+4. Déconnexion / reconnexion : retour en cour, temps restant conservé (`jail_sentences`).
+5. Brèche (E, 45 s) : 2 ★ ; sortir du périmètre en < 4 min → libre avec 3 ★. Variante : attendre 4 min → +50 % de peine.
+6. Staff : /jail <id> 2 test, F10 → libérer.
