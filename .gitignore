@@ -33,3 +33,4 @@ game-server/resources/\[mapping\]/
 
 # Historique de la console FXServer
 .replxx_history
+game-server/config/server.cfg
