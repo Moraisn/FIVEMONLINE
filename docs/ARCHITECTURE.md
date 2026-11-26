@@ -44,10 +44,29 @@
 | `fw-commerce-delivery` | via fw-core | Consommation de la file d'attributions Tebex | à faire |
 
 ### Interfaces entre modules (contrats)
-- **Exports serveur `fw-core`** (appelables depuis Lua) : `GetCharacterId(src)`, `GetAccountId(ownerType, ownerId, kind)`, `Transfer(req)` → `{ok, txId, error}`, `GetBalance(accountId)`, `HasCrewPermission(src, perm)`, `GetCrewId(src)`, `AuditLog(entry)`, `RegisterCallback(name, fn)`.
-- **Événements serveur internes** (`TriggerEvent`, jamais réseau) : `fw:session:characterLoaded(src, characterId)`, `fw:session:characterUnloaded(src, characterId, reason)`, `fw:crew:presenceChanged(crewId, activeCount)`, `fw:ledger:posted(tx)`.
+- **Exports serveur et événements internes** : liste à jour dans « Organisation de fw-core » ci-dessous (les événements internes ne passent jamais par le réseau).
 - **State Bags** (lecture client, écriture serveur uniquement) : `player.state['fw:char']` (id public, nom), `player.state['fw:crew']` (id, tag, couleur), `player.state['fw:wanted']` (0–5), `player.state['fw:passive']` (bool), `entity.state['fw:owner']` (véhicules : type/id).
 - **Réseau client→serveur** : toujours via `fw-core` RPC (`fw:rpc` avec nom, id, payload) → validation de schéma + rate-limit par nom + vérification de session avant dispatch.
+
+### Organisation de fw-core (serveur)
+```
+src/server/
+  main.ts            câblage : connexion, routes RPC, exports, tâches planifiées
+  core/              config (convars), log, bus (événements internes + fw:<nom>), scheduler (1 seul minuteur), rpc, db
+  repo/ledger.ts     accès registre (CALL ledger_post)
+  services/          identity, sessions, characters, presence, money, crews, audit
+```
+Règle : `services` ne parle à la base que par `core/db` ou `repo/*` ; les règles métier viennent de `packages/domain` (alias `@domain/*`).
+
+### Routes RPC (client → serveur) — schéma strict, rate-limit par route
+`character.list|create|select`, `presence.activity`, `bank.balances|history|deposit|withdraw|transfer`, `cash.give`, `crew.info|create|invite|invitations|respond|leave|kick|setRole|transferLeadership|bank|deposit|withdraw|approvals|vote`.
+Codes d'erreur stables renvoyés au client : `NO_CHARACTER`, `INVALID_PAYLOAD`, `RATE_LIMITED`, `NO_PERMISSION`, `INSUFFICIENT_FUNDS`, `NOT_AT_BANK`, `TOO_FAR`, `NAME_TAKEN`, `ALREADY_IN_CREW`, `FOUNDER_MUST_TRANSFER`, `CONFLICT_RETRY`…
+
+### Exports serveur de fw-core
+`GetCharacterId(src)`, `GetCrewId(src)`, `GetSourceOfCharacter(charId)`, `HasCrewPermission(charId, perm)`, `EnsureAccount`, `GetBalance`, `SystemAccount`, `Post(req)`, `Reward(charId, amount, reason, key)`, `Charge(charId, 'cash'|'bank', amount, reason, key)`, `Audit(action, details)`, `RegisterRpc(name, handler)` (préfixée par le nom de la ressource appelante).
+
+### Événements serveur émis (AddEventHandler côté Lua)
+`fw:session:characterLoaded`, `fw:session:characterUnloaded`, `fw:crew:presenceChanged`, `fw:crew:memberJoined`, `fw:crew:memberLeft`, `fw:crew:roleChanged`, `fw:ledger:posted` — un seul argument (table).
 
 ## 4. Flux critiques
 - **Connexion** : `playerConnecting` (deferrals) → identifiants serveur (`GetPlayerIdentifierByType` license/license2/fivem/discord) → compte (clé primaire = `license2` si présent sinon `license`) → contrôle des sanctions → session ouverte → sélection/création personnage → `characterLoaded`.

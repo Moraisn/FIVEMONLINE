@@ -1,12 +1,13 @@
 // Présence de crew → périodes d'activité persistées (D-103), battement serveur, récupération après crash.
-import { db, sqlTime } from './db.ts';
-import { CrewPresenceTracker, isAfk, type PresenceEvent } from '../../../../../../packages/domain/src/production/production.ts';
-import { ulid } from '../../../../../../packages/domain/src/util/ulid.ts';
+import { db, sqlTime } from '../core/db.ts';
+import { publish } from '../core/bus.ts';
+import { CrewPresenceTracker, isAfk, type PresenceEvent } from '@domain/production/production.ts';
+import { ulid } from '@domain/util/ulid.ts';
 
 const tracker = new CrewPresenceTracker();
 const lastInput = new Map<number, number>(); // characterId → ms
 const crewOf = new Map<number, number>();    // characterId → crewId (cache de session, invalidé à chaque changement)
-const HEARTBEAT_MS = 60_000;
+export const HEARTBEAT_MS = 60_000;
 
 async function persist(events: PresenceEvent[]): Promise<void> {
   for (const e of events) {
@@ -16,7 +17,7 @@ async function persist(events: PresenceEvent[]): Promise<void> {
     } else {
       await db.query('UPDATE crew_activity_periods SET ended_at = ?, end_reason = ? WHERE crew_id = ? AND ended_at IS NULL', [sqlTime(e.at), e.reason, e.crewId]);
     }
-    emit('fw:crew:presenceChanged', e.crewId, tracker.activeCount(e.crewId));
+    publish('crew:presenceChanged', { crewId: e.crewId, activeCount: tracker.activeCount(e.crewId) });
   }
 }
 
@@ -63,9 +64,15 @@ export async function recoverAfterBoot(): Promise<void> {
   }
   const bootId = ulid();
   await db.query('INSERT INTO server_heartbeat (id, boot_id, last_beat_at) VALUES (1, ?, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE boot_id = VALUES(boot_id), last_beat_at = VALUES(last_beat_at)', [bootId]);
-  setInterval(() => {
-    db.query('UPDATE server_heartbeat SET last_beat_at = UTC_TIMESTAMP(3) WHERE id = 1').catch(() => {});
-  }, HEARTBEAT_MS);
+}
+
+/** Battement serveur (appelé par le planificateur toutes les HEARTBEAT_MS). */
+export async function heartbeat(): Promise<void> {
+  await db.query('UPDATE server_heartbeat SET last_beat_at = UTC_TIMESTAMP(3) WHERE id = 1');
+}
+
+export function activeCount(crewId: number): number {
+  return tracker.activeCount(crewId);
 }
 
 export async function onShutdown(now: number): Promise<void> {

@@ -42,6 +42,11 @@ const err = <T>(error: CrewError): R<T> => ({ ok: false, error });
 const NAME_RE = /^[\p{L}\p{N} '\-]{3,40}$/u;
 const TAG_RE = /^[A-Z0-9]{2,5}$/;
 
+/** Validation du nom et du tag d'un crew (partagée avec le service SQL). */
+export function validateCrewIdentity(name: string, tag: string): 'INVALID_NAME' | null {
+  return NAME_RE.test(name) && TAG_RE.test(tag) && name.trim() === name ? null : 'INVALID_NAME';
+}
+
 export class CrewRegistry {
   private crews = new Map<number, Crew>();
   private members = new Map<number, Membership>(); // characterId → membership (un seul crew, D-007)
@@ -51,7 +56,7 @@ export class CrewRegistry {
 
   create(founderCharacterId: number, name: string, tag: string, at: number): R<Crew> {
     if (this.members.has(founderCharacterId)) return err('ALREADY_IN_CREW');
-    if (!NAME_RE.test(name) || !TAG_RE.test(tag)) return err('INVALID_NAME');
+    if (validateCrewIdentity(name, tag)) return err('INVALID_NAME');
     for (const c of this.crews.values()) {
       if (c.status === 'active' && (c.name.toLowerCase() === name.toLowerCase() || c.tag === tag)) return err('NAME_TAKEN');
     }

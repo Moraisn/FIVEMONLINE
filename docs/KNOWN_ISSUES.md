@@ -3,7 +3,7 @@
 | ID | Gravité | Description | Piste |
 |---|---|---|---|
 | K-001 | Haute | **Aucun code de jeu n'a été exécuté** : ni FXServer, ni client FiveM, ni MariaDB dans l'environnement de création. Tout le code Lua/TS de ressource et le SQL sont « écrits, non testés ». | T-01 |
-| K-002 | Haute | fw-core n'est pas compilé (esbuild non installé) ; version de Node embarquée par FXServer à confirmer (cible node16 par prudence). Les `exports` oxmysql `*_async` sont supposés présents. | T-03 |
+| K-002 | Moyenne | fw-core compile (tsc sans erreur, bundle esbuild CJS node16) mais n'a jamais tourné dans FXServer : version de Node embarquée et exports oxmysql `*_async` supposés. | premier démarrage |
 | K-003 | Moyenne | Aucune vérification syntaxique Lua (pas d'interpréteur Lua installé). | installer Lua 5.4 ou luacheck en CI |
 | K-004 | Moyenne | LB Phone : fichiers non escrow, routage vocal des appels, schéma des tables non confirmés par la documentation publique. | à réception de la licence |
 | K-005 | Moyenne | Tebex Headless : mode d'identification FiveM/Cfx.re non confirmé ; structure exacte du `subject` des webhooks supposée. | T-10 |
@@ -13,4 +13,9 @@
 | K-009 | Basse | Production : arrondi à la milli-unité à chaque règlement (perte ≤ 0,001 unité par règlement). | acceptable ; reliquat si besoin |
 | K-010 | Moyenne | Simulateur : ratio puits/sources ~5 % pour crews de 15–30 (inflation probable) ; modèle simplifié (pas de marché, pas de risques). | V-6 |
 | K-011 | Basse | `fw-phone-bridge` : crédits/débits LB Phone refusés tant que la contrepartie n'est pas définie (évite la création d'argent). | T-09 |
+| K-013 | Basse | Coordonnées des agences bancaires (dépôt/retrait) approximatives, à relever en jeu. | test CORE_SMOKE 2.2 |
+| K-014 | Moyenne | Plafond journalier de retrait crew : contrôle puis écriture non atomiques → deux retraits simultanés du même membre peuvent dépasser le plafond (le solde, lui, ne peut pas devenir négatif). Atténué par le rate-limit. | verrou sur la ligne du membre ou contrôle dans la procédure |
+| K-015 | Basse | Changement de grade / exclusion pendant une opération d'argent : fenêtre de quelques ms entre la lecture des permissions et l'écriture. | idem K-014 |
+| K-016 | Basse | Création de crew : en cas d'échec après paiement, le crew partiel est marqué `dissolved` et renommé, puis remboursé (compensation) — laisse une ligne orpheline. | acceptable |
+| K-017 | Info | Dissolution de crew non disponible (le fondateur seul ne peut pas quitter) en attente de V-4. | V-4 |
 | K-012 | Basse | Rapport d'activité AFK basé sur un indice client (falsifiable par un client modifié) ; à recouper avec la position serveur. | Phase 1 |

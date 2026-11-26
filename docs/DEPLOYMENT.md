@@ -26,8 +26,22 @@
 ## Sauvegardes
 `mariadb-dump --single-transaction` quotidienne + binlogs (PITR), rétention 30 j, copie hors site, **test de restauration mensuel** sur staging (procédure à écrire Phase 8).
 
-## Démarrage (prévu)
+## Mise en route d'un environnement de développement
+1. `npm install` à la racine (outillage : mysql2 pour les migrations).
+2. `npm install` dans `game-server/resources/[core]/fw-core` (esbuild, typescript).
+3. Base : créer la base `fw` (utf8mb4) et un utilisateur dédié, puis :
 ```powershell
-npm test
+$env:FW_DB_URL = "mysql://fw_game:MOTDEPASSE@127.0.0.1:3306/fw"
 ```
-Build de `fw-core` : `esbuild` (à installer, voir K-002) → `game-server/resources/[core]/fw-core/dist/server.js`.
+```powershell
+npm run migrate
+```
+4. Compiler le core (le fichier `dist/server.js` n'est pas versionné) :
+```powershell
+npm run build:core
+```
+5. Copier `config/secrets.example.cfg` en `secrets.cfg`, renseigner `sv_licenseKey`, `mysql_connection_string` (même base), `fw_ip_salt`.
+6. Ne PAS démarrer `spawnmanager` (fw-core gère l'apparition). Lancer FXServer avec `+exec config/server.cfg`.
+7. Suivre `tests/ingame/CORE_SMOKE.md`.
+
+`npm run migrate -- --status` affiche l'état sans rien appliquer. Le DDL MariaDB n'est pas transactionnel : si une migration échoue au milieu, corriger la base à la main avant de relancer (la migration n'est enregistrée qu'une fois entièrement appliquée).

@@ -1,0 +1,91 @@
+// Point d'entrée unique client→serveur (`fw:rpc`). Liste blanche, session, rate-limit, schéma strict.
+import { RateLimiter, type BucketConfig } from '@domain/security/rate-limit.ts';
+import type { Schema } from '@domain/security/schema.ts';
+import { logger } from './log.ts';
+
+export interface RpcContext {
+  src: number;
+  /** Présent si la route exige un personnage chargé (par défaut). */
+  characterId: number;
+  now: number;
+}
+
+/** Erreur métier renvoyée au client (code stable, traduisible côté UI). */
+export class RpcError extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+interface Route {
+  schema: Schema<any>;
+  requireCharacter: boolean;
+  handler: (ctx: RpcContext, payload: any) => unknown;
+}
+
+const routes = new Map<string, Route>();
+const limits: Record<string, BucketConfig> = {};
+const limiter = new RateLimiter(limits, { capacity: 10, refillPerSec: 2 });
+const violations = new Map<number, number>();
+const log = logger('rpc');
+const KICK_AFTER_VIOLATIONS = 50;
+
+let characterOf: (src: number) => number | null = () => null;
+
+export function setCharacterLookup(fn: (src: number) => number | null): void {
+  characterOf = fn;
+}
+
+export function register<T>(
+  name: string,
+  opts: { schema: Schema<T>; requireCharacter?: boolean; rate?: BucketConfig },
+  handler: (ctx: RpcContext, payload: T) => unknown,
+): void {
+  if (routes.has(name)) throw new Error(`RPC ${name} already registered`);
+  if (!/^[a-z]+(\.[a-zA-Z]+)+$/.test(name)) throw new Error(`invalid RPC name ${name}`);
+  routes.set(name, { schema: opts.schema, requireCharacter: opts.requireCharacter ?? true, handler });
+  if (opts.rate) limits[name] = opts.rate;
+}
+
+function violation(src: number, reason: string): void {
+  const n = (violations.get(src) ?? 0) + 1;
+  violations.set(src, n);
+  log.warn('violation', { src, reason, count: n });
+  if (n >= KICK_AFTER_VIOLATIONS) DropPlayer(String(src), 'Trop de requêtes invalides.');
+}
+
+export function forget(src: number): void {
+  limiter.forget(src);
+  violations.delete(src);
+}
+
+export function install(): void {
+  onNet('fw:rpc', async (id: unknown, name: unknown, payload: unknown) => {
+    const src = Number(source);
+    const reply = (ok: boolean, data: unknown) => {
+      if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) emitNet('fw:rpc:reply', src, id, ok, data);
+    };
+    if (typeof name !== 'string' || name.length > 64) return violation(src, 'bad_name');
+    const route = routes.get(name);
+    if (!route) return violation(src, `unknown:${name.slice(0, 32)}`);
+    const now = Date.now();
+    if (!limiter.take(src, name, now)) return reply(false, 'RATE_LIMITED');
+    const characterId = characterOf(src);
+    if (route.requireCharacter && characterId === null) return reply(false, 'NO_CHARACTER');
+    const parsed = route.schema.parse(payload ?? {});
+    if (!parsed.ok) {
+      violation(src, `invalid:${name}:${parsed.error}`);
+      return reply(false, 'INVALID_PAYLOAD');
+    }
+    try {
+      const result = await route.handler({ src, characterId: characterId ?? 0, now }, parsed.value);
+      reply(true, result ?? null);
+    } catch (e) {
+      if (e instanceof RpcError) return reply(false, e.code);
+      log.error(`${name} failed`, e);
+      reply(false, 'INTERNAL_ERROR');
+    }
+  });
+}

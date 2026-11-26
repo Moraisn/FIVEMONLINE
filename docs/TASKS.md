@@ -10,9 +10,11 @@
 - [ ] **A-1** Accès : clé de licence FXServer, serveur de dev, licence LB Phone, compte Tebex (secret webhook de test).
 
 ## Prêt à faire (aucune validation requise)
-- [ ] T-01 Installer l'environnement de dev : FXServer, MariaDB 10.11 (Docker ou natif), oxmysql.
-- [ ] T-02 Runner de migrations Node (`tools/migrate.ts`) : ordre, checksums, `DELIMITER`, `schema_migrations`.
-- [ ] T-03 Installer esbuild/typescript (dépendances npm) et compiler fw-core ; typecheck.
+- [ ] T-01 Installer l'environnement de dev : FXServer, MariaDB 10.11, oxmysql — **en cours (équipe)**.
+- [x] T-02 Runner de migrations (`tools/migrate/run.ts`) — écrit et testé unitairement, jamais exécuté contre une base.
+- [x] T-03 Compilation et typecheck de fw-core.
+- [ ] T-11 Dérouler `tests/ingame/CORE_SMOKE.md` (dépend de T-01).
+- [ ] T-12 Corriger K-014/K-015 (plafond journalier et permissions vérifiés dans la même transaction que l'écriture).
 - [ ] T-04 Tests d'intégration SQL du registre (concurrence réelle, rejeu, verrous) contre MariaDB.
 - [ ] T-05 Tests natifs prioritaires (liste dans NATIVE_RESEARCH).
 - [ ] T-06 fw-ui : squelette Vite + React + Tailwind + Motion, pile de focus NUI.

@@ -1,7 +1,7 @@
 // Identité serveur : les identifiants viennent exclusivement des natives serveur (jamais du client).
 import { createHash } from 'node:crypto';
-import { db } from './db.ts';
-import { ulid } from '../../../../../../packages/domain/src/util/ulid.ts';
+import { db } from '../core/db.ts';
+import { ulid } from '@domain/util/ulid.ts';
 
 const KINDS = ['license2', 'license', 'fivem', 'discord', 'steam', 'xbl', 'live'] as const;
 

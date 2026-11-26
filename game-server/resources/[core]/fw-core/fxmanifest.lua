@@ -3,8 +3,8 @@ game 'gta5'
 lua54 'yes'
 
 name 'fw-core'
-description 'Noyau du framework : identité, sessions, registre, présence, RPC (serveur autoritatif)'
-version '0.0.1'
+description 'Noyau du framework : identité, sessions, personnages, registre, crews, présence, RPC (serveur autoritatif)'
+version '0.1.0'
 
 dependencies {
   'oxmysql',
@@ -16,10 +16,13 @@ shared_scripts {
 
 client_scripts {
   'client/rpc.lua',
+  'client/appearance.lua',
+  'client/spawn.lua',
   'client/main.lua',
+  'client/devtools.lua',
 }
 
--- Serveur TypeScript compilé (D-101). Construire avec : npm run build (dans cette ressource).
+-- Serveur TypeScript compilé (D-101). Construire avec : npm install && npm run build (dans cette ressource).
 server_scripts {
   'dist/server.js',
 }

@@ -62,5 +62,14 @@ Le niveau de recherche natif est client-local et non synchronisé de façon fiab
 ### D-109 — Nom de code « MERIDIAN » et préfixe de ressources `fw-` (PRISE)
 Identité dans `packages/shared-config/identity.json`. Le préfixe `fw-` ne dépend pas du nom commercial.
 
+### D-111 — npm comme gestionnaire de paquets (PRISE)
+npm (livré avec Node) pour la racine et `fw-core` ; versions exactes épinglées. Réévaluer pnpm quand les applications Next.js arriveront (Phase 7).
+
+### D-112 — Le client ne fournit que des intentions (PRISE)
+Les RPC reçoivent des identifiants et une `requestId` d'idempotence ; jamais de position, de prix ou d'identité. Positions lues par `GetEntityCoords(GetPlayerPed(src))` côté serveur (OneSync). Le dépôt/retrait bancaire exige d'être à une agence ; le virement (application Banque) est possible partout.
+
+### D-113 — Commandes `/fw*` de développement (PRISE)
+Actives seulement si `fw_env = development` ; elles appellent les mêmes RPC que l'interface, sans aucun privilège. Permettent de tester le core avant fw-ui.
+
 ### D-110 — Guerres : acceptation, fenêtres et protections (PROPOSÉE)
 Voir GAME_DESIGN §Guerres. **Validation demandée avant implémentation** (exigence du brief §33).

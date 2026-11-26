@@ -4,10 +4,17 @@
   "version": "0.0.1",
   "description": "Persistent multiplayer game on FiveM (codename MERIDIAN, temporary). See README.md.",
   "type": "module",
-  "engines": { "node": ">=22.6" },
-  "packageManager": "pnpm@9",
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
     "test": "node --test --experimental-strip-types \"tests/unit/**/*.test.ts\"",
-    "sim": "node --experimental-strip-types tools/economy-sim/run.ts"
+    "sim": "node --experimental-strip-types tools/economy-sim/run.ts",
+    "migrate": "node --experimental-strip-types tools/migrate/run.ts",
+    "build:core": "npm --prefix \"game-server/resources/[core]/fw-core\" run build",
+    "typecheck:core": "npm --prefix \"game-server/resources/[core]/fw-core\" run typecheck"
+  },
+  "devDependencies": {
+    "mysql2": "3.11.5"
   }
 }
