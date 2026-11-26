@@ -16,6 +16,7 @@ import * as clothes from './clothes.ts';
 import * as needs from './needs.ts';
 import * as jail from './jail.ts';
 import * as vehicles from './vehicles.ts';
+import * as properties from './properties.ts';
 import { partsOf } from '@domain/inventory/clothing.ts';
 
 const log = logger('inventory');
@@ -85,11 +86,11 @@ function itemsView(slots: Slot[]) {
 }
 
 // ── Coffres (véhicule) ouverts : src → coffre ────────────────────────────────
-interface OpenTarget { type: 'VEHICLE'; id: number; netId: number; label: string }
+interface OpenTarget { type: 'VEHICLE' | 'STASH'; id: number; netId: number; label: string; maxWeight: number }
 const openTargets = new Map<number, OpenTarget>();
 
 async function targetView(t: OpenTarget) {
-  const inv = await loadOwnerInv(t.type, t.id, TRUNK_MAX_WEIGHT);
+  const inv = await loadOwnerInv(t.type, t.id, t.maxWeight);
   return { items: itemsView(inv.slots), name: t.label, maxWeight: inv.maxWeight, currentWeight: weightOf(inv.slots, items.defs()), search: false };
 }
 
@@ -390,6 +391,7 @@ function trunkEntity(t: OpenTarget) {
 
 /** Contrôles à CHAQUE opération : véhicule présent, déverrouillé, accès (propriétaire ou crew), distance. */
 async function checkTrunk(src: number, characterId: number, t: OpenTarget) {
+  if (t.type === 'STASH') { await properties.checkStash(src, characterId, t.id); return; }
   const ent = trunkEntity(t);
   if (!ent) throw new RpcError('NOT_FOUND');
   if (GetVehicleDoorLockStatus(ent) === 2) throw new RpcError('VEHICLE_LOCKED');
@@ -404,9 +406,16 @@ export async function openTrunk(src: number, characterId: number, netId: number)
   if (!ent || !DoesEntityExist(ent)) throw new RpcError('NOT_FOUND');
   const tag = Entity(ent).state['fw:veh'] as { id?: number; plate?: string } | undefined;
   if (!tag?.id) throw new RpcError('NOT_OWNED'); // véhicule PNJ ou temporaire : pas de coffre persistant
-  const t: OpenTarget = { type: 'VEHICLE', id: tag.id, netId, label: `Coffre · ${tag.plate ?? ''}`.trim() };
+  const t: OpenTarget = { type: 'VEHICLE', id: tag.id, netId, label: `Coffre · ${tag.plate ?? ''}`.trim(), maxWeight: TRUNK_MAX_WEIGHT };
   await checkTrunk(src, characterId, t);
   openTargets.set(src, t);
+  return view(characterId);
+}
+
+/** Coffre d'une propriété (le joueur doit être à l'intérieur et y avoir accès). */
+export async function openStash(src: number, characterId: number, ownedId: number) {
+  const info = await properties.checkStash(src, characterId, ownedId);
+  openTargets.set(src, { type: 'STASH', id: ownedId, netId: 0, label: info.label, maxWeight: info.maxWeight });
   return view(characterId);
 }
 
@@ -426,7 +435,7 @@ function pushTargetViewers(t: OpenTarget) {
 }
 
 function mutateTarget<T>(t: OpenTarget, fn: (inv: Inv) => Promise<T> | T): Promise<T> {
-  return locks.run(`${t.type}:${t.id}`, async () => fn(await loadOwnerInv(t.type, t.id, TRUNK_MAX_WEIGHT)));
+  return locks.run(`${t.type}:${t.id}`, async () => fn(await loadOwnerInv(t.type, t.id, t.maxWeight)));
 }
 
 /** Glisser entre l'inventaire et le coffre : ajout côté destination d'abord, puis retrait côté source (annulé si échec). */
@@ -434,7 +443,7 @@ export async function transfer(src: number, characterId: number, from: 'inventor
   const t = openTargets.get(src);
   if (!t) throw new RpcError('NO_TARGET');
   await checkTrunk(src, characterId, t);
-  const source = from === 'inventory' ? await loadInv(characterId) : await loadOwnerInv(t.type, t.id, TRUNK_MAX_WEIGHT);
+  const source = from === 'inventory' ? await loadInv(characterId) : await loadOwnerInv(t.type, t.id, t.maxWeight);
   const s = slotAt(source.slots, category, at.x, at.y);
   if (!s || count <= 0 || count > s.count) throw new RpcError('NOT_ENOUGH');
   if (from === 'inventory') {
@@ -454,7 +463,7 @@ export async function transfer(src: number, characterId: number, from: 'inventor
     await (toTarget ? mutateTarget(t, undo) : mutate(characterId, undo)).catch((err) => log.error('transfer rollback failed', { err: String(err), characterId, name, count }));
     throw e;
   }
-  audit({ actorType: 'PLAYER', actorId: characterId, action: toTarget ? 'inventory.trunk.put' : 'inventory.trunk.take', targetType: 'VEHICLE', targetId: t.id, details: { name, count } });
+  audit({ actorType: 'PLAYER', actorId: characterId, action: toTarget ? 'inventory.trunk.put' : 'inventory.trunk.take', targetType: t.type, targetId: t.id, details: { name, count } });
   push(characterId).catch(() => undefined);
   pushTargetViewers(t);
   return { ok: true };

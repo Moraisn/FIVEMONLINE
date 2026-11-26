@@ -1,0 +1,475 @@
+$gold: #e7b846;
+$gold-light: #f7dd9a;
+$gold-deep: #b98a1d;
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Mise en scène (~1,75 s), CSS pur : chaque bloc a son animation-delay.
+ * On n'anime que transform et opacity — c'est du CEF, il ne faut ni width,
+ * ni top, ni filter animés. Le remount (key={runId}) rejoue la séquence.
+ *
+ *   0 ms      voile
+ *   180 ms    chevron + halo
+ *   420 ms    « félicitations »
+ *   540 ms    titre (overshoot)
+ *   780 ms    badge de rang (tampon)
+ *   820 ms    balayage lumineux du titre
+ *   860 ms    séparateur + intitulé des récompenses
+ *   900 ms    cartes en cascade (+90 ms chacune) et bloc crew
+ *   1450 ms   bouton, et seulement là l'écran devient fermable
+ * ────────────────────────────────────────────────────────────────────────── */
+
+.scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 9600;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: Montserrat, sans-serif;
+	/* Pas de backdrop-filter : CEF le rend en écran noir. */
+	background: rgba(6, 6, 8, 0.72);
+	animation: fadeIn 180ms ease-out both;
+}
+
+.glow {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse 60% 45% at 50% 42%, rgba(231, 184, 70, 0.16) 0%, rgba(231, 184, 70, 0.05) 45%, rgba(0, 0, 0, 0) 72%),
+		radial-gradient(ellipse 100% 60% at 50% 100%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 70%);
+	animation: fadeIn 700ms ease-out 180ms both;
+}
+
+.center {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	padding: 0 4vw;
+	max-width: 92vw;
+}
+
+/* ─── Chevron + halo ─── */
+
+.chevron {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 7.6vh;
+	height: 5.4vh;
+	margin-bottom: 2.2vh;
+	color: $gold;
+	animation: chevronIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+
+.chevronSvg {
+	position: relative;
+	width: 100%;
+	height: auto;
+}
+
+.chevronHalo {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 12vh;
+	height: 12vh;
+	margin-left: -6vh;
+	margin-top: -6vh;
+	border-radius: 50%;
+	pointer-events: none;
+	background: radial-gradient(circle, rgba(231, 184, 70, 0.55) 0%, rgba(231, 184, 70, 0.16) 38%, rgba(231, 184, 70, 0) 68%);
+	transform: scale(0.4);
+	opacity: 0;
+	animation: haloPulse 800ms ease-out 300ms 2 both;
+}
+
+/* ─── Titres ─── */
+
+.congrats {
+	color: rgba(255, 255, 255, 0.72);
+	font-size: 1.5vh;
+	font-weight: 600;
+	letter-spacing: 0.42em;
+	text-indent: 0.42em;
+	text-transform: uppercase;
+	margin-bottom: 1.2vh;
+	animation: riseIn 340ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+}
+
+.levelUpWrap {
+	position: relative;
+	padding: 0 0.6vh;
+	animation: titleIn 460ms cubic-bezier(0.22, 1.4, 0.36, 1) 540ms both;
+}
+
+/*
+ * Couleur pleine + ombre douce : plus robuste en CEF qu'un background-clip:text,
+ * et surtout aucun bloc de fond derrière le titre.
+ */
+.levelUp,
+.levelUpShine {
+	font-size: 8.4vh;
+	font-weight: 900;
+	line-height: 1.05;
+	letter-spacing: 0.05em;
+	text-indent: 0.05em;
+	text-transform: uppercase;
+	word-break: break-word;
+}
+
+.levelUp {
+	color: $gold;
+	text-shadow:
+		0 0 1.2vh rgba(231, 184, 70, 0.45),
+		0 0 4.5vh rgba(231, 184, 70, 0.3),
+		0 0.4vh 0.6vh rgba(0, 0, 0, 0.45);
+}
+
+/* Éclat unique, en opacity sur les glyphes — pas de rectangle. */
+.levelUpShine {
+	position: absolute;
+	top: 0;
+	left: 0.6vh;
+	right: 0.6vh;
+	pointer-events: none;
+	color: #fff8e6;
+	opacity: 0;
+	text-shadow: 0 0 2vh rgba(255, 255, 255, 0.65);
+	animation: shineFlash 700ms ease-out 820ms 1 both;
+}
+
+.nowLine {
+	color: rgba(255, 255, 255, 0.55);
+	font-size: 1.5vh;
+	font-weight: 500;
+	letter-spacing: 0.16em;
+	text-indent: 0.16em;
+	margin-top: 2.6vh;
+	animation: riseIn 320ms ease-out 700ms both;
+}
+
+/* ─── Badge de rang : arrivée façon tampon ─── */
+
+.rankBadge {
+	margin-top: 1.2vh;
+	max-width: 60vw;
+	padding: 0.9vh 3.2vh;
+	border-radius: 0.6vh;
+	border: 1px solid rgba(231, 184, 70, 0.55);
+	background: linear-gradient(180deg, rgba(231, 184, 70, 0.24) 0%, rgba(231, 184, 70, 0.08) 100%);
+	box-shadow: 0 0 2.4vh rgba(231, 184, 70, 0.25), inset 0 0 1.6vh rgba(231, 184, 70, 0.12);
+	color: $gold-light;
+	font-size: 2.6vh;
+	font-weight: 800;
+	letter-spacing: 0.2em;
+	text-indent: 0.2em;
+	text-transform: uppercase;
+	word-break: break-word;
+	animation: stampIn 230ms cubic-bezier(0.3, 0, 0.2, 1) 780ms both;
+}
+
+.separator {
+	width: 42vw;
+	max-width: 900px;
+	height: 1px;
+	margin: 3.4vh 0 2.6vh 0;
+	background: linear-gradient(90deg, rgba(231, 184, 70, 0) 0%, rgba(231, 184, 70, 0.45) 50%, rgba(231, 184, 70, 0) 100%);
+	transform-origin: center;
+	animation: widen 320ms ease-out 860ms both;
+}
+
+.rewardsTitle {
+	color: rgba(255, 255, 255, 0.62);
+	font-size: 1.35vh;
+	font-weight: 600;
+	letter-spacing: 0.34em;
+	text-indent: 0.34em;
+	text-transform: uppercase;
+	margin-bottom: 2vh;
+	animation: riseIn 300ms ease-out 860ms both;
+}
+
+/* ─── Cartes de récompense (cascade, delay inline) ─── */
+
+/*
+ * `--card-w` et `--card-scale` sont posés en inline par le composant selon le
+ * nombre de cartes : au-delà de 5 récompenses on passe sur plusieurs rangées
+ * centrées plutôt que d'écraser les cartes en largeur.
+ */
+.rewardsRow {
+	--card-w: 18vh;
+	--card-scale: 1;
+	display: flex;
+	align-items: stretch;
+	justify-content: center;
+	gap: 1.4vh;
+	flex-wrap: wrap;
+	max-width: 78vw;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	gap: calc(1.1vh * var(--card-scale));
+	width: var(--card-w);
+	flex: 0 0 var(--card-w);
+	box-sizing: border-box;
+	padding: calc(2.2vh * var(--card-scale)) calc(1.4vh * var(--card-scale));
+	border-radius: 0.8vh;
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	background: rgba(0, 0, 0, 0.28);
+	box-shadow: 0 1vh 2.2vh rgba(0, 0, 0, 0.35);
+	animation: cardIn 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/*
+ * Hauteur fixe d'une carte à l'autre, quel que soit le format du visuel :
+ * c'est ce qui garde les valeurs alignées sur la même ligne de base.
+ */
+.cardVisual {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: calc(8.6vh * var(--card-scale));
+	flex-shrink: 0;
+
+	img {
+		max-width: 100%;
+		max-height: 100%;
+		width: auto;
+		height: auto;
+		object-fit: contain;
+		display: block;
+	}
+}
+
+/* Pictogramme de dernier recours, centré dans le même bloc que les images. */
+.cardIcon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(4.6vh * var(--card-scale));
+	height: calc(4.6vh * var(--card-scale));
+
+	svg {
+		width: 100%;
+		height: 100%;
+		display: block;
+	}
+}
+
+.cardValue {
+	font-size: calc(1.9vh * var(--card-scale));
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	line-height: 1.25;
+	width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.cardMore {
+	border-style: dashed;
+	border-color: rgba(255, 255, 255, 0.14);
+}
+
+.kindNeutral {
+	color: rgba(255, 255, 255, 0.5);
+}
+
+.kindMoney {
+	color: #4ade80;
+}
+
+.kindGold {
+	color: #eda93f;
+}
+
+.kindXp {
+	color: #7cc4fb;
+}
+
+/* ─── Bouton : arrive en dernier, cliquable seulement une fois posé ─── */
+
+/* Bloc d'un seul tenant, inspiré du prompt d'interaction du jeu mais opaque
+   de bout en bout : pastille de touche + libellé dans la même boîte. */
+.continue {
+	display: flex;
+	align-items: stretch;
+	margin-top: 4vh;
+	padding: 0;
+	border: none;
+	background: none;
+	border-radius: 0.5vh;
+	overflow: hidden;
+	box-shadow: 0 0.8vh 2vh rgba(0, 0, 0, 0.45);
+	font-family: inherit;
+	cursor: default;
+	pointer-events: none;
+	/*
+	 * L'échelle vit ici, les opacités de fond sur les enfants : l'entrée anime
+	 * .key / .label (opacity + translate), donc rien ne se marche dessus.
+	 */
+	transform-origin: center;
+	transition: transform 170ms ease;
+}
+
+.continueReady {
+	cursor: pointer;
+	pointer-events: auto;
+
+	/* Pas de réaction au survol tant que le bouton n'est pas actif. */
+	&:hover {
+		transform: scale(1.05);
+
+		.key { background-color: rgba(217, 130, 43, 0.7); }
+		.label { background-color: rgba(217, 130, 43, 0.5); }
+	}
+}
+
+.key {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 4vh;
+	height: 3.8vh;
+	padding: 0 0.9vh;
+	flex-shrink: 0;
+	background-color: rgba(217, 130, 43, 0.5);
+	transition: background-color 170ms ease;
+	animation: keyIn 400ms ease 1450ms both;
+}
+
+.keyChar {
+	font-size: 2.45vh;
+	font-weight: 700;
+	line-height: 1;
+	color: #ffffff;
+}
+
+.label {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 3.8vh;
+	padding: 0 3.4vh;
+	background-color: rgba(217, 130, 43, 0.3);
+	transition: background-color 170ms ease;
+	animation: labelIn 400ms ease 1450ms both;
+}
+
+.labelText {
+	position: relative;
+	color: #ffffff;
+	font-size: 2.05vh;
+	font-weight: 400;
+	letter-spacing: 0.06em;
+	text-indent: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* ─── Bloc crew (bas droite) ─── */
+
+.crewCorner {
+	position: absolute;
+	right: 4.5vw;
+	bottom: 6vh;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	text-align: right;
+	max-width: 38vw;
+	animation: riseIn 420ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+}
+
+.crewType {
+	color: rgba(255, 255, 255, 0.45);
+	font-size: 1.3vh;
+	font-weight: 600;
+	letter-spacing: 0.3em;
+	text-indent: 0.3em;
+	text-transform: uppercase;
+	margin-bottom: 0.4vh;
+	overflow-wrap: anywhere;
+}
+
+.crewName {
+	color: #ffffff;
+	font-size: 5.2vh;
+	font-weight: 900;
+	line-height: 1.05;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	text-shadow: 0 0.6vh 2vh rgba(0, 0, 0, 0.65);
+	overflow-wrap: anywhere;
+}
+
+/* ─── Keyframes ─── */
+
+@keyframes fadeIn {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+@keyframes riseIn {
+	from { opacity: 0; transform: translateY(1.8vh); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes chevronIn {
+	0% { opacity: 0; transform: translateY(3.2vh) scale(0.7); }
+	100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes haloPulse {
+	0% { opacity: 0; transform: scale(0.4); }
+	35% { opacity: 1; transform: scale(0.85); }
+	100% { opacity: 0; transform: scale(1.45); }
+}
+
+@keyframes titleIn {
+	0% { opacity: 0; transform: scale(0.82); }
+	65% { opacity: 1; transform: scale(1.06); }
+	100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes shineFlash {
+	0% { opacity: 0; }
+	40% { opacity: 0.7; }
+	100% { opacity: 0; }
+}
+
+@keyframes stampIn {
+	0% { opacity: 0; transform: scale(1.75); }
+	70% { opacity: 1; transform: scale(0.97); }
+	100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes widen {
+	0% { opacity: 0; transform: scaleX(0.1); }
+	100% { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes cardIn {
+	0% { opacity: 0; transform: translateY(2.2vh) scale(0.94); }
+	100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes keyIn {
+	0% { opacity: 0; transform: scale(0.8); }
+	100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes labelIn {
+	0% { opacity: 0; transform: translateX(-6vh); }
+	100% { opacity: 1; transform: translateX(0); }
+}

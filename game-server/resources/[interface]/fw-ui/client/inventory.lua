@@ -57,6 +57,15 @@ AddEventHandler('fw-ui:closed', function(id)
   end
 end)
 
+--- Ouvre l'inventaire avec un coffre déjà ouvert par le serveur (coffre de propriété : fw-properties).
+exports('OpenWithData', function(data)
+  if open or type(data) ~= 'table' then return end
+  open = true
+  FWUI.Open('inventory', { cursor = true })
+  SendNUIMessage({ action = 'nui:inventory:data', data = data })
+  SendNUIMessage({ action = 'nui:inventory:visible', data = true })
+end)
+
 RegisterNetEvent('fw:inventory:data', function(data)
   SendNUIMessage({ action = 'nui:inventory:data', data = data })
 end)

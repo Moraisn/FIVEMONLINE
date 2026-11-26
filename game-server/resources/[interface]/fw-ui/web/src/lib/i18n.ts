@@ -5,6 +5,10 @@ type Fmt = (d: Record<string, unknown>) => { title: string; body?: string };
 
 const FR: Record<string, Fmt> = {
   'inventory.received': (d) => ({ title: 'Objet reçu', body: `${Number(d.count ?? 1)} × ${String(d.label ?? '')}` }),
+  'xp.gain': (d) => ({ title: `+${Number(d.xp ?? 0)} XP`, body: XP_REASON[String(d.reason ?? '')] ?? '' }),
+  'level.up': (d) => ({ title: 'Niveau supérieur !', body: `Vous passez niveau ${Number(d.level ?? 0)}` }),
+  'heist.prep': (d) => ({ title: 'Préparation terminée', body: `${String(d.label ?? '')} — ${Number(d.left ?? 0) > 0 ? `${d.left} restante(s)` : 'finale disponible au tableau'}` }),
+  'heist.done': (d) => ({ title: 'Braquage réussi', body: `${String(d.label ?? '')} — tableau remis à zéro` }),
   'bank.error': (d) => ({ title: 'Banque', body: String(d.reason ?? '') }),
   'inventory.weapon': (d) => ({ title: 'Arme en main', body: String(d.label ?? '') }),
   'inventory.error': (d) => ({ title: 'Inventaire', body: INV_ERR[String(d.code ?? '')] ?? 'Action impossible' }),
@@ -33,6 +37,8 @@ const FR: Record<string, Fmt> = {
   'boot.failed': (d) => ({ title: 'Chargement du personnage impossible', body: `Reconnectez-vous. Si le problème continue, signalez-le au staff (code : ${String(d.reason ?? '')}).` }),
   'creator.failed': (d) => ({ title: 'Création impossible', body: String(d.reason ?? '') }),
 };
+
+const XP_REASON: Record<string, string> = { mission: 'Mission réussie', 'heist.prep': 'Préparation de braquage', 'heist.finale': 'Gros braquage', robbery: 'Braquage de magasin' };
 
 const INV_ERR: Record<string, string> = {
   TOO_HEAVY: 'Trop lourd', NO_SPACE: "Plus de place", NOT_ENOUGH: 'Quantité insuffisante', NOT_FOUND: 'Objet introuvable',

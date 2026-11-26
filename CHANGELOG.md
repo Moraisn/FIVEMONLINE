@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## [0.19.0] — 2026-11-26 — Agence immobilière, personnalisation, police à 2 ★
+### Ajouté
+- Écrans fw-ui `src/properties` (agence avec carte GTA, panneau intérieur, tableau des braquages), `client/properties.lua` ; Leaflet ; `npm run cdn:map`.
+- Personnalisation des biens (styles, améliorations) : domaine + 1 test, migration 0010, routes `property.agency` / `property.customize`.
+### Modifié
+- fw-properties sans menus VUI ; police : tirs à partir de 2 ★, arrestation sans tir à 1 ★.
+
+## [0.18.0] — 2026-11-26 — Progression
+### Ajouté
+- Domaine `character/progression.ts` (+ 2 tests) ; fw-core `services/progression.ts` (XP joueur / crew, niveaux, primes de niveau du crew, state bag `fw:progress`) ; niveaux requis (propriétés, braquages) ; module Gestion « Progression » ; écran Vision de montée de niveau du crew.
+### Corrigé
+- Création de crew : « Label » trop long refusé (INVALID_PAYLOAD) — le tag est maintenant déduit du « Nom ».
+
+## [0.17.0] — 2026-11-26 — Propriétés et gros braquages (D-120)
+### Ajouté
+- Migration 0009 (`owned_properties`, `heist_progress`) ; domaines propriétés et braquages (+ 2 tests).
+- fw-core `services/properties.ts` (achat perso / crew, revente, entrée / sortie instanciées, coffre) et `services/heists.ts` (tableau, lancement, progression) ; missions : option `heistOnly`, lancement depuis le tableau, écouteurs de fin ; coffre de l'inventaire généralisé (véhicule / propriété).
+- Ressource `fw-properties` ; modules Gestion Propriétés et Gros braquages ; `npm run seed:heists`.
+### Modifié
+- Entreprises reportées (D-120).
+
 ## [0.16.0] — 2026-11-26 — Arrestation et prison (D-013)
 ### Ajouté
 - Domaine `police/arrest.ts` (+ 2 tests) ; migration 0008 `jail_sentences`.

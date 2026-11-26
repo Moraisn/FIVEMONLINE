@@ -44,7 +44,10 @@ export const STAFF_PERMISSIONS = [
   'gestion.items',
   'gestion.clothes',
   'gestion.medical',
-  'gestion.prison',       // arrestation et prison      // mort et hôpital
+  'gestion.prison',
+  'gestion.properties',   // propriétés
+  'gestion.heists',
+  'gestion.progression',  // XP et niveaux       // gros braquages       // arrestation et prison      // mort et hôpital
   'gestion.world',        // météo / heure (module Monde)
   'gestion.crews',        // administration des crews
   'gestion.permissions',  // grades staff et liaison aux rôles Discord

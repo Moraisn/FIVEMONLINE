@@ -31,6 +31,9 @@ import * as gPlayers from './services/gestionPlayers.ts';
 import * as gCrews from './services/gestionCrews.ts';
 import * as death from './services/death.ts';
 import * as jail from './services/jail.ts';
+import * as properties from './services/properties.ts';
+import * as heists from './services/heists.ts';
+import * as progression from './services/progression.ts';
 import * as staffCommands from './services/staffCommands.ts';
 import { readIdentifiers, resolveAccount, activeBan, ipHash } from './services/identity.ts';
 import { audit } from './services/audit.ts';
@@ -107,6 +110,7 @@ on('playerDropped', async (reason: string) => {
   try {
     if (s.characterId) await needs.unload(s.characterId);
     await characters.unload(s, 'drop', Date.now());
+    await properties.onDrop(src, s.characterId);
   } finally {
     await db.query('UPDATE game_sessions SET ended_at = UTC_TIMESTAMP(3), end_reason = ? WHERE id = ?', [String(reason ?? 'drop').slice(0, 64), s.sessionId]);
   }
@@ -128,7 +132,7 @@ const appearance: Schema<Appearance> = { parse: (v) => validateAppearance(v) };
 rpc.register('character.create', { schema: obj({ firstName: NAME, lastName: NAME, appearance }), requireCharacter: false, rate: slow },
   (ctx, p) => characters.create(ctx.src, p));
 rpc.register('character.select', { schema: obj({ id: id() }), requireCharacter: false, rate: slow },
-  async (ctx, p) => { const r = await characters.select(ctx.src, p.id, ctx.now); await needs.load(p.id); await jail.onCharacterLoaded(ctx.src, p.id); return r; });
+  async (ctx, p) => { const r = await characters.select(ctx.src, p.id, ctx.now); await needs.load(p.id); await jail.onCharacterLoaded(ctx.src, p.id); await progression.publish(p.id); return r; });
 
 rpc.register('presence.activity', { schema: obj({ idleMs: num({ min: 0, max: 86_400_000 }), moved: bool() }), rate: { capacity: 3, refillPerSec: 0.05 } },
   (ctx, p) => presence.onActivity(ctx.characterId, p.idleMs, p.moved, ctx.now));
@@ -167,8 +171,8 @@ rpc.register('crew.settings', { schema: obj({ color: int({ min: 0, max: 50 }), d
 rpc.register('crew.rolePermissions', { schema: obj({ role: str({ min: 1, max: 32 }), permissions: json({ maxBytes: 2000 }), rename: optional(str({ min: 2, max: 32, trim: true })) }), rate: slow },
   (ctx, p) => crewUi.saveRolePermissions(ctx.characterId, p.role, p.permissions as Record<string, boolean>, p.rename ?? null));
 rpc.register('crew.moveMember', { schema: obj({ characterId: id(), up: bool() }), rate: slow }, (ctx, p) => crewUi.moveMember(ctx.characterId, p.characterId, p.up));
-rpc.register('crew.createScreen', { schema: obj({ name: str({ min: 3, max: 40, trim: true }), tag: str({ min: 2, max: 5, trim: true }), color: str({ min: 4, max: 7 }), devise: str({ min: 0, max: 200, trim: true }), requestId: requestId() }), requireCharacter: true, rate: slow },
-  (ctx, p) => crewUi.createFromScreen(ctx.characterId, p.name, p.tag, p.color, p.devise, p.requestId, ctx.now));
+rpc.register('crew.createScreen', { schema: obj({ name: str({ min: 2, max: 40, trim: true }), label: str({ min: 0, max: 40, trim: true }), color: str({ min: 4, max: 7 }), devise: str({ min: 0, max: 200, trim: true }), requestId: requestId() }), requireCharacter: true, rate: slow },
+  (ctx, p) => crewUi.createFromScreen(ctx.characterId, p.name, p.label, p.color, p.devise, p.requestId, ctx.now));
 rpc.register('crew.inviteNearest', { schema: obj({ target: serverId() }), rate: slow }, (ctx, p) => crewUi.inviteNearest(ctx.src, ctx.characterId, p.target, ctx.now));
 rpc.register('crew.bank', { schema: empty }, (ctx) => money.crewBalance(ctx.characterId));
 rpc.register('crew.deposit', { schema: obj({ amount: amount(), requestId: requestId() }), rate: money_ },
@@ -286,6 +290,22 @@ rpc.register('jail.escapeCancel', { schema: empty, rate: { capacity: 3, refillPe
 rpc.register('staff.jail', { schema: obj({ target: serverId(), minutes: int({ min: 1, max: 600 }), reason: REASON }), requireCharacter: false, rate: staffRate },
   (ctx, p) => jail.staffJail(ctx.src, p.target, p.minutes, p.reason));
 rpc.register('staff.unjail', { schema: target, requireCharacter: false, rate: staffRate }, (ctx, p) => jail.staffUnjail(ctx.src, p.target));
+// Propriétés et gros braquages (D-120)
+const OWNED = obj({ ownedId: id() });
+rpc.register('property.mine', { schema: empty, rate: { capacity: 6, refillPerSec: 1 } }, (ctx) => properties.mine(ctx.characterId));
+const CUSTOM = obj({ style: optional(str({ min: 2, max: 30 })), upgrades: array(str({ min: 2, max: 30 }), { max: 8 }) });
+rpc.register('property.agency', { schema: empty, rate: { capacity: 6, refillPerSec: 1 } }, (ctx) => properties.agency(ctx.characterId));
+rpc.register('property.buy', { schema: obj({ catalogKey: str({ min: 3, max: 64, pattern: /^[a-z0-9-]+$/ }), payWith: literal('bank', 'crew'), requestId: requestId(), custom: optional(CUSTOM) }), rate: { capacity: 3, refillPerSec: 0.1 } },
+  (ctx, p) => properties.buy(ctx.src, ctx.characterId, p.catalogKey, p.payWith, p.requestId, ctx.now, p.custom ? { style: p.custom.style ?? null, upgrades: p.custom.upgrades } : undefined));
+rpc.register('property.customize', { schema: obj({ ownedId: id(), custom: CUSTOM, requestId: requestId() }), rate: { capacity: 3, refillPerSec: 0.1 } },
+  (ctx, p) => properties.customize(ctx.characterId, p.ownedId, { style: p.custom.style ?? null, upgrades: p.custom.upgrades }, p.requestId, ctx.now));
+rpc.register('property.sell', { schema: OWNED, rate: { capacity: 3, refillPerSec: 0.1 } }, (ctx, p) => properties.sell(ctx.characterId, p.ownedId));
+rpc.register('property.enter', { schema: OWNED, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => properties.enter(ctx.src, ctx.characterId, p.ownedId));
+rpc.register('property.exit', { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => properties.exit(ctx.src));
+rpc.register('property.stash', { schema: OWNED, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => inventory.openStash(ctx.src, ctx.characterId, p.ownedId));
+rpc.register('heist.board', { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => heists.board(ctx.src, ctx.characterId, ctx.now));
+rpc.register('heist.launch', { schema: obj({ heistId: str({ min: 3, max: 40 }), missionId: str({ min: 3, max: 40 }) }), rate: { capacity: 3, refillPerSec: 0.2 } },
+  (ctx, p) => heists.launch(ctx.src, ctx.characterId, p.heistId, p.missionId, ctx.now));
 rpc.register('death.respawn', { schema: empty, rate: { capacity: 3, refillPerSec: 0.2 } }, (ctx) => death.respawn(ctx.src, ctx.characterId));
 rpc.register('death.state', { schema: empty, rate: { capacity: 5, refillPerSec: 1 } }, (ctx) => death.state(ctx.src));
 rpc.register('inventory.bind', { schema: obj({ at: POS, slot: int({ min: 0, max: 5 }) }), rate: invRate },
@@ -426,6 +446,8 @@ on('onResourceStart', async (name: string) => {
   needs.start();
   death.start();
   jail.start();
+  heists.start();
+  progression.start();
   staffCommands.register();
   await staff.bootstrapDiscordAdmin();
   await missions.recoverAfterBoot();

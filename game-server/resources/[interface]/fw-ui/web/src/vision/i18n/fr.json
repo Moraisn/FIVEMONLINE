@@ -1604,5 +1604,14 @@
    "respawn": "Respawn",
    "report": "Faire un report"
   }
+ },
+ "crewLevelUp": {
+  "congrats": "FÉLICITATIONS !",
+  "levelUp": "NIVEAU SUPÉRIEUR",
+  "youAreNow": "Vous êtes maintenant",
+  "rewardsTitle": "RÉCOMPENSES DÉBLOQUÉES",
+  "continue": "Continuer",
+  "key": "E",
+  "more": "+%s autres"
  }
 }

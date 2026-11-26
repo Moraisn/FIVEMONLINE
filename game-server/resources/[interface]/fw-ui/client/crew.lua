@@ -20,6 +20,7 @@ local ERRORS = {
   NOT_IN_CREW = "Vous n'avez pas de crew.", NO_PERMISSION = 'Votre grade ne le permet pas.', TARGET_PROTECTED = 'Grade égal ou supérieur au vôtre.',
   CANNOT_GRANT = 'Vous ne pouvez pas donner une permission que vous n’avez pas.', ALREADY_TOP = 'Déjà au grade le plus haut possible.',
   ALREADY_BOTTOM = 'Déjà au grade le plus bas.', NAME_TAKEN = 'Nom ou tag déjà pris.', ALREADY_IN_CREW = 'Vous êtes déjà dans un crew.',
+  INVALID_NAME = 'Nom invalide : lettres, chiffres, espaces, 3 à 40 caractères (le tag est tiré du « Nom »).', INVALID_PAYLOAD = 'Champs invalides (Nom : 2 à 40 caractères).',
   TOO_FAR = 'Personne à proximité.', TARGET_OFFLINE = 'Personne à proximité.', INSUFFICIENT_FUNDS = 'Fonds insuffisants pour créer un crew.',
   FOUNDER_MUST_TRANSFER = 'Le fondateur doit d’abord transmettre le crew.', ALREADY_INVITED = 'Déjà invité.', CREW_FULL = 'Crew complet.',
   RATE_LIMITED = 'Doucement…',
@@ -55,7 +56,8 @@ local function openRadial()
       elements[#elements + 1] = { name = ('Rejoindre %s'):format(i.crewName or i.name or 'le crew'), icon = icon('mission.svg'), action = 'AcceptInvite', args = tostring(i.id) }
       elements[#elements + 1] = { name = ('Refuser %s'):format(i.crewName or i.name or ''), icon = icon('leave.svg'), action = 'DeclineInvite', args = tostring(i.id) }
     end
-    return setRadial(true, { elements = elements, title = 'Crew', key = 'F1' })
+    local pr = LocalPlayer.state['fw:progress']
+    return setRadial(true, { elements = elements, title = pr and ('Crew · niveau %d (%d %%)'):format(pr.level, pr.percent) or 'Crew', key = 'F1' })
   end
   local elements = {}
   if c.canManage then elements[#elements + 1] = { name = 'Gestion', icon = icon('gestion.svg'), action = 'OpenCrewGestion' } end
@@ -63,7 +65,8 @@ local function openRadial()
   elements[#elements + 1] = { name = 'Membres', icon = icon('mission.svg'), action = 'OpenCrewGestion' }
   elements[#elements + 1] = { name = 'Quitter le crew', icon = icon('leave.svg'), action = 'LeaveCrew' }
   local pct = c.next > 0 and math.floor(math.min(100, c.xp / c.next * 100)) or 0
-  setRadial(true, { elements = elements, title = c.crew, key = 'F1',
+  local pr = LocalPlayer.state['fw:progress']
+  setRadial(true, { elements = elements, title = pr and ('%s · vous : niveau %d'):format(c.crew, pr.level) or c.crew, key = 'F1',
     bar = { crew = ('%s [%s]'):format(c.crew, c.tag), time = '0', color = c.color, value = tostring(pct), valueString = ('%d/%d'):format(c.xp, c.next),
       rank = ('Niveau %d · %s'):format(c.level, c.role), postAsync = { url = 'fw', data = {} } } })
 end
@@ -224,7 +227,7 @@ RegisterNUICallback('nui:activity-creation:submit', function(data, cb)
   cb('ok')
   if type(data) ~= 'table' then return end
   CreateThread(function()
-    local r = rpc('crew.createScreen', { name = tostring(data.name or ''), tag = tostring(data.label or ''), color = tostring(data.colorHex or ''),
+    local r = rpc('crew.createScreen', { name = tostring(data.name or ''):sub(1, 40), label = tostring(data.label or ''):sub(1, 40), color = tostring(data.colorHex or ''),
       devise = tostring(data.motto or ''):sub(1, 200), requestId = requestId() })
     if r.ok then
       notify('VERT', 'Crew créé ! Ouvrez le menu avec F1.')
@@ -233,6 +236,19 @@ RegisterNUICallback('nui:activity-creation:submit', function(data, cb)
       FWUI.Close('crew-creation')
     end
   end)
+end)
+
+-- Montée de niveau du crew (serveur) : écran de Vision.
+local levelUpOpen = false
+RegisterNetEvent('fw:progression:crewLevel', function(payload)
+  if type(payload) ~= 'table' then return end
+  SendNUIMessage({ action = 'nui:crewLevelUp:show', data = payload })
+  if not levelUpOpen then levelUpOpen = true; FWUI.Open('crew-levelup', { cursor = true }) end
+end)
+RegisterNUICallback('nui:crewLevelUp:close', function(_, cb)
+  cb('ok')
+  SendNUIMessage({ action = 'nui:crewLevelUp:hide' })
+  if levelUpOpen then levelUpOpen = false; FWUI.Close('crew-levelup') end
 end)
 
 -- Invitation reçue (notification serveur crew.invited) : rappel de la touche.

@@ -2,7 +2,7 @@
 // pages), branché sur NOS modules : configuration à chaud (packages/domain/src/config), Permissions, Items, Serveur.
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6';
-import { LuHouse, LuLoaderCircle, LuGamepad2, LuShield, LuServer, LuDrama, LuRoute, LuSiren, LuCar, LuPackage, LuShirt, LuScrollText, LuSun, LuUsers, LuFlag, LuHeartPulse, LuLock } from 'react-icons/lu';
+import { LuHouse, LuLoaderCircle, LuGamepad2, LuShield, LuServer, LuDrama, LuRoute, LuSiren, LuCar, LuPackage, LuShirt, LuScrollText, LuSun, LuUsers, LuFlag, LuHeartPulse, LuLock, LuVault, LuTrophy } from 'react-icons/lu';
 import { FaDiscord } from 'react-icons/fa6';
 import GestionFrame from './components/GestionFrame';
 import GestionDashboard from './components/GestionDashboard/GestionDashboard';
@@ -41,7 +41,7 @@ interface Props {
 }
 
 const ICONS: Record<string, JSX.Element> = {
-    loader: <LuLoaderCircle />, discord: <FaDiscord />, gamepad: <LuGamepad2 />, mask: <LuDrama />, route: <LuRoute />, police: <LuSiren />, car: <LuCar />, shirt: <LuShirt />, sun: <LuSun />, heart: <LuHeartPulse />, lock: <LuLock />,
+    loader: <LuLoaderCircle />, discord: <FaDiscord />, gamepad: <LuGamepad2 />, mask: <LuDrama />, route: <LuRoute />, police: <LuSiren />, car: <LuCar />, shirt: <LuShirt />, sun: <LuSun />, heart: <LuHeartPulse />, lock: <LuLock />, house: <LuHouse />, vault: <LuVault />, trophy: <LuTrophy />,
 };
 export const PERMISSIONS_PAGE = 10;
 export const SERVER_PAGE = 11;

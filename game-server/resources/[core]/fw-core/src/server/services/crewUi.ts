@@ -7,6 +7,8 @@ import * as sessions from './sessions.ts';
 import * as crews from './crews.ts';
 import * as vehicles from './vehicles.ts';
 import { audit } from './audit.ts';
+import * as progression from './progression.ts';
+import { progressOf } from '@domain/character/progression.ts';
 import { CREW_PERMISSIONS, isPermission, type CrewPermission } from '@domain/crews/permissions.ts';
 
 /** Palette de Vision (staticData de l'écran de création). */
@@ -37,8 +39,8 @@ export async function radial(characterId: number) {
   const ctx = await crews.loadMemberContext(characterId);
   if (!ctx) return null;
   const c = await db.single<{ name: string; tag: string; color_primary: string; level: number; xp: number }>('SELECT name, tag, color_primary, level, xp FROM crews WHERE id = ?', [ctx.crewId]);
-  const next = (Number(c?.level ?? 1)) * 1000;
-  return { crew: c?.name ?? 'Crew', tag: c?.tag ?? '', color: c?.color_primary ?? '#33963C', level: Number(c?.level ?? 1), xp: Number(c?.xp ?? 0), next,
+  const pr = progressOf(Number(c?.xp ?? 0), progression.crewCurve());
+  return { crew: c?.name ?? 'Crew', tag: c?.tag ?? '', color: c?.color_primary ?? '#33963C', level: pr.level, xp: pr.current, next: pr.needed,
     role: ctx.role.name, canManage: ctx.can('members.manage_roles') || ctx.can('crew.settings') || ctx.can('members.kick'), canInvite: ctx.can('members.invite') };
 }
 
@@ -122,9 +124,19 @@ export async function moveMember(characterId: number, targetId: number, up: bool
   return { ok: true, newRole: next.name };
 }
 
-/** Création depuis l'écran Vision : « Nom » = nom du crew, « Label » = tag (2 à 5 caractères). */
-export async function createFromScreen(characterId: number, name: string, tag: string, colorHex: string, devise: string, requestId: string, now: number) {
-  const r = await crews.create(characterId, name.trim(), tag.trim().toUpperCase(), requestId, now);
+/** Tag (2 à 5 lettres / chiffres en majuscules) déduit d'un texte : « Momo » → MOMO, « La menace » → LAMEN. */
+export function tagFrom(text: string): string {
+  // Les accents sont retirés par la décomposition NFD ; tout ce qui n'est pas A-Z / 0-9 disparaît ensuite.
+  return text.normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+}
+
+/** Création depuis l'écran Vision : « Label » = nom affiché du crew (sinon « Nom »), tag déduit du « Nom ». */
+export async function createFromScreen(characterId: number, rawName: string, label: string, colorHex: string, devise: string, requestId: string, now: number) {
+  const name = (label.trim().length >= 3 ? label : rawName).trim().replace(/\s+/g, ' ');
+  let tag = tagFrom(rawName);
+  if (tag.length < 2) tag = tagFrom(name);
+  if (tag.length < 2) throw new RpcError('INVALID_NAME');
+  const r = await crews.create(characterId, name, tag, requestId, now);
   const ctx = await crews.loadMemberContext(characterId);
   if (ctx) {
     const color = CREW_COLORS.includes(colorHex) ? colorHex : CREW_COLORS[0];

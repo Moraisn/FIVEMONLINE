@@ -16,6 +16,7 @@ import * as police from './police.ts';
 import * as missions from './missions.ts';
 import * as staff from './staff.ts';
 import { audit } from './audit.ts';
+import * as properties from './properties.ts';
 import { arrestProgress, escapeFailedRemaining, fine, sentenceMs, workReduce } from '@domain/police/arrest.ts';
 import { splitPayment } from '@domain/character/death.ts';
 
@@ -101,6 +102,7 @@ async function imprison(src: number, characterId: number, ms: number, reason: st
   surrender.delete(src);
   police.clear(src, 'jail');
   disarm(src);
+  if (properties.insideOf(src)) properties.exit(src, true); // sortir de l'intérieur instancié
   teleport(src, settings().inside);
   push(src);
 }

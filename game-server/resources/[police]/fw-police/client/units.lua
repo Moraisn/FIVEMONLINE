@@ -8,7 +8,9 @@ local core = exports['fw-core']
 
 local SPAWN_MIN, SPAWN_MAX = 120.0, 220.0  -- apparition hors de vue, sur la route
 local DESPAWN_DISTANCE = 450.0
-local FOOT_DISTANCE = 35.0                 -- en dessous : les agents descendent et combattent
+local FOOT_DISTANCE = 35.0                 -- en dessous : les agents descendent (arrestation ou combat)
+local DRIVEBY_DISTANCE = 45.0              -- 2 ★ et plus : le passager tire pendant la poursuite
+local FIRE_LEVEL = 2                       -- à partir de ce niveau, la police ouvre le feu
 
 local incident = nil                       -- données serveur
 local units = {}                           -- { veh, peds = {...} }
@@ -84,7 +86,10 @@ local function spawnUnit(level, target)
     SetPedArmour(ped, level >= 4 and 100 or 40)
     SetPedAccuracy(ped, 25 + level * 6)
     SetPedCombatAttributes(ped, 46, true)   -- toujours combattre
+    SetPedCombatAttributes(ped, 2, true)    -- tirs depuis le véhicule autorisés (utilisés à partir de 2 ★)
     SetPedCombatAbility(ped, level >= 4 and 2 or 1)
+    -- 1 ★ : pas de réaction de combat spontanée (arrestation, pas de tir) ; levé dès 2 ★.
+    SetBlockingOfNonTemporaryEvents(ped, level < FIRE_LEVEL)
     SetPedKeepTask(ped, true)
     unit.peds[#unit.peds + 1] = ped
   end
@@ -156,15 +161,37 @@ CreateThread(function()
         local u = spawnUnit(incident.level or 1, target)
         if u then units[#units + 1] = u end
       end
-      -- À courte distance d'un suspect à pied : combat.
-      if not IsPedInAnyVehicle(target, false) then
-        for _, u in ipairs(units) do
-          if not u.engaged and DoesEntityExist(u.veh) and #(GetEntityCoords(u.veh) - tpos) < FOOT_DISTANCE then
-            u.engaged = true -- ordre donné une seule fois par unité
-            for _, p in ipairs(u.peds) do
+      -- Comportement selon le niveau (réévalué à chaque tour, ordre redonné seulement si le mode change) :
+      --   1 ★ : à pied près du suspect → approche arme pointée, sans tirer (arrestation) ;
+      --   2 ★ et plus : à pied → combat ; suspect en véhicule → le passager tire pendant que le conducteur poursuit.
+      local level = incident.level or 1
+      local onFoot = not IsPedInAnyVehicle(target, false)
+      for _, u in ipairs(units) do
+        if DoesEntityExist(u.veh) then
+          local d = #(GetEntityCoords(u.veh) - tpos)
+          local mode = u.mode or 'chase'
+          if level >= FIRE_LEVEL then
+            if onFoot and d < FOOT_DISTANCE then mode = 'combat'
+            elseif not onFoot and d < DRIVEBY_DISTANCE and mode ~= 'combat' then mode = 'driveby'
+            elseif mode == 'arrest' then mode = 'combat' end
+          elseif onFoot and d < FOOT_DISTANCE then
+            mode = 'arrest'
+          end
+          if mode ~= u.mode then
+            u.mode = mode
+            for i, p in ipairs(u.peds) do
               if DoesEntityExist(p) and not IsEntityDead(p) then
-                TaskLeaveVehicle(p, u.veh, 256)
-                TaskCombatPed(p, target, 0, 16)
+                SetBlockingOfNonTemporaryEvents(p, mode == 'arrest' or mode == 'chase' and level < FIRE_LEVEL)
+                if mode == 'combat' then
+                  if IsPedInAnyVehicle(p, false) then TaskLeaveVehicle(p, u.veh, 256) end
+                  TaskCombatPed(p, target, 0, 16)
+                elseif mode == 'arrest' then
+                  if IsPedInAnyVehicle(p, false) then TaskLeaveVehicle(p, u.veh, 256) end
+                  -- Marche vers le suspect en le tenant en joue, sans tirer (5e argument = false).
+                  TaskGoToEntityWhileAimingAtEntity(p, target, target, 2.0, false, 1.0, 1.0, true, false, joaat('FIRING_PATTERN_FULL_AUTO'))
+                elseif mode == 'driveby' and i > 1 then
+                  TaskCombatPed(p, target, 0, 16) -- passager : tirs depuis le véhicule
+                end
               end
             end
           end

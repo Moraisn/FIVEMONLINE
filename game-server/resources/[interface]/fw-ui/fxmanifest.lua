@@ -28,4 +28,5 @@ client_scripts {
   'client/crew.lua',
   'client/context.lua',
   'client/death.lua',
+  'client/properties.lua',
 }

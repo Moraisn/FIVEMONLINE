@@ -20,6 +20,10 @@ import OrgaManagement from './features/orgaManagement/orgaManagement';
 import ActivityCreationMenu from './features/activityCreationMenu';
 import ContextMenu from './features/contextMenu';
 import DeathScreen from './features/deathscreen';
+import CrewLevelUp from './features/CrewLevelUp';
+import PropertyAgency from '../properties/PropertyAgency';
+import PropertyInterior from '../properties/PropertyInterior';
+import HeistBoard from '../properties/HeistBoard';
 import { startNotifyBridge } from './fwNotifyBridge';
 
 startNotifyBridge();
@@ -40,6 +44,10 @@ export function VisionScreens() {
       <ActivityCreationMenu />
       <ContextMenu />
       <DeathScreen />
+      <CrewLevelUp />
+      <PropertyAgency />
+      <PropertyInterior />
+      <HeistBoard />
       <Notifications visible />
     </>
   );

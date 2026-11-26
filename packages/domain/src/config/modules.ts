@@ -2,6 +2,7 @@
 // une permission `gestion.<clé>` et une visibilité : `public` (diffusé à tous les clients) ou serveur uniquement.
 // Ajouter une variable modifiable = ajouter un champ ici ; serveur et interface suivent automatiquement.
 import { defaults, validateObject, type Fields } from './fields.ts';
+import { PROPERTY_TYPES } from '../properties/properties.ts';
 
 export interface ConfigModule {
   key: string;
@@ -112,6 +113,7 @@ MODULES.push({
         contactModel: { type: 'text', label: 'Modèle du contact', min: 0, max: 40, default: 'a_m_m_business_01' },
         contact: { type: 'position', label: 'Position du contact', heading: true },
         instanced: { type: 'bool', label: 'Instance privée (participants isolés des autres joueurs)', default: false },
+        heistOnly: { type: 'bool', label: 'Braquage uniquement (lancée depuis le tableau d’une planque, pas de contact)', default: false },
         maxPlayers: { type: 'int', label: 'Joueurs max. (meneur + crew)', min: 1, max: 8, default: 4 },
         timeLimitMinutes: { type: 'int', label: 'Temps limite', min: 1, max: 120, default: 20, unit: 'min' },
         reward: { type: 'int', label: 'Récompense de base', min: 0, max: 1_000_000, default: 8000, unit: '$' },
@@ -298,6 +300,143 @@ MODULES.push({
     escapePoint: { type: 'position', label: 'Point d’évasion (brèche)', optional: true, help: 'Vide : mur sud-est de Bolingbroke.' },
     escapeHoldSeconds: { type: 'int', label: 'Durée pour forcer la brèche', min: 5, max: 300, default: 45, unit: 's' },
     escapeWindowMinutes: { type: 'int', label: 'Délai pour sortir du périmètre après la brèche', min: 1, max: 30, default: 4, unit: 'min' },
+  },
+});
+
+// Propriétés (D-120, modèle GTA Online : chacun son exemplaire, intérieur instancié). Intérieurs GTA chargés par
+// bob74_ipl ; positions extérieures par défaut approximatives (K-046), à placer avec « Ma position ».
+const LOW = { x: 265.94, y: -1007.18, z: -101.01, w: 0 };      // appartement bas de gamme
+const MID = { x: 346.55, y: -1012.85, z: -99.2, w: 357 };      // appartement moyen
+const HIGH = { x: -786.87, y: 315.76, z: 217.64, w: 0 };       // appartement haut de gamme (Eclipse Towers)
+const BUNKER = { x: 899.55, y: -3246.04, z: -98.04, w: 90 };
+const METH = { x: 996.92, y: -3200.7, z: -36.39, w: 270 };
+const COKE = { x: 1088.68, y: -3187.68, z: -38.99, w: 180 };
+const WEED = { x: 1066.01, y: -3183.38, z: -39.16, w: 90 };
+type V4 = { x: number; y: number; z: number; w: number };
+const st = (id: string, label: string, price: number, interior: V4 | null) => ({ id, label, price, interior });
+const up = (id: string, label: string, price: number, stashBonus: number) => ({ id, label, price, stashBonus });
+/** Styles d'intérieur par défaut selon la gamme (le premier est inclus dans le prix). */
+const STYLES: Record<string, ReturnType<typeof st>[]> = {
+  low: [st('standard', 'Standard', 0, null), st('equipe', 'Rénové', 45_000, MID), st('luxe', 'Haut de gamme', 220_000, HIGH)],
+  mid: [st('standard', 'Standard', 0, null), st('luxe', 'Haut de gamme', 160_000, HIGH)],
+  high: [st('moderne', 'Moderne', 0, null), st('epure', 'Épuré', 35_000, null), st('prestige', 'Prestige', 90_000, null)],
+  none: [],
+};
+const UPGRADES: Record<string, ReturnType<typeof up>[]> = {
+  home: [up('coffre-plus', 'Coffre agrandi (+100 kg)', 25_000, 100), up('coffre-max', 'Chambre forte (+250 kg)', 85_000, 250)],
+  heavy: [up('stockage-plus', 'Stockage étendu (+250 kg)', 120_000, 250), up('stockage-max', 'Entrepôt sécurisé (+500 kg)', 300_000, 500)],
+};
+const prop = (id: string, label: string, type: string, price: number, entrance: { x: number; y: number; z: number }, interior: V4, stashWeight: number, crewAllowed = true, styles = 'none') =>
+  ({ id, label, type, price, entrance, interior, exit: null, stashWeight, crewAllowed, minLevel: type === 'bunker' || type === 'lab' ? 10 : 0, maxPerOwner: 1, enabled: true,
+    styles: STYLES[styles], upgrades: type === 'bunker' || type === 'lab' ? UPGRADES.heavy : UPGRADES.home });
+MODULES.push({
+  key: 'properties', page: 18, category: 'gameplay', icon: 'house', public: true,
+  label: 'Propriétés',
+  description: 'Maisons, appartements, planques (tableau des gros braquages), bunkers, laboratoires. Chaque acheteur a son propre exemplaire et son intérieur instancié. Achat personnel ou sur la banque du crew.',
+  fields: {
+    resalePercent: { type: 'int', label: 'Revente : part du prix rendue', min: 0, max: 100, default: 50, unit: '%' },
+    maxPerOwner: { type: 'int', label: 'Biens maximum par joueur ou crew', min: 1, max: 50, default: 6 },
+    list: {
+      type: 'list', label: 'Biens', maxItems: 200, itemLabel: 'bien', titleField: 'label',
+      default: [
+        prop('apt-alta', 'Appartement — Alta Street', 'apartment', 95_000, { x: -269.9, y: -955.9, z: 31.2 }, MID, 100, false, 'mid'),
+        prop('apt-eclipse', 'Appartement — Eclipse Towers', 'apartment', 480_000, { x: -773.9, y: 312.0, z: 85.7 }, HIGH, 150, false, 'high'),
+        prop('house-mirror', 'Maison — Mirror Park', 'house', 260_000, { x: 1323.4, y: -583.1, z: 73.2 }, MID, 150, false, 'mid'),
+        prop('house-vinewood', 'Villa — Vinewood Hills', 'house', 750_000, { x: 346.4, y: 440.6, z: 147.7 }, HIGH, 250, false, 'high'),
+        prop('hideout-grove', 'Planque — Grove Street', 'hideout', 180_000, { x: 126.2, y: -1928.8, z: 21.4 }, LOW, 200, true, 'low'),
+        prop('hideout-delperro', 'Planque — Del Perro Heights', 'hideout', 620_000, { x: -1447.3, y: -537.7, z: 34.7 }, HIGH, 250, true, 'high'),
+        prop('bunker-senora', 'Bunker — Grand Senora', 'bunker', 1_150_000, { x: 1572.0, y: 2224.6, z: 78.3 }, BUNKER, 500),
+        prop('bunker-paleto', 'Bunker — Forêt de Paleto', 'bunker', 1_400_000, { x: -386.8, y: 4340.6, z: 56.1 }, BUNKER, 500),
+        prop('lab-meth-elysian', 'Labo de méthamphétamine — Elysian Island', 'lab', 820_000, { x: 860.9, y: -2361.5, z: 30.3 }, METH, 300),
+        prop('lab-coke-paleto', 'Labo de cocaïne — Paleto Bay', 'lab', 975_000, { x: 52.6, y: 6338.4, z: 31.4 }, COKE, 300),
+        prop('lab-weed-vinewood', 'Ferme de cannabis — Vinewood', 'lab', 690_000, { x: 102.1, y: 175.4, z: 104.6 }, WEED, 300),
+      ],
+      fields: {
+        id: { type: 'text', label: 'Identifiant', help: 'minuscules, chiffres, tirets — ne pas changer après des ventes', min: 3, max: 64, default: 'nouveau-bien' },
+        label: { type: 'text', label: 'Nom', min: 2, max: 60, default: 'Nouveau bien' },
+        type: { type: 'select', label: 'Type', options: PROPERTY_TYPES, default: 'apartment' },
+        price: { type: 'int', label: 'Prix', min: 0, max: 50_000_000, default: 100_000, unit: '$' },
+        entrance: { type: 'position', label: 'Porte (extérieur)' },
+        interior: { type: 'position', label: 'Arrivée à l’intérieur', heading: true },
+        exit: { type: 'position', label: 'Porte intérieure (vide = arrivée)', optional: true },
+        stashWeight: { type: 'int', label: 'Coffre', min: 0, max: 2000, default: 100, unit: 'kg' },
+        crewAllowed: { type: 'bool', label: 'Achetable par un crew', default: true },
+        minLevel: { type: 'int', label: 'Niveau du joueur requis', min: 0, max: 500, default: 0 },
+        maxPerOwner: { type: 'int', label: 'Exemplaires par propriétaire', min: 1, max: 1, default: 1 },
+        enabled: { type: 'bool', label: 'En vente', default: true },
+        styles: {
+          type: 'list', label: 'Styles d’intérieur (le premier est inclus dans le prix)', maxItems: 8, itemLabel: 'style', titleField: 'label',
+          fields: {
+            id: { type: 'text', label: 'Identifiant', min: 2, max: 30, default: 'style' },
+            label: { type: 'text', label: 'Nom', min: 2, max: 40, default: 'Nouveau style' },
+            price: { type: 'int', label: 'Supplément', min: 0, max: 50_000_000, default: 0, unit: '$' },
+            interior: { type: 'position', label: 'Intérieur (vide = intérieur du bien)', heading: true, optional: true },
+          },
+        },
+        upgrades: {
+          type: 'list', label: 'Améliorations', maxItems: 8, itemLabel: 'amélioration', feminine: true, titleField: 'label',
+          fields: {
+            id: { type: 'text', label: 'Identifiant', min: 2, max: 30, default: 'amelioration' },
+            label: { type: 'text', label: 'Nom', min: 2, max: 50, default: 'Nouvelle amélioration' },
+            price: { type: 'int', label: 'Prix', min: 0, max: 50_000_000, default: 10_000, unit: '$' },
+            stashBonus: { type: 'int', label: 'Coffre en plus', min: 0, max: 5000, default: 0, unit: 'kg' },
+          },
+        },
+      },
+    },
+  },
+});
+
+// Gros braquages (D-120) : préparations puis finale, lancées depuis le tableau d'une planque possédée.
+// Les missions référencées sont dans le module Missions (option « braquage uniquement »).
+MODULES.push({
+  key: 'heists', page: 19, category: 'illegal', icon: 'vault', public: true,
+  label: 'Gros braquages',
+  description: 'Braquages en plusieurs temps : missions de préparation puis finale (missions du module Missions marquées « braquage uniquement »). Lancement depuis le tableau d’une planque possédée.',
+  fields: {
+    list: {
+      type: 'list', label: 'Braquages', maxItems: 30, itemLabel: 'braquage', titleField: 'label',
+      default: [
+        { id: 'depot-paleto', label: 'Le casse du dépôt de Paleto', description: 'Un fourgon, du matériel de perçage, un repérage : puis le dépôt de Paleto Bay.',
+          preps: ['heist-paleto-fourgon', 'heist-paleto-perceuse', 'heist-paleto-reperage'], finale: 'heist-paleto-finale', minPlayers: 2, minLevel: 5, cooldownMinutes: 120, enabled: true },
+        { id: 'grand-coffre', label: 'Le grand coffre de Vinewood', description: 'Badges, explosifs, véhicules de fuite : la chambre forte du centre de Vinewood.',
+          preps: ['heist-coffre-badges', 'heist-coffre-explosifs', 'heist-coffre-fuite'], finale: 'heist-coffre-finale', minPlayers: 3, minLevel: 12, cooldownMinutes: 240, enabled: true },
+      ],
+      fields: {
+        id: { type: 'text', label: 'Identifiant', min: 3, max: 40, default: 'nouveau-braquage' },
+        label: { type: 'text', label: 'Nom', min: 2, max: 60, default: 'Nouveau braquage' },
+        description: { type: 'text', label: 'Présentation', max: 300, default: '', multiline: true },
+        preps: { type: 'textList', label: 'Préparations (identifiants de missions, dans l’ordre)', maxItems: 10, maxLength: 40, default: [] },
+        finale: { type: 'text', label: 'Finale (identifiant de mission)', min: 3, max: 40, default: 'finale' },
+        minPlayers: { type: 'int', label: 'Joueurs minimum pour la finale', min: 1, max: 8, default: 2 },
+        minLevel: { type: 'int', label: 'Niveau du meneur requis', min: 0, max: 500, default: 0 },
+        cooldownMinutes: { type: 'int', label: 'Recharge après la finale', min: 0, max: 10_080, default: 120, unit: 'min' },
+        enabled: { type: 'bool', label: 'Actif', default: true },
+      },
+    },
+  },
+});
+
+// Progression (XP / niveaux) des personnages et des crews.
+MODULES.push({
+  key: 'progression', page: 20, category: 'gameplay', icon: 'trophy', public: true,
+  label: 'Progression',
+  description: 'XP gagnée (missions, gros braquages, braquages de magasins), courbes de niveau des joueurs et des crews, prime versée au crew à chaque niveau.',
+  fields: {
+    enabled: { type: 'bool', label: 'Progression active', default: true },
+    xpMission: { type: 'int', label: 'XP par mission réussie', min: 0, max: 100_000, default: 100 },
+    xpPerThousand: { type: 'int', label: 'XP en plus par tranche de 1 000 $ de récompense', min: 0, max: 10_000, default: 10 },
+    xpHeistPrep: { type: 'int', label: 'Bonus XP : préparation de braquage', min: 0, max: 100_000, default: 250 },
+    xpHeistFinale: { type: 'int', label: 'Bonus XP : finale de braquage', min: 0, max: 1_000_000, default: 1500 },
+    xpRobbery: { type: 'int', label: 'XP par braquage de magasin terminé', min: 0, max: 100_000, default: 120 },
+    crewSharePercent: { type: 'int', label: 'Part de l’XP d’un membre reversée au crew', min: 0, max: 100, default: 50, unit: '%' },
+    playerBase: { type: 'int', label: 'Joueur : XP du niveau 1 → 2', min: 10, max: 1_000_000, default: 1000 },
+    playerGrowth: { type: 'number', label: 'Joueur : croissance par niveau', min: 1, max: 3, step: 0.05, default: 1.2 },
+    playerMaxLevel: { type: 'int', label: 'Joueur : niveau maximum', min: 2, max: 500, default: 100 },
+    crewBase: { type: 'int', label: 'Crew : XP du niveau 1 → 2', min: 10, max: 10_000_000, default: 5000 },
+    crewGrowth: { type: 'number', label: 'Crew : croissance par niveau', min: 1, max: 3, step: 0.05, default: 1.3 },
+    crewMaxLevel: { type: 'int', label: 'Crew : niveau maximum', min: 2, max: 500, default: 50 },
+    crewLevelReward: { type: 'int', label: 'Prime à la banque du crew par niveau (× niveau atteint)', min: 0, max: 10_000_000, default: 10000, unit: '$' },
   },
 });
 

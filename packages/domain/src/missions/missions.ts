@@ -31,6 +31,7 @@ export interface MissionDef {
   crewShare: number;         // 0..1, versé à la banque du crew si le meneur en a un
   cooldownMinutes: number;   // par joueur meneur
   steps: MissionStep[];
+  heistOnly?: boolean;       // lancée seulement depuis le tableau d'une planque (gros braquage, D-120)
 }
 
 export const MISSION_RULES = {

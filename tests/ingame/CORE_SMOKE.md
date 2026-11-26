@@ -199,3 +199,16 @@ Reporter chaque échec avec la sortie console serveur et F8 dans KNOWN_ISSUES.md
 4. Déconnexion / reconnexion : retour en cour, temps restant conservé (`jail_sentences`).
 5. Brèche (E, 45 s) : 2 ★ ; sortir du périmètre en < 4 min → libre avec 3 ★. Variante : attendre 4 min → +50 % de peine.
 6. Staff : /jail <id> 2 test, F10 → libérer.
+
+## 23. Propriétés et gros braquages
+1. Carte : blips des 11 biens. À une porte : « à vendre ». Acheter la planque de Grove Street (banque) ; solde débité (`property.buy`) ; « Entrer » → intérieur ; un autre joueur qui achète la même planque arrive dans SON intérieur (instance distincte).
+2. À l'intérieur : porte → coffre (déposer un objet, ressortir, revenir : objet présent) ; sortir. Déconnexion à l'intérieur → reconnexion devant la porte.
+3. Crew : acheter pour le crew (permission « acheter des propriétés ») ; un autre membre entre.
+4. Tableau (planque) : lancer « voler un fourgon » → sortie devant la porte, mission ; réussie → « Préparation terminée » ; finale grisée tant que les 3 ne sont pas faites ; finale réussie → paie, tableau remis à zéro, recharge.
+5. Revendre (taper VENDRE) avec le coffre plein → refus ; vide → +50 %.
+
+## 24. Progression
+1. Réussir une mission : notification « +XP » ; F1 affiche le niveau ; SQL `characters.xp`.
+2. Membre d'un crew : 50 % de l'XP au crew ; au passage de niveau, écran « niveau supérieur » + prime à la banque du crew (une seule fois).
+3. Bunker au niveau 1 : « Niveau insuffisant » ; braquage Paleto au niveau 1 : refusé.
+4. Créer un crew avec Nom « Momo », Label « La menace » : crew « La menace [MOMO] ».

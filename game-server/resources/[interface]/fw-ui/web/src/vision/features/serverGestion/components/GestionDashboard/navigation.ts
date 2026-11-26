@@ -1,8 +1,8 @@
 // fw : modules de notre Gestion (pages : packages/domain/src/config/modules.ts + 10 Permissions, 11 Serveur, 12 Items, 13 Logs, 14 Joueurs, 15 Crews).
 export const categories = [
     { id: 'general', modules: [10, 14, 15] },
-    { id: 'gameplay', modules: [3, 5, 6, 7, 8, 12, 16, 17] },
-    { id: 'illegal', modules: [4] },
+    { id: 'gameplay', modules: [3, 5, 6, 7, 8, 12, 16, 17, 18, 20] },
+    { id: 'illegal', modules: [4, 19] },
     { id: 'media', modules: [1] },
     { id: 'system', modules: [2, 9, 11, 13] },
 ] as const;

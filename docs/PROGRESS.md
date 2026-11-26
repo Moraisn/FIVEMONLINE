@@ -1,5 +1,25 @@
 # PROGRESS — Reprise du développement
 
+## État au 2026-11-26 (session 20 — agence immobilière, personnalisation, police à 2 ★)
+- **Agence immobilière** (nouvel écran, design « Nocturne », plus de menus VUI orange) : carte satellite GTA (Leaflet, 1 360 tuiles rapatriées sur notre CDN : `npm run cdn:map`), filtres par type, liste, fiche (prix, coffre, niveau requis, crew), **personnalisation** (style d'intérieur avec supplément et intérieur GTA différent, améliorations du coffre), total, achat perso / crew, **modification** d'un bien possédé (on ne paie que le nouveau), revente (double confirmation), GPS, « Entrer » quand on ouvre l'agence depuis la porte. Achat à distance : `/immobilier` (touche configurable).
+- **Panneau intérieur** (sortir, coffre, tableau, personnaliser) et **tableau des braquages** (onglets, cartes de préparation, finale verrouillée, recharge, niveau, joueurs) refaits au même style.
+- Serveur : `property.agency`, `property.customize`, achat avec `custom` ; migration 0010 (`owned_properties.customization`) ; intérieur et capacité du coffre selon la personnalisation. Gestion → Propriétés : styles et améliorations par bien.
+- **Police** : à 1 ★ les agents approchent arme pointée sans tirer (arrestation) ; à partir de 2 ★ ils ouvrent le feu, à pied, et le passager tire pendant les poursuites.
+- Tests 99/99, builds OK ; écrans vérifiés dans l'aperçu navigateur (données d'aperçu). **Rien testé en jeu.**
+
+## État au 2026-11-26 (session 19 — progression, correctif création de crew)
+- **Progression** : XP gagnée par chaque participant à la réussite d'une mission (100 + 10 par 1 000 $ de récompense), bonus préparation de braquage (+250) et finale (+1 500), braquage de magasin terminé (+120) ; 50 % reversés au crew. Courbes réglables (joueur 1 000 XP ×1,2 par niveau, max 100 ; crew 5 000 XP ×1,3, max 50). Montée de niveau : notification ; crew : prime à la banque du crew (10 000 $ × niveau, idempotente) + écran de montée de niveau de Vision pour les membres en ligne.
+- **Niveaux requis** : bunkers et labos niveau 10 ; « Casse du dépôt de Paleto » niveau 5, « Grand coffre » niveau 12 (meneur). Gestion → **Progression** (page 20) ; champ « niveau requis » dans Propriétés et Gros braquages. Niveau du joueur affiché dans le radial F1.
+- **Correctif (retour en jeu)** : créer un crew échouait (INVALID_PAYLOAD) quand le « Label » dépassait 5 caractères. Désormais « Label » = nom affiché du crew (sinon « Nom »), tag déduit du « Nom » (Momo → MOMO). Messages d'erreur explicites.
+- Domaine `character/progression.ts` (2 tests). Tests 98/98, builds OK. Progression non testée en jeu.
+
+## État au 2026-11-26 (session 18 — propriétés et gros braquages, D-120)
+- **Propriétés** (modèle GTA Online) : 11 biens préconfigurés (2 appartements, 2 maisons, 2 planques, 2 bunkers, 3 labos) avec intérieurs GTA (bob74_ipl) ; panneau à la porte (blip + marqueur) → menu : acheter (banque perso ou crew), entrer, revendre. Intérieur instancié par bien possédé, menu à la porte intérieure : sortir, **coffre** (inventaire Vision, poids par bien), **tableau des braquages** (planques). Déconnexion à l'intérieur → reprise devant la porte ; mort / arrestation à l'intérieur → sortie de l'instance.
+- **Gros braquages** : « Le casse du dépôt de Paleto » (3 préparations + finale 120 000 $, 2 joueurs min.) et « Le grand coffre de Vinewood » (3 préparations + finale 300 000 $, 3 joueurs min.) ; missions ajoutées au module Missions (`npm run seed:heists`, exécuté), invisibles chez les contacts ; le groupe présent dans la planque ressort et la mission démarre ; préparation cochée à la réussite, finale → remise à zéro + recharge (2 h / 4 h).
+- Gestion → **Propriétés** (page 18) et **Gros braquages** (page 19) ; option « braquage uniquement » dans Missions. Migration 0009 appliquée.
+- Domaines `properties/properties.ts` et `missions/heists.ts` (2 tests). Tests 96/96, builds OK. **Rien testé en jeu** ; positions extérieures approximatives (K-046).
+- Entreprises reportées (D-120). Reste : progression, garages de propriété, production des labos, puis la checklist en jeu.
+
 ## État au 2026-11-26 (session 17 — arrestation et prison, D-013)
 - **Arrestation par la police PNJ** (constat serveur chaque seconde) : agent à pied à ≤ 2,5 m d'un suspect immobile pendant 4 s, ou véhicule arrêté avec un agent à ≤ 7 m pendant 6 s, ou **reddition** (X, mains levées) avec un agent à ≤ 25 m pendant 3 s. Conséquences : amende (1 000 $ / ★, liquide puis banque, registre), recherche effacée, mission en cours échouée (marchandise saisie), arme rangée, transfert en cour de Bolingbroke.
 - **Peine** : 3 min (1 ★) à 12 min (5 ★), décomptée seulement en ligne, persistée (migration 0008 `jail_sentences`), reprise à la reconnexion. Sortie du périmètre sans évasion → ramené en cour. Pas d'arme en prison.

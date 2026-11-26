@@ -78,6 +78,9 @@ async function finish(run: MissionRun, status: 'success' | 'failed' | 'abandoned
   }
   await db.update('UPDATE mission_runs SET status = ?, fail_reason = ?, reward_total = ?, ended_at = ? WHERE id = ?',
     [status, reason, status === 'success' ? total : null, sqlTime(now), run.runId]);
+  for (const fn of finishListeners) {
+    try { await fn(run, status); } catch (e) { log.error('finish listener failed', { runId: run.runId, err: String(e) }); }
+  }
   audit({ actorType: 'SYSTEM', action: `mission.${status}`, targetType: 'MISSION_RUN', targetId: run.runId, details: { missionId: run.missionId, reason, total, payouts } });
   const bucket = buckets.get(run.runId);
   buckets.delete(run.runId);
@@ -92,8 +95,29 @@ async function finish(run: MissionRun, status: 'success' | 'failed' | 'abandoned
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 
-export async function startMission(src: number, characterId: number, missionId: string, now: number) {
-  const d = def(missionId);
+type FinishListener = (run: MissionRun, status: 'success' | 'failed' | 'abandoned') => void | Promise<void>;
+const finishListeners: FinishListener[] = [];
+/** Fin d'un run (gros braquages : progression des préparations). */
+export function onFinish(fn: FinishListener) { finishListeners.push(fn); }
+
+/** Participants potentiels autour du meneur (meneur + crew proche sans mission). */
+export function countNearbyCrew(src: number, crewId: number | null): number {
+  const p = sessions.serverPosition(src);
+  if (!p || crewId === null) return 1;
+  let n = 1;
+  for (const s of sessions.all()) {
+    if (s.src === src || s.crewId !== crewId || !s.characterId || byCharacter.has(s.characterId)) continue;
+    const q = sessions.serverPosition(s.src);
+    if (q && distance(p, q) <= MISSION_RULES.joinRadius) n++;
+  }
+  return n;
+}
+
+export async function startMission(src: number, characterId: number, missionId: string, now: number, fromBoard = false) {
+  const base = def(missionId);
+  // Missions de braquage : jamais depuis un contact ; depuis le tableau, le meneur n'a pas à être au contact.
+  if (base.heistOnly && !fromBoard) throw new RpcError('HEIST_ONLY');
+  const d = fromBoard ? { ...base, contact: posOf(src) } : base;
   const session = sessions.get(src);
   const crewId = session?.crewId ?? null;
   const leaderPos = posOf(src);

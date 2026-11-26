@@ -154,6 +154,13 @@ async function main() {
   console.log(`image de remplacement : ${placeholderEtag ?? 'aucune (404 réels)'}`);
   await pool(STATIC, get);
   console.log(`écran : ${fetched + skipped} fichiers`);
+  // Carte GTA (agence immobilière) : tuiles satellite, zooms 2 à 5.
+  if (process.argv.includes('--map')) {
+    const tiles: string[] = [];
+    for (let z = 2; z <= 5; z++) for (let x = 0; x < 2 ** z; x++) for (let y = 0; y < 2 ** z; y++) tiles.push(`vision-cdn-v2/assets/map/satelite/${z}/${x}/${y}.jpg`);
+    await pool(tiles, get);
+    console.log(`carte : ${tiles.length} tuiles demandées`);
+  }
   if (STATIC_ONLY) return writeManifestAndReport();
 
   for (const t of TYPES) {

@@ -14,6 +14,8 @@
     "cdn:mirror": "node --experimental-strip-types tools/cdn/mirror-vision.ts",
     "cdn:items": "node --experimental-strip-types tools/cdn/mirror-items.ts",
     "cdn:mirror:static": "node --experimental-strip-types tools/cdn/mirror-vision.ts --static",
+    "cdn:map": "node --experimental-strip-types tools/cdn/mirror-vision.ts --static --map",
+    "seed:heists": "node --experimental-strip-types tools/import/seed-heists.ts",
     "seed:test": "node --experimental-strip-types tools/import/seed-test-content.ts",
     "import:items": "node --experimental-strip-types tools/import/vision-items.ts",
     "migrate": "node --experimental-strip-types tools/migrate/run.ts",

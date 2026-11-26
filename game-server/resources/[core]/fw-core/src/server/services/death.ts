@@ -9,6 +9,7 @@ import * as sessions from './sessions.ts';
 import * as cfg from './config.ts';
 import * as money from './money.ts';
 import { audit } from './audit.ts';
+import * as properties from './properties.ts';
 import { medicalFee, nearestHospital, respawnRemaining, splitPayment, type Hospital } from '@domain/character/death.ts';
 
 const log = logger('death');
@@ -68,6 +69,7 @@ export async function respawn(src: number, characterId: number) {
     log.warn('medical fee failed', { characterId, err: String(e) }); // la réapparition n'est jamais bloquée par le paiement
   }
 
+  if (properties.insideOf(src)) properties.exit(src, true); // sortir de l'intérieur instancié
   const pos = sessions.serverPosition(src) ?? { x: 0, y: 0, z: 0, heading: 0 };
   const h = nearestHospital(pos, s.hospitals);
   const p = h?.position ?? { x: 298.6, y: -584.5, z: 43.3, w: 70 };

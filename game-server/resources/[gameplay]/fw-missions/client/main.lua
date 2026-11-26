@@ -59,7 +59,7 @@ local function loadDefs(value)
   for id in pairs(contacts) do deleteContact(id) end
   defs = {}
   for _, m in ipairs((type(value) == 'table' and value.list) or {}) do
-    if m.enabled and type(m.contact) == 'table' then defs[#defs + 1] = m end
+    if m.enabled and not m.heistOnly and type(m.contact) == 'table' then defs[#defs + 1] = m end
   end
 end
 loadDefs(GlobalState['fw:cfg:missions'])
