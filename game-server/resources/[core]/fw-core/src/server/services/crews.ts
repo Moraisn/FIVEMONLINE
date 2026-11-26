@@ -15,6 +15,27 @@ import {
   type CrewPermission, type CrewPolicy, type CrewRole,
 } from '@domain/crews/permissions.ts';
 import { ulid } from '@domain/util/ulid.ts';
+import { KeyedMutex } from '@domain/util/keyed-mutex.ts';
+
+/**
+ * Sérialise les opérations sensibles d'un même crew (retraits, votes, grades, exclusions) dans ce processus :
+ * le contrôle des permissions/plafonds et l'écriture ne peuvent plus être entrelacés (K-014, K-015).
+ */
+const crewLocks = new KeyedMutex();
+
+export async function withCrewLock<T>(characterId: number, fn: (ctx: MemberContext) => Promise<T>): Promise<T> {
+  const first = await loadMemberContext(characterId);
+  if (!first) throw new RpcError('NOT_IN_CREW');
+  return crewLocks.run(`crew:${first.crewId}`, async () => {
+    const ctx = await loadMemberContext(characterId); // relu sous verrou
+    if (!ctx || ctx.crewId !== first.crewId) throw new RpcError('CONFLICT_RETRY');
+    return fn(ctx);
+  });
+}
+
+export function withCrewIdLock<T>(crewId: number, fn: () => Promise<T>): Promise<T> {
+  return crewLocks.run(`crew:${crewId}`, fn);
+}
 
 interface RoleRow { id: number; name: string; rank_order: number; is_founder: number; permissions: string; spend_limit_per_tx: number; spend_limit_per_day: number }
 
@@ -172,8 +193,11 @@ export async function respond(characterId: number, invitationId: number, accept:
     [accept ? 'accepted' : 'declined', invitationId, characterId]);
   if (won !== 1) throw new RpcError('NO_INVITATION');
   if (!accept) return { declined: true };
-
   const crewId = Number(inv.crew_id);
+  return withCrewIdLock(crewId, () => join(characterId, crewId, invitationId, now));
+}
+
+async function join(characterId: number, crewId: number, invitationId: number, now: number) {
   const lowest = (await roles(crewId)).sort((a, b) => b.rankOrder - a.rankOrder)[0];
   if (!lowest) throw new RpcError('CREW_NOT_FOUND');
   try {
@@ -204,9 +228,12 @@ async function targetContext(actor: MemberContext, targetId: number): Promise<Me
   return t;
 }
 
-export async function kick(actorId: number, targetId: number, now: number) {
-  const actor = await loadMemberContext(actorId);
-  if (!actor) throw new RpcError('NOT_IN_CREW');
+export function kick(actorId: number, targetId: number, now: number) {
+  return withCrewLock(actorId, (actor) => kickLocked(actor, targetId, now));
+}
+
+async function kickLocked(actor: MemberContext, targetId: number, now: number) {
+  const actorId = actor.characterId;
   const target = await targetContext(actor, targetId);
   if (!actor.can('members.kick') || !canManageRole(actor.role, target.role)) throw new RpcError('NO_PERMISSION');
   // Condition sur le grade lu : si le grade a changé entre-temps, rien n'est supprimé.
@@ -220,9 +247,12 @@ export async function kick(actorId: number, targetId: number, now: number) {
   return { ok: true };
 }
 
-export async function leave(characterId: number, now: number) {
-  const ctx = await loadMemberContext(characterId);
-  if (!ctx) throw new RpcError('NOT_IN_CREW');
+export function leave(characterId: number, now: number) {
+  return withCrewLock(characterId, (ctx) => leaveLocked(ctx, now));
+}
+
+async function leaveLocked(ctx: MemberContext, now: number) {
+  const characterId = ctx.characterId;
   // Fondateur : transfert obligatoire. La dissolution attend la règle de répartition des actifs (TASKS V-4).
   if (ctx.role.isFounder) throw new RpcError('FOUNDER_MUST_TRANSFER');
   await db.query('DELETE FROM crew_members WHERE character_id = ? AND crew_id = ?', [characterId, ctx.crewId]);
@@ -232,9 +262,12 @@ export async function leave(characterId: number, now: number) {
   return { ok: true };
 }
 
-export async function setRole(actorId: number, targetId: number, roleId: number) {
-  const actor = await loadMemberContext(actorId);
-  if (!actor) throw new RpcError('NOT_IN_CREW');
+export function setRole(actorId: number, targetId: number, roleId: number) {
+  return withCrewLock(actorId, (actor) => setRoleLocked(actor, targetId, roleId));
+}
+
+async function setRoleLocked(actor: MemberContext, targetId: number, roleId: number) {
+  const actorId = actor.characterId;
   const target = await targetContext(actor, targetId);
   const newRole = (await roles(actor.crewId)).find((r) => r.id === roleId);
   if (!newRole) throw new RpcError('ROLE_NOT_FOUND');
@@ -248,9 +281,12 @@ export async function setRole(actorId: number, targetId: number, roleId: number)
   return { ok: true };
 }
 
-export async function transferLeadership(founderId: number, successorId: number) {
-  const f = await loadMemberContext(founderId);
-  if (!f) throw new RpcError('NOT_IN_CREW');
+export function transferLeadership(founderId: number, successorId: number) {
+  return withCrewLock(founderId, (f) => transferLocked(f, successorId));
+}
+
+async function transferLocked(f: MemberContext, successorId: number) {
+  const founderId = f.characterId;
   if (!f.role.isFounder) throw new RpcError('NO_PERMISSION');
   const s = await targetContext(f, successorId);
   const second = (await roles(f.crewId)).filter((r) => !r.isFounder).sort((a, b) => a.rankOrder - b.rankOrder)[0];

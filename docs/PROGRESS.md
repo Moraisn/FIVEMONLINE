@@ -1,6 +1,22 @@
 # PROGRESS — Reprise du développement
 
-## État au 2026-11-26 (session 2 — core)
+## État au 2026-11-26 (session 3 — interface et robustesse)
+**Phase 1 ≈ 55 %.** Toujours aucun test en jeu (environnement en cours d'installation par l'équipe).
+
+### Fait en session 3
+- **T-12** : verrou par crew (`packages/domain/src/util/keyed-mutex.ts`, 3 tests) appliqué aux retraits, votes, grades, exclusions, départs, transferts et adhésions → K-014/K-015 corrigés.
+- **Soldes temps réel** : le serveur pousse `fw:money:balances` après chaque mouvement (y compris `Reward`/`Charge`).
+- **fw-ui** (`game-server/resources/[interface]/fw-ui`) : HUD argent + variation animée, puce de crew (couleur du crew), étoiles de recherche avec gyrophare, notifications, pile de focus NUI (exports `Open`/`Close`/`HasFocus`, Échap ferme toujours), proxy RPC NUI → fw-core, réglages « animations réduites / transparence réduite ».
+- Prévisualisation : `.claude/launch.json` (« fw-ui », `vite preview` port 4173) ; `http://localhost:4173/?mock` ouvre un panneau de données fictives.
+
+### Vérifications réellement exécutées
+- `npm test` : **54/54** · `tsc` fw-core : 0 erreur · `tsc` + `vite build` fw-ui : OK (JS 264 Ko, 86 Ko gzip).
+- Rendu du HUD vérifié dans le navigateur intégré (1280×720, données fictives) : crew, soldes, variation, 3 étoiles, notification ; aucune erreur console. **Pas vérifié dans le CEF de FiveM.**
+
+### Prochaine tâche
+Créateur de personnage (fw-character : NUI + caméras + natives d'apparence) branché sur `character.create`, puis écran de chargement.
+
+## Session 2 — core
 **Phase 0 ≈ 80 % · Phase 1 ≈ 45 %.** Rien n'est validé en jeu. L'environnement FXServer/MariaDB est en cours d'installation par l'équipe.
 
 ### Fait en session 2

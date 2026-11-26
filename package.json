@@ -12,7 +12,8 @@
     "sim": "node --experimental-strip-types tools/economy-sim/run.ts",
     "migrate": "node --experimental-strip-types tools/migrate/run.ts",
     "build:core": "npm --prefix \"game-server/resources/[core]/fw-core\" run build",
-    "typecheck:core": "npm --prefix \"game-server/resources/[core]/fw-core\" run typecheck"
+    "build:ui": "npm --prefix \"game-server/resources/[interface]/fw-ui/web\" run build",
+    "typecheck:core":"npm --prefix \"game-server/resources/[core]/fw-core\" run typecheck"
   },
   "devDependencies": {
     "mysql2": "3.11.5"

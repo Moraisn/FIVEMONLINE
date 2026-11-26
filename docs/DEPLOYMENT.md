@@ -36,9 +36,12 @@ $env:FW_DB_URL = "mysql://fw_game:MOTDEPASSE@127.0.0.1:3306/fw"
 ```powershell
 npm run migrate
 ```
-4. Compiler le core (le fichier `dist/server.js` n'est pas versionné) :
+4. Compiler le core et l'interface (les dossiers `dist/` ne sont pas versionnés ; `npm install` préalable dans `fw-ui/web`) :
 ```powershell
 npm run build:core
+```
+```powershell
+npm run build:ui
 ```
 5. Copier `config/secrets.example.cfg` en `secrets.cfg`, renseigner `sv_licenseKey`, `mysql_connection_string` (même base), `fw_ip_salt`.
 6. Ne PAS démarrer `spawnmanager` (fw-core gère l'apparition). Lancer FXServer avec `+exec config/server.cfg`.

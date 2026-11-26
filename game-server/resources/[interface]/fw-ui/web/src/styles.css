@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --crew-accent: #ff3d6e;
+  --glass: rgba(14, 16, 23, 0.72);
+  --hairline: rgba(255, 255, 255, 0.08);
+}
+
+/* NUI : fond transparent, aucune sélection de texte, aucun défilement. */
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: Inter, sans-serif;
+  color: #f2f0ea;
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--hairline);
+}
+
+/* Option « réduire la transparence » (accessibilité / performances). */
+.reduce-transparency .glass {
+  background: rgba(14, 16, 23, 0.94);
+  backdrop-filter: none;
+}
+
+/* Gyrophare des étoiles de recherche. */
+@keyframes siren {
+  0% { fill: #ff2e3a; }
+  50% { fill: #2e7bff; }
+}
+
+/* Fond de prévisualisation navigateur (mode dev uniquement) : simule une scène de nuit derrière le HUD. */
+.dev-backdrop {
+  background:
+    radial-gradient(1200px 500px at 70% 110%, rgba(255, 61, 110, 0.25), transparent 60%),
+    radial-gradient(900px 400px at 15% 100%, rgba(46, 123, 255, 0.22), transparent 60%),
+    linear-gradient(180deg, #0b0f1d 0%, #1a1f33 55%, #2a2238 100%);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ombre portée lisible sur n'importe quel décor du jeu, sans panneau. */
+.hud-shadow {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45);
+}

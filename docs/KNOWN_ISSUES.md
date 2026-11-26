@@ -14,8 +14,9 @@
 | K-010 | Moyenne | Simulateur : ratio puits/sources ~5 % pour crews de 15–30 (inflation probable) ; modèle simplifié (pas de marché, pas de risques). | V-6 |
 | K-011 | Basse | `fw-phone-bridge` : crédits/débits LB Phone refusés tant que la contrepartie n'est pas définie (évite la création d'argent). | T-09 |
 | K-013 | Basse | Coordonnées des agences bancaires (dépôt/retrait) approximatives, à relever en jeu. | test CORE_SMOKE 2.2 |
-| K-014 | Moyenne | Plafond journalier de retrait crew : contrôle puis écriture non atomiques → deux retraits simultanés du même membre peuvent dépasser le plafond (le solde, lui, ne peut pas devenir négatif). Atténué par le rate-limit. | verrou sur la ligne du membre ou contrôle dans la procédure |
-| K-015 | Basse | Changement de grade / exclusion pendant une opération d'argent : fenêtre de quelques ms entre la lecture des permissions et l'écriture. | idem K-014 |
+| K-014 | Basse | ~~Plafond journalier non atomique~~ → **corrigé** : opérations d'un même crew sérialisées par un verrou par crew (`KeyedMutex`, testé). Limite : protège un seul processus fw-core ; un autre service écrivant sur la banque d'un crew devra passer par fw-core. | — |
+| K-015 | Basse | ~~Changement de grade pendant une opération~~ → **corrigé** par le même verrou (retraits, votes, grades, exclusions, départs, transferts, adhésions). | — |
+| K-018 | Moyenne | fw-ui : version exacte du CEF de FiveM non confirmée (build ciblant Chrome 103) ; `backdrop-filter` et polices à vérifier en jeu. Rendu vérifié uniquement dans un navigateur de bureau. | test en jeu |
 | K-016 | Basse | Création de crew : en cas d'échec après paiement, le crew partiel est marqué `dissolved` et renommé, puis remboursé (compensation) — laisse une ligne orpheline. | acceptable |
 | K-017 | Info | Dissolution de crew non disponible (le fondateur seul ne peut pas quitter) en attente de V-4. | V-4 |
 | K-012 | Basse | Rapport d'activité AFK basé sur un indice client (falsifiable par un client modifié) ; à recouper avec la position serveur. | Phase 1 |

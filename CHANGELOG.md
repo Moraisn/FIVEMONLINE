@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.2.0] — 2026-11-26 — Interface et robustesse
+### Ajouté
+- Ressource `fw-ui` : React 18 + Vite 5 + Tailwind 3 + Framer Motion, tokens du design system, polices locales (OFL).
+  HUD (argent liquide/banque avec variation animée, crew, étoiles de recherche), notifications, pile de focus NUI, proxy RPC, mode « animations réduites ».
+- Outils de prévisualisation navigateur (`?mock`, données fictives signalées, inactifs dans FiveM).
+- Soldes poussés au client après chaque mouvement d'argent (`fw:money:balances`).
+### Corrigé
+- K-014/K-015 : opérations d'un même crew sérialisées (`KeyedMutex`).
+
 ## [0.1.0] — 2026-11-26 — Core
 ### Ajouté
 - fw-core en couches (core / repo / services), RPC à schéma strict et rate-limit par route, planificateur unique, bus d'événements.

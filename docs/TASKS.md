@@ -14,11 +14,11 @@
 - [x] T-02 Runner de migrations (`tools/migrate/run.ts`) — écrit et testé unitairement, jamais exécuté contre une base.
 - [x] T-03 Compilation et typecheck de fw-core.
 - [ ] T-11 Dérouler `tests/ingame/CORE_SMOKE.md` (dépend de T-01).
-- [ ] T-12 Corriger K-014/K-015 (plafond journalier et permissions vérifiés dans la même transaction que l'écriture).
+- [x] T-12 Corriger K-014/K-015 (plafond journalier et permissions vérifiés dans la même transaction que l'écriture).
 - [ ] T-04 Tests d'intégration SQL du registre (concurrence réelle, rejeu, verrous) contre MariaDB.
 - [ ] T-05 Tests natifs prioritaires (liste dans NATIVE_RESEARCH).
-- [ ] T-06 fw-ui : squelette Vite + React + Tailwind + Motion, pile de focus NUI.
+- [x] T-06 fw-ui : squelette Vite + React + Tailwind + Motion, HUD argent/crew/étoiles, notifications, pile de focus NUI.
 - [ ] T-07 fw-character : créateur (hérédité, traits, vêtements) branché sur `character.create`.
-- [ ] T-08 Service crews SQL (création, invitations, grades, exclusion, transfert) reprenant `CrewRegistry`.
+- [x] T-08 Service crews SQL (création, invitations, grades, exclusion, transfert) reprenant `CrewRegistry`.
 - [ ] T-09 Implémenter la contrepartie des crédits/débits LB Phone (actuellement refusés).
 - [ ] T-10 Vérifier la forme exacte du `subject` des webhooks Tebex (`transaction_id`, `last_payment`) sur un webhook de test réel.

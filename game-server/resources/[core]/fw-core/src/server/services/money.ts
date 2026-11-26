@@ -6,7 +6,22 @@ import { RpcError } from '../core/rpc.ts';
 import * as ledger from '../repo/ledger.ts';
 import * as sessions from './sessions.ts';
 import { audit } from './audit.ts';
-import { loadMemberContext } from './crews.ts';
+import { loadMemberContext, withCrewLock } from './crews.ts';
+import { logger } from '../core/log.ts';
+
+const log = logger('money');
+
+/**
+ * Pousse les soldes à jour au client concerné s'il est en ligne (HUD). Non bloquant :
+ * l'interface ne calcule jamais un solde, elle affiche celui du serveur.
+ */
+export function pushBalances(characterId: number): void {
+  const src = sessions.srcOf(characterId);
+  if (src === null) return;
+  balances(characterId)
+    .then((b) => emitNet('fw:money:balances', src, b))
+    .catch((e) => log.warn('pushBalances failed', String(e)));
+}
 import { decideSpend } from '@domain/crews/permissions.ts';
 
 const DAY = 24 * 3_600_000;
@@ -60,6 +75,7 @@ export async function deposit(src: number, characterId: number, amount: number, 
     idempotencyKey: `bank.deposit:${characterId}:${requestId}`, reason: 'bank.deposit', origin: 'fw-core:money', actorCharacterId: characterId,
     postings: [{ accountId: a.cash, amount: -amount }, { accountId: a.bank, amount }],
   }));
+  pushBalances(characterId);
   return balances(characterId);
 }
 
@@ -70,6 +86,7 @@ export async function withdraw(src: number, characterId: number, amount: number,
     idempotencyKey: `bank.withdraw:${characterId}:${requestId}`, reason: 'bank.withdraw', origin: 'fw-core:money', actorCharacterId: characterId,
     postings: [{ accountId: a.bank, amount: -amount }, { accountId: a.cash, amount }],
   }));
+  pushBalances(characterId);
   return balances(characterId);
 }
 
@@ -85,7 +102,11 @@ export async function transfer(characterId: number, targetSrc: number, amount: n
     postings: [{ accountId: from.bank, amount: -amount }, { accountId: to.bank, amount }],
     metadata: { to: target },
   }));
-  if (!r.replayed) emitNet('fw:notify', targetSrc, { kind: 'money', key: 'bank.received', amount });
+  if (!r.replayed) {
+    emitNet('fw:notify', targetSrc, { kind: 'money', key: 'bank.received', amount });
+    pushBalances(target);
+  }
+  pushBalances(characterId);
   return balances(characterId);
 }
 
@@ -103,7 +124,11 @@ export async function giveCash(src: number, characterId: number, targetSrc: numb
     postings: [{ accountId: from.cash, amount: -amount }, { accountId: to.cash, amount }],
     metadata: { to: target },
   }));
-  if (!r.replayed) emitNet('fw:notify', targetSrc, { kind: 'money', key: 'cash.received', amount });
+  if (!r.replayed) {
+    emitNet('fw:notify', targetSrc, { kind: 'money', key: 'cash.received', amount });
+    pushBalances(target);
+  }
+  pushBalances(characterId);
   return balances(characterId);
 }
 
@@ -112,13 +137,17 @@ export async function giveCash(src: number, characterId: number, targetSrc: numb
 /** Récompense créée par le jeu (source monétaire). La clé doit identifier l'événement de façon unique. */
 export async function reward(characterId: number, amount: number, reason: string, key: string, origin: string) {
   const a = await personal(characterId);
-  return ledger.post({ idempotencyKey: key, reason, origin, actorCharacterId: characterId, postings: [{ accountId: await ledger.systemAccount('MINT'), amount: -amount }, { accountId: a.bank, amount }] });
+  const r = await ledger.post({ idempotencyKey: key, reason, origin, actorCharacterId: characterId, postings: [{ accountId: await ledger.systemAccount('MINT'), amount: -amount }, { accountId: a.bank, amount }] });
+  if (r.ok && !r.replayed) pushBalances(characterId);
+  return r;
 }
 
 /** Paiement vers le puits (achat PNJ, frais, amende). */
 export async function charge(characterId: number, from: 'cash' | 'bank', amount: number, reason: string, key: string, origin: string) {
   const a = await personal(characterId);
-  return ledger.post({ idempotencyKey: key, reason, origin, actorCharacterId: characterId, postings: [{ accountId: a[from], amount: -amount }, { accountId: await ledger.systemAccount('SINK'), amount }] });
+  const r = await ledger.post({ idempotencyKey: key, reason, origin, actorCharacterId: characterId, postings: [{ accountId: a[from], amount: -amount }, { accountId: await ledger.systemAccount('SINK'), amount }] });
+  if (r.ok && !r.replayed) pushBalances(characterId);
+  return r;
 }
 
 // ── Banque de crew ───────────────────────────────────────────────────────────
@@ -143,6 +172,7 @@ export async function crewDeposit(characterId: number, amount: number, requestId
     postings: [{ accountId: a.bank, amount: -amount }, { accountId: await crewAccount(ctx.crewId), amount }],
   }));
   audit({ actorType: 'PLAYER', actorId: characterId, action: 'crew.bank.deposit', targetType: 'crew', targetId: ctx.crewId, details: { amount } });
+  pushBalances(characterId);
   return crewBalance(characterId);
 }
 
@@ -150,9 +180,8 @@ export async function crewDeposit(characterId: number, amount: number, requestId
  * Retrait du crew vers le compte personnel. Permission, plafonds par transaction et par 24 h,
  * et validation collective au-delà du seuil — le tout relu en base à chaque appel.
  */
-export async function crewWithdraw(characterId: number, amount: number, requestId: string, now: number) {
-  const ctx = await loadMemberContext(characterId);
-  if (!ctx) throw new RpcError('NOT_IN_CREW');
+export function crewWithdraw(characterId: number, amount: number, requestId: string, now: number) {
+  return withCrewLock(characterId, async (ctx) => {
   const acc = await crewAccount(ctx.crewId);
   const spent = await ledger.debitedByActorSince(acc, characterId, now - DAY);
   const decision = decideSpend(ctx.role, 'bank.withdraw', amount, spent, ctx.policy);
@@ -171,7 +200,9 @@ export async function crewWithdraw(characterId: number, amount: number, requestI
     postings: [{ accountId: acc, amount: -amount }, { accountId: a.bank, amount }],
   }));
   audit({ actorType: 'PLAYER', actorId: characterId, action: 'crew.bank.withdraw', targetType: 'crew', targetId: ctx.crewId, details: { amount } });
+  pushBalances(characterId);
   return crewBalance(characterId);
+  });
 }
 
 export async function pendingApprovals(characterId: number) {
@@ -189,9 +220,8 @@ export async function pendingApprovals(characterId: number) {
  * Vote sur une dépense importante. Votants : membres ayant la permission d'origine, hors demandeur.
  * Exécution exactement une fois : passage pending→approved par compare-and-set, puis transaction idempotente.
  */
-export async function voteApproval(characterId: number, approvalId: number, vote: 'approve' | 'reject') {
-  const ctx = await loadMemberContext(characterId);
-  if (!ctx) throw new RpcError('NOT_IN_CREW');
+export function voteApproval(characterId: number, approvalId: number, vote: 'approve' | 'reject') {
+  return withCrewLock(characterId, async (ctx) => {
   const ap = await db.single<{ id: number; crew_id: number; requested_by: number; action: string; amount: number; status: string; expired: number }>(
     'SELECT id, crew_id, requested_by, action, amount, status, expires_at <= UTC_TIMESTAMP(3) AS expired FROM crew_spend_approvals WHERE id = ?', [approvalId]);
   if (!ap || ap.crew_id !== ctx.crewId) throw new RpcError('NOT_FOUND');
@@ -223,5 +253,7 @@ export async function voteApproval(characterId: number, approvalId: number, vote
   });
   await db.update("UPDATE crew_spend_approvals SET status = ? WHERE id = ?", [r.ok ? 'executed' : 'rejected', approvalId]);
   audit({ actorType: 'PLAYER', actorId: characterId, action: 'crew.approval.executed', targetType: 'crew', targetId: ap.crew_id, details: { approvalId, ok: r.ok } });
+  if (r.ok) pushBalances(ap.requested_by);
   return r.ok ? { status: 'executed' } : { status: 'failed', reason: r.error };
+  });
 }
