@@ -8,7 +8,7 @@ import { RpcError } from '../core/rpc.ts';
 import { logger } from '../core/log.ts';
 import { ulid } from '@domain/util/ulid.ts';
 import {
-  MISSION_RULES, arrive, distance, failureReason, interactBegin, interactFinish, rewardBase, splitMissionReward, start,
+  MISSION_RULES, arrive, distance, eliminateProgress, enemyCountOf, failureReason, interactBegin, interactFinish, rewardBase, splitMissionReward, start,
   type MissionDef, type MissionRun, type Vec3,
 } from '@domain/missions/missions.ts';
 import * as sessions from './sessions.ts';
@@ -23,6 +23,72 @@ const byCharacter = new Map<number, string>();       // personnage → runId
 const MISSION_BUCKET_BASE = 200_000;
 let bucketSeq = 0;
 const buckets = new Map<string, number>();
+
+// ── PNJ hostiles (étapes « eliminate ») : créés par le serveur (OneSync), suivis par le serveur ──
+const ENEMY_SPAWN_DISTANCE = 160;   // m : création quand un participant approche
+interface Enemies { step: number; ents: number[] }
+const enemies = new Map<string, Enemies>(); // runId → ennemis de l'étape en cours
+
+function clearEnemies(runId: string) {
+  const e = enemies.get(runId);
+  enemies.delete(runId);
+  for (const ent of e?.ents ?? []) if (DoesEntityExist(ent)) DeleteEntity(ent);
+}
+
+function spawnEnemies(run: MissionRun, s: MissionDef['steps'][number]) {
+  const n = enemyCountOf(s);
+  const model = GetHashKey(s.enemyModel || 'g_m_y_mexgoon_01');
+  const weapon = GetHashKey(s.enemyWeapon || 'WEAPON_PISTOL');
+  const ents: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+    const r = Math.max(2, Math.min(s.radius, 25) * (0.35 + Math.random() * 0.55));
+    const ent = CreatePed(4, model, s.position.x + Math.cos(a) * r, s.position.y + Math.sin(a) * r, s.position.z, Math.random() * 360, true, true);
+    if (!ent) continue;
+    SetEntityOrphanMode(ent, 2); // conservé même sans joueur propriétaire proche
+    GiveWeaponToPed(ent, weapon, 250, false, true);
+    if (s.enemyArmour) SetPedArmour(ent, Math.max(0, Math.min(100, s.enemyArmour)));
+    // L'IA (groupe hostile, combat) est appliquée par le client propriétaire de l'entité (fw-missions).
+    Entity(ent).state.set('fw:hostile', { runId: run.runId, accuracy: Math.max(0, Math.min(100, s.enemyAccuracy ?? 30)) }, true);
+    ents.push(ent);
+  }
+  enemies.set(run.runId, { step: run.step, ents });
+  log.info('mission enemies spawned', { runId: run.runId, count: ents.length });
+}
+
+/** Vivants = entités existantes avec de la vie (une entité disparue compte comme éliminée). */
+function aliveEnemies(e: Enemies) {
+  return e.ents.filter((ent) => DoesEntityExist(ent) && GetEntityHealth(ent) > 0).length;
+}
+
+async function tickEnemies(run: MissionRun, d: MissionDef, now: number) {
+  const s = d.steps[run.step];
+  const cur = enemies.get(run.runId);
+  if (cur && cur.step !== run.step) clearEnemies(run.runId);
+  if (!s || s.type !== 'eliminate') return;
+  let e = enemies.get(run.runId);
+  if (!e) {
+    const near = run.participants.some((c) => {
+      const src = sessions.srcOf(c);
+      const p = src !== null ? sessions.serverPosition(src) : null;
+      return !!p && distance(p, s.position) <= ENEMY_SPAWN_DISTANCE;
+    });
+    if (!near) return;
+    spawnEnemies(run, s);
+    e = enemies.get(run.runId)!;
+    push(run);
+    return;
+  }
+  const alive = aliveEnemies(e);
+  if (alive !== (e as Enemies & { lastAlive?: number }).lastAlive) { (e as Enemies & { lastAlive?: number }).lastAlive = alive; push(run); }
+  const r = eliminateProgress(run, d, e.ents.length, alive);
+  if (r.ok && r.value.step !== run.step) {
+    clearEnemies(run.runId);
+    const leaderSrc = sessions.srcOf(run.leader);
+    if (leaderSrc !== null) await afterStep(leaderSrc, run, r.value, d, now);
+    else { runs.set(r.value.runId, r.value); if (r.value.status === 'success') await finish(r.value, 'success', null, now); else push(r.value); }
+  }
+}
 
 function defs(): MissionDef[] {
   return cfg.get<{ list: MissionDef[] }>('missions').list ?? [];
@@ -47,6 +113,11 @@ function push(run: MissionRun) {
     runId: run.runId, missionId: run.missionId, label: d.label, stepIndex: run.step, stepCount: d.steps.length,
     step: step ? { type: step.type, label: step.label, position: step.position, radius: step.radius, interactSeconds: step.interactSeconds } : null,
     endsAt: run.startedAt + d.timeLimitMinutes * 60_000, carrier: run.carrier !== null ? sessions.srcOf(run.carrier) : null,
+    enemies: (() => {
+      const e = enemies.get(run.runId);
+      if (!e || e.step !== run.step) return null;
+      return { total: e.ents.length, alive: aliveEnemies(e), netIds: e.ents.filter((x) => DoesEntityExist(x)).map((x) => NetworkGetNetworkIdFromEntity(x)) };
+    })(),
   };
   for (const c of run.participants) {
     const src = sessions.srcOf(c);
@@ -56,6 +127,7 @@ function push(run: MissionRun) {
 
 async function finish(run: MissionRun, status: 'success' | 'failed' | 'abandoned', reason: string | null, now: number) {
   runs.delete(run.runId);
+  clearEnemies(run.runId);
   const d = defs().find((x) => x.id === run.missionId);
   let total = 0;
   const payouts: Record<string, number> = {};
@@ -117,6 +189,7 @@ export async function startMission(src: number, characterId: number, missionId: 
   const base = def(missionId);
   // Missions de braquage : jamais depuis un contact ; depuis le tableau, le meneur n'a pas à être au contact.
   if (base.heistOnly && !fromBoard) throw new RpcError('HEIST_ONLY');
+  if (base.board && base.board !== 'contact' && !fromBoard) throw new RpcError('BOARD_ONLY');
   const d = fromBoard ? { ...base, contact: posOf(src) } : base;
   const session = sessions.get(src);
   const crewId = session?.crewId ?? null;
@@ -213,7 +286,8 @@ export async function tick(now: number) {
       if (ped && GetEntityHealth(ped) <= 0) dead.push(c);
     }
     const reason = failureReason(run, d, now, dead, online);
-    if (reason) await finish(run, 'failed', reason, now).catch((e) => log.error('finish failed', String(e)));
+    if (reason) { await finish(run, 'failed', reason, now).catch((e) => log.error('finish failed', String(e))); continue; }
+    await tickEnemies(run, d, now).catch((e) => log.error('enemies tick failed', String(e)));
   }
 }
 

@@ -2,12 +2,12 @@
 // personnaliser (ouvre l'agence sur ce bien). Design « Nocturne ». Le serveur décide de tout.
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { LuDoorOpen, LuPackage, LuClipboardList, LuPaintbrush, LuX } from 'react-icons/lu';
+import { LuDoorOpen, LuPackage, LuClipboardList, LuPaintbrush, LuX, LuMonitor } from 'react-icons/lu';
 import { useNuiEvent } from '@hooks/nuiEvent';
 import { fetchNui } from '@hooks/fetchNui';
 import { TYPE_COLOR, TYPE_LABEL, type PropertyType } from './types';
 
-interface Info { ownedId: number; label: string; type: PropertyType; stash: boolean; heists: boolean; catalogKey?: string }
+interface Info { ownedId: number; label: string; type: PropertyType; stash: boolean; heists: boolean; board?: string | null; catalogKey?: string }
 
 export default function PropertyInterior() {
   const [info, setInfo] = useState<Info | null>(null);
@@ -24,6 +24,7 @@ export default function PropertyInterior() {
   const color = TYPE_COLOR[info.type] ?? '#F2F0EA';
   const items = [
     { id: 'exit', label: 'Sortir', hint: 'Retour devant la porte', icon: <LuDoorOpen size={20} />, show: true },
+    { id: 'computer', label: info.board === 'arcade' ? 'Borne d’arcade' : 'Ordinateur', hint: 'Missions disponibles depuis ce bien', icon: <LuMonitor size={20} />, show: !!info.board },
     { id: 'stash', label: 'Coffre', hint: 'Déposer ou reprendre des objets', icon: <LuPackage size={20} />, show: info.stash },
     { id: 'board', label: 'Tableau des braquages', hint: 'Préparations et finales', icon: <LuClipboardList size={20} />, show: info.heists },
     { id: 'customize', label: 'Personnaliser', hint: 'Style d’intérieur, améliorations', icon: <LuPaintbrush size={20} />, show: true },

@@ -325,6 +325,16 @@ async function history(accountId, limit = 50) {
   );
 }
 
+// ../../../../packages/domain/src/util/world.ts
+var WORLD_BOUNDS = { minX: -4600, maxX: 4800, minY: -4600, maxY: 8600, minZ: -250, maxZ: 2800 };
+function isInWorld(p) {
+  if (!p) return false;
+  const { x, y, z } = p;
+  if (![x, y, z].every((v) => typeof v === "number" && Number.isFinite(v))) return false;
+  const b = WORLD_BOUNDS;
+  return x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && z >= b.minZ && z <= b.maxZ;
+}
+
 // src/server/services/sessions.ts
 var bySrc = /* @__PURE__ */ new Map();
 var srcByCharacter = /* @__PURE__ */ new Map();
@@ -369,6 +379,7 @@ function serverPosition(src) {
   if (!ped || !DoesEntityExist(ped)) return null;
   const [x, y, z] = GetEntityCoords(ped);
   if (![x, y, z].every(Number.isFinite) || x === 0 && y === 0 && z === 0) return null;
+  if (!isInWorld({ x, y, z })) return null;
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, heading: Math.round(GetEntityHeading(ped)) };
 }
 function distance(a, b) {
@@ -927,6 +938,7 @@ async function adminDissolve(crewId, actorAccountId, now) {
 }
 
 // src/server/services/characters.ts
+var log5 = logger("characters");
 async function list(accountId) {
   return db.query(
     "SELECT id, slot, first_name AS firstName, last_name AS lastName, level FROM characters WHERE account_id = ? AND deleted_at IS NULL ORDER BY slot",
@@ -989,7 +1001,9 @@ async function select(src, characterId, now) {
   Player(src).state.set("fw:crew", crew, true);
   await onCharacterLoaded(ch.id, (crew == null ? void 0 : crew.id) ?? null, now);
   publish("session:characterLoaded", { src, characterId: ch.id, crewId: (crew == null ? void 0 : crew.id) ?? null });
-  const position2 = ch.position ? JSON.parse(ch.position) : config.defaultSpawn;
+  const stored = ch.position ? JSON.parse(ch.position) : null;
+  const position2 = stored && isInWorld(stored) ? stored : config.defaultSpawn;
+  if (stored && !isInWorld(stored)) log5.warn("stored position out of world, default spawn used", { characterId: ch.id, position: stored });
   return {
     id: ch.id,
     firstName: ch.first_name,
@@ -1027,11 +1041,11 @@ async function unload(s, reason, now) {
 }
 
 // src/server/services/money.ts
-var log5 = logger("money");
+var log6 = logger("money");
 function pushBalances(characterId) {
   const src = srcOf(characterId);
   if (src === null) return;
-  balances(characterId).then((b) => emitNet("fw:money:balances", src, b)).catch((e) => log5.warn("pushBalances failed", String(e)));
+  balances(characterId).then((b) => emitNet("fw:money:balances", src, b)).catch((e) => log6.warn("pushBalances failed", String(e)));
 }
 var DAY = 24 * 36e5;
 var BANK_LOCATIONS = [
@@ -1406,6 +1420,7 @@ var PROPERTY_TYPES = [
   { value: "hideout", label: "Planque (tableau des braquages)" },
   { value: "bunker", label: "Bunker" },
   { value: "lab", label: "Laboratoire" },
+  { value: "arcade", label: "Salle d\u2019arcade (borne de missions)" },
   { value: "garage", label: "Garage" }
 ];
 var PROPERTY_RULES = {
@@ -1459,6 +1474,117 @@ function interiorOf(def2, c) {
 function stashWeightOf(def2, c) {
   if (def2.stashWeight <= 0) return 0;
   return def2.stashWeight + (def2.upgrades ?? []).filter((u) => c.upgrades.includes(u.id)).reduce((t, u) => t + u.stashBonus, 0);
+}
+
+// ../../../../packages/domain/src/missions/missions.ts
+var MISSION_BOARDS = [
+  { value: "contact", label: "Contact PNJ" },
+  { value: "apartment", label: "Ordinateur d\u2019appartement / maison" },
+  { value: "bunker", label: "Ordinateur du bunker" },
+  { value: "arcade", label: "Borne de la salle d\u2019arcade" }
+];
+var BOARD_PROPERTY_TYPES = {
+  apartment: ["apartment", "house", "hideout"],
+  bunker: ["bunker"],
+  arcade: ["arcade"]
+};
+function boardOfProperty(type) {
+  for (const [b, types] of Object.entries(BOARD_PROPERTY_TYPES)) if (types.includes(type)) return b;
+  return null;
+}
+var MISSION_RULES = {
+  startDistance: 4,
+  joinRadius: 25,
+  // membres du crew du meneur à proximité au démarrage
+  repeatWindowMs: 2 * 36e5,
+  repeatDecay: 0.15,
+  minRewardRatio: 0.25
+  // la décroissance ne descend pas sous 25 % de la base
+};
+var fail = (error) => ({ ok: false, error });
+var distance2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function start2(i) {
+  const d = i.def;
+  if (!d.enabled) return fail("MISSION_DISABLED");
+  if (d.steps.length === 0) return fail("MISSION_EMPTY");
+  if (i.leaderBusy) return fail("ALREADY_IN_MISSION");
+  if (i.now < i.cooldownUntil) return fail("ON_COOLDOWN");
+  if (distance2(i.leaderPos, d.contact) > MISSION_RULES.startDistance) return fail("TOO_FAR");
+  const mates = i.crewId === null ? [] : i.nearbyCrewMates.filter((c) => c !== i.leader).slice(0, Math.max(0, d.maxPlayers - 1));
+  return {
+    ok: true,
+    value: {
+      runId: i.runId,
+      missionId: d.id,
+      leader: i.leader,
+      participants: [i.leader, ...mates],
+      crewId: i.crewId,
+      startedAt: i.now,
+      step: 0,
+      interacting: null,
+      carrier: null,
+      status: "active"
+    }
+  };
+}
+function completeStep(run, def2, by) {
+  const s = def2.steps[run.step];
+  const carrier = s.carriesGoods ? run.carrier ?? by : run.carrier;
+  const step = run.step + 1;
+  return { ...run, step, interacting: null, carrier, status: step >= def2.steps.length ? "success" : "active" };
+}
+function arrive(run, def2, by, pos3) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  if (!run.participants.includes(by)) return fail("NOT_PARTICIPANT");
+  const s = def2.steps[run.step];
+  if (s.type !== "goto") return fail("WRONG_STEP");
+  if (distance2(pos3, s.position) > s.radius) return fail("TOO_FAR");
+  return { ok: true, value: completeStep(run, def2, by) };
+}
+function interactBegin(run, def2, by, pos3, now) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  if (!run.participants.includes(by)) return fail("NOT_PARTICIPANT");
+  const s = def2.steps[run.step];
+  if (s.type !== "interact") return fail("WRONG_STEP");
+  if (run.interacting && run.interacting.by !== by) return fail("BUSY");
+  if (distance2(pos3, s.position) > s.radius) return fail("TOO_FAR");
+  return { ok: true, value: { ...run, interacting: { by, since: now } } };
+}
+function interactFinish(run, def2, by, pos3, now) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  const s = def2.steps[run.step];
+  if (s.type !== "interact" || !run.interacting || run.interacting.by !== by) return fail("NOT_INTERACTING");
+  if (distance2(pos3, s.position) > s.radius) return fail("TOO_FAR");
+  if (now - run.interacting.since < s.interactSeconds * 1e3) return fail("TOO_SOON");
+  return { ok: true, value: completeStep(run, def2, by) };
+}
+function eliminateProgress(run, def2, spawned, alive) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  const s = def2.steps[run.step];
+  if (s.type !== "eliminate") return fail("WRONG_STEP");
+  if (spawned === 0 || alive > 0) return { ok: true, value: run };
+  return { ok: true, value: completeStep(run, def2, run.leader) };
+}
+var enemyCountOf = (s) => Math.max(1, Math.min(12, Math.floor(s.enemyCount ?? 4)));
+function failureReason(run, def2, now, deadCharacters, onlineParticipants) {
+  if (run.status !== "active") return null;
+  if (now - run.startedAt > def2.timeLimitMinutes * 6e4) return "TIMEOUT";
+  if (run.carrier !== null && deadCharacters.includes(run.carrier)) return "GOODS_LOST";
+  if (onlineParticipants.length === 0) return "ALL_LEFT";
+  return null;
+}
+function rewardBase(def2, recentCompletions) {
+  const ratio = Math.max(MISSION_RULES.minRewardRatio, 1 - MISSION_RULES.repeatDecay * Math.max(0, recentCompletions));
+  return Math.floor(def2.reward * ratio);
+}
+function splitMissionReward(total, crewShare2, hasCrew, participants, leader) {
+  if (!Number.isSafeInteger(total) || total < 0 || participants.length === 0) throw new Error("INVALID_SPLIT");
+  const crew = hasCrew ? Math.floor(total * Math.min(Math.max(crewShare2, 0), 1)) : 0;
+  const pool = total - crew;
+  const each = Math.floor(pool / participants.length);
+  const players2 = new Map(participants.map((p) => [p, each]));
+  players2.set(leader, (players2.get(leader) ?? 0) + (pool - each * participants.length));
+  return { crew, players: players2 };
 }
 
 // ../../../../packages/domain/src/config/modules.ts
@@ -1584,6 +1710,7 @@ MODULES.push({
         contactModel: { type: "text", label: "Mod\xE8le du contact", min: 0, max: 40, default: "a_m_m_business_01" },
         contact: { type: "position", label: "Position du contact", heading: true },
         instanced: { type: "bool", label: "Instance priv\xE9e (participants isol\xE9s des autres joueurs)", default: false },
+        board: { type: "select", label: "Lancement", help: "Contact PNJ ou ordinateur d\u2019un bien (appartement / maison / planque, bunker, salle d\u2019arcade).", options: MISSION_BOARDS, default: "contact" },
         heistOnly: { type: "bool", label: "Braquage uniquement (lanc\xE9e depuis le tableau d\u2019une planque, pas de contact)", default: false },
         maxPlayers: { type: "int", label: "Joueurs max. (meneur + crew)", min: 1, max: 8, default: 4 },
         timeLimitMinutes: { type: "int", label: "Temps limite", min: 1, max: 120, default: 20, unit: "min" },
@@ -1598,13 +1725,18 @@ MODULES.push({
           feminine: true,
           titleField: "label",
           fields: {
-            type: { type: "select", label: "Type", options: [{ value: "goto", label: "Se rendre \xE0 un point" }, { value: "interact", label: "Rester sur place (ramasser, livrer\u2026)" }], default: "goto" },
+            type: { type: "select", label: "Type", options: [{ value: "goto", label: "Se rendre \xE0 un point" }, { value: "interact", label: "Rester sur place (ramasser, livrer\u2026)" }, { value: "eliminate", label: "\xC9liminer des PNJ hostiles" }], default: "goto" },
             label: { type: "text", label: "Objectif affich\xE9", min: 2, max: 80, default: "Rendez-vous au point" },
             position: { type: "position", label: "Position" },
             radius: { type: "number", label: "Rayon", min: 1, max: 50, step: 0.5, default: 5, unit: "m" },
             interactSeconds: { type: "int", label: "Dur\xE9e sur place", min: 0, max: 300, default: 10, unit: "s" },
             carriesGoods: { type: "bool", label: "Le joueur transporte ensuite la marchandise (perdue \xE0 sa mort)", default: false },
-            wantedLevel: { type: "int", label: "Niveau de recherche d\xE9clench\xE9", min: 0, max: 5, default: 0, unit: "\u2605" }
+            wantedLevel: { type: "int", label: "Niveau de recherche d\xE9clench\xE9", min: 0, max: 5, default: 0, unit: "\u2605" },
+            enemyCount: { type: "int", label: "\xC9liminer : nombre d\u2019ennemis", min: 1, max: 12, default: 4 },
+            enemyModel: { type: "text", label: "\xC9liminer : mod\xE8le des ennemis", min: 0, max: 40, default: "g_m_y_mexgoon_01" },
+            enemyWeapon: { type: "text", label: "\xC9liminer : arme des ennemis", min: 0, max: 40, default: "WEAPON_PISTOL" },
+            enemyArmour: { type: "int", label: "\xC9liminer : gilet", min: 0, max: 100, default: 0 },
+            enemyAccuracy: { type: "int", label: "\xC9liminer : pr\xE9cision", min: 0, max: 100, default: 30, unit: "%" }
           }
         }
       }
@@ -1849,6 +1981,7 @@ var BUNKER = { x: 899.55, y: -3246.04, z: -98.04, w: 90 };
 var METH = { x: 996.92, y: -3200.7, z: -36.39, w: 270 };
 var COKE = { x: 1088.68, y: -3187.68, z: -38.99, w: 180 };
 var WEED = { x: 1066.01, y: -3183.38, z: -39.16, w: 90 };
+var ARCADE = { x: 2732, y: -385, z: -48.99, w: 180 };
 var st = (id2, label2, price2, interior) => ({ id: id2, label: label2, price: price2, interior });
 var up = (id2, label2, price2, stashBonus) => ({ id: id2, label: label2, price: price2, stashBonus });
 var STYLES = {
@@ -1905,6 +2038,8 @@ MODULES.push({
         prop("bunker-paleto", "Bunker \u2014 For\xEAt de Paleto", "bunker", 14e5, { x: -386.8, y: 4340.6, z: 56.1 }, BUNKER, 500),
         prop("lab-meth-elysian", "Labo de m\xE9thamph\xE9tamine \u2014 Elysian Island", "lab", 82e4, { x: 860.9, y: -2361.5, z: 30.3 }, METH, 300),
         prop("lab-coke-paleto", "Labo de coca\xEFne \u2014 Paleto Bay", "lab", 975e3, { x: 52.6, y: 6338.4, z: 31.4 }, COKE, 300),
+        prop("arcade-lamesa", "Salle d\u2019arcade \u2014 La Mesa", "arcade", 845e3, { x: 758.9, y: -816, z: 26.3 }, ARCADE, 150, true),
+        prop("arcade-paleto", "Salle d\u2019arcade \u2014 Paleto Bay", "arcade", 72e4, { x: -247, y: 6212, z: 31.9 }, ARCADE, 150, true),
         prop("lab-weed-vinewood", "Ferme de cannabis \u2014 Vinewood", "lab", 69e4, { x: 102.1, y: 175.4, z: 104.6 }, WEED, 300)
       ],
       fields: {
@@ -2062,7 +2197,7 @@ function validateModule(m, value) {
 }
 
 // src/server/services/config.ts
-var log6 = logger("config");
+var log7 = logger("config");
 var values = /* @__PURE__ */ new Map();
 var listeners = /* @__PURE__ */ new Map();
 function get2(key) {
@@ -2082,7 +2217,7 @@ function publish2(m, value) {
     try {
       fn(value);
     } catch (e) {
-      log6.error("listener failed", { key: m.key, err: String(e) });
+      log7.error("listener failed", { key: m.key, err: String(e) });
     }
   }
 }
@@ -2097,7 +2232,7 @@ async function loadAll() {
       if (r.ok) {
         value = r.value;
         version = row.version;
-      } else log6.error("stored config invalid, defaults used", { key: m.key, error: r.error });
+      } else log7.error("stored config invalid, defaults used", { key: m.key, error: r.error });
     }
     values.set(m.key, { value, version });
     publish2(m, value);
@@ -2162,7 +2297,7 @@ onChange("gameplay", (v) => {
 });
 
 // src/server/services/discord.ts
-var log7 = logger("discord");
+var log8 = logger("discord");
 var API = "https://discord.com/api/v10";
 var memberCache = /* @__PURE__ */ new Map();
 var guildRolesCache = null;
@@ -2184,7 +2319,7 @@ async function call(path) {
     if (!res.ok) return { ok: false, status: res.status };
     return { ok: true, data: await res.json() };
   } catch (e) {
-    log7.warn("discord request failed", { path, err: String(e) });
+    log8.warn("discord request failed", { path, err: String(e) });
     return { ok: false, status: 0 };
   }
 }
@@ -2199,7 +2334,7 @@ async function memberRoles(discordId, force = false) {
       memberCache.set(discordId, { roles: [], at: Date.now() });
       return null;
     }
-    log7.warn("member lookup failed", { status: r.status });
+    log8.warn("member lookup failed", { status: r.status });
     return (hit == null ? void 0 : hit.roles) ?? null;
   }
   memberCache.set(discordId, { roles: r.data.roles, at: Date.now() });
@@ -2350,7 +2485,7 @@ function mergeRoles(roles3) {
 }
 
 // src/server/services/staff.ts
-var log8 = logger("staff");
+var log9 = logger("staff");
 var ACE_ROLE = { id: 0, name: "Fondateur (ACE)", rank: 1e3, permissions: ["*"] };
 var bySrc2 = /* @__PURE__ */ new Map();
 function toRole2(r) {
@@ -2631,11 +2766,11 @@ async function bootstrapDiscordAdmin() {
   const linked = await db.scalar("SELECT COUNT(*) FROM staff_roles WHERE discord_role_id = ?", [roleId]);
   if ((linked ?? 0) > 0) return;
   const n = await db.update("UPDATE staff_roles SET discord_role_id = ? WHERE permissions = JSON_ARRAY('*') AND discord_role_id IS NULL ORDER BY rank_level DESC LIMIT 1", [roleId]);
-  if (n > 0) log8.info("discord admin role linked to founder rank", { roleId });
-  else log8.warn("no free full-permission rank to link the discord admin role");
+  if (n > 0) log9.info("discord admin role linked to founder rank", { roleId });
+  else log9.warn("no free full-permission rank to link the discord admin role");
 }
 async function reloadAll() {
-  for (const s of all()) await load(s.src).catch((e) => log8.warn("reload failed", String(e)));
+  for (const s of all()) await load(s.src).catch((e) => log9.warn("reload failed", String(e)));
 }
 async function setRole2(src, targetAccountId, roleId) {
   var _a, _b;
@@ -2651,7 +2786,7 @@ async function setRole2(src, targetAccountId, roleId) {
   );
   audit({ actorType: "ADMIN", actorId: acc, action: "staff.role.set", targetType: "ACCOUNT", targetId: targetAccountId, details: { roleId } });
   const online2 = [...all()].find((s) => s.accountId === targetAccountId);
-  if (online2) await load(online2.src).catch((e) => log8.warn("reload role failed", String(e)));
+  if (online2) await load(online2.src).catch((e) => log9.warn("reload role failed", String(e)));
   return { ok: true };
 }
 
@@ -2703,94 +2838,6 @@ function scheduleRestart(src, minutes) {
 
 // src/server/services/robbery.ts
 var import_node_crypto = require("node:crypto");
-
-// ../../../../packages/domain/src/missions/missions.ts
-var MISSION_RULES = {
-  startDistance: 4,
-  joinRadius: 25,
-  // membres du crew du meneur à proximité au démarrage
-  repeatWindowMs: 2 * 36e5,
-  repeatDecay: 0.15,
-  minRewardRatio: 0.25
-  // la décroissance ne descend pas sous 25 % de la base
-};
-var fail = (error) => ({ ok: false, error });
-var distance2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-function start2(i) {
-  const d = i.def;
-  if (!d.enabled) return fail("MISSION_DISABLED");
-  if (d.steps.length === 0) return fail("MISSION_EMPTY");
-  if (i.leaderBusy) return fail("ALREADY_IN_MISSION");
-  if (i.now < i.cooldownUntil) return fail("ON_COOLDOWN");
-  if (distance2(i.leaderPos, d.contact) > MISSION_RULES.startDistance) return fail("TOO_FAR");
-  const mates = i.crewId === null ? [] : i.nearbyCrewMates.filter((c) => c !== i.leader).slice(0, Math.max(0, d.maxPlayers - 1));
-  return {
-    ok: true,
-    value: {
-      runId: i.runId,
-      missionId: d.id,
-      leader: i.leader,
-      participants: [i.leader, ...mates],
-      crewId: i.crewId,
-      startedAt: i.now,
-      step: 0,
-      interacting: null,
-      carrier: null,
-      status: "active"
-    }
-  };
-}
-function completeStep(run, def2, by) {
-  const s = def2.steps[run.step];
-  const carrier = s.carriesGoods ? run.carrier ?? by : run.carrier;
-  const step = run.step + 1;
-  return { ...run, step, interacting: null, carrier, status: step >= def2.steps.length ? "success" : "active" };
-}
-function arrive(run, def2, by, pos3) {
-  if (run.status !== "active") return fail("NOT_ACTIVE");
-  if (!run.participants.includes(by)) return fail("NOT_PARTICIPANT");
-  const s = def2.steps[run.step];
-  if (s.type !== "goto") return fail("WRONG_STEP");
-  if (distance2(pos3, s.position) > s.radius) return fail("TOO_FAR");
-  return { ok: true, value: completeStep(run, def2, by) };
-}
-function interactBegin(run, def2, by, pos3, now) {
-  if (run.status !== "active") return fail("NOT_ACTIVE");
-  if (!run.participants.includes(by)) return fail("NOT_PARTICIPANT");
-  const s = def2.steps[run.step];
-  if (s.type !== "interact") return fail("WRONG_STEP");
-  if (run.interacting && run.interacting.by !== by) return fail("BUSY");
-  if (distance2(pos3, s.position) > s.radius) return fail("TOO_FAR");
-  return { ok: true, value: { ...run, interacting: { by, since: now } } };
-}
-function interactFinish(run, def2, by, pos3, now) {
-  if (run.status !== "active") return fail("NOT_ACTIVE");
-  const s = def2.steps[run.step];
-  if (s.type !== "interact" || !run.interacting || run.interacting.by !== by) return fail("NOT_INTERACTING");
-  if (distance2(pos3, s.position) > s.radius) return fail("TOO_FAR");
-  if (now - run.interacting.since < s.interactSeconds * 1e3) return fail("TOO_SOON");
-  return { ok: true, value: completeStep(run, def2, by) };
-}
-function failureReason(run, def2, now, deadCharacters, onlineParticipants) {
-  if (run.status !== "active") return null;
-  if (now - run.startedAt > def2.timeLimitMinutes * 6e4) return "TIMEOUT";
-  if (run.carrier !== null && deadCharacters.includes(run.carrier)) return "GOODS_LOST";
-  if (onlineParticipants.length === 0) return "ALL_LEFT";
-  return null;
-}
-function rewardBase(def2, recentCompletions) {
-  const ratio = Math.max(MISSION_RULES.minRewardRatio, 1 - MISSION_RULES.repeatDecay * Math.max(0, recentCompletions));
-  return Math.floor(def2.reward * ratio);
-}
-function splitMissionReward(total, crewShare2, hasCrew, participants, leader) {
-  if (!Number.isSafeInteger(total) || total < 0 || participants.length === 0) throw new Error("INVALID_SPLIT");
-  const crew = hasCrew ? Math.floor(total * Math.min(Math.max(crewShare2, 0), 1)) : 0;
-  const pool = total - crew;
-  const each = Math.floor(pool / participants.length);
-  const players2 = new Map(participants.map((p) => [p, each]));
-  players2.set(leader, (players2.get(leader) ?? 0) + (pool - each * participants.length));
-  return { crew, players: players2 };
-}
 
 // ../../../../packages/domain/src/police/wanted.ts
 var DEFAULT_WANTED = {
@@ -2920,7 +2967,7 @@ function isSighted(suspect, units, radius) {
 }
 
 // src/server/services/police.ts
-var log9 = logger("police");
+var log10 = logger("police");
 var states = /* @__PURE__ */ new Map();
 var incidents = /* @__PURE__ */ new Map();
 var unitOwner = /* @__PURE__ */ new Map();
@@ -2966,7 +3013,7 @@ function clear(src, reason) {
   if (!states.has(src)) return;
   states.delete(src);
   Player(src).state.set("fw:wanted", 0, true);
-  log9.info("wanted cleared", { src, reason });
+  log10.info("wanted cleared", { src, reason });
 }
 function levelOf(src) {
   var _a;
@@ -3100,12 +3147,76 @@ on("weaponDamageEvent", (sender, data) => {
 });
 
 // src/server/services/missions.ts
-var log10 = logger("missions");
+var log11 = logger("missions");
 var runs = /* @__PURE__ */ new Map();
 var byCharacter = /* @__PURE__ */ new Map();
 var MISSION_BUCKET_BASE = 2e5;
 var bucketSeq = 0;
 var buckets = /* @__PURE__ */ new Map();
+var ENEMY_SPAWN_DISTANCE = 160;
+var enemies = /* @__PURE__ */ new Map();
+function clearEnemies(runId) {
+  const e = enemies.get(runId);
+  enemies.delete(runId);
+  for (const ent of (e == null ? void 0 : e.ents) ?? []) if (DoesEntityExist(ent)) DeleteEntity(ent);
+}
+function spawnEnemies(run, s) {
+  const n = enemyCountOf(s);
+  const model = GetHashKey(s.enemyModel || "g_m_y_mexgoon_01");
+  const weapon = GetHashKey(s.enemyWeapon || "WEAPON_PISTOL");
+  const ents = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + Math.random() * 0.6;
+    const r = Math.max(2, Math.min(s.radius, 25) * (0.35 + Math.random() * 0.55));
+    const ent = CreatePed(4, model, s.position.x + Math.cos(a) * r, s.position.y + Math.sin(a) * r, s.position.z, Math.random() * 360, true, true);
+    if (!ent) continue;
+    SetEntityOrphanMode(ent, 2);
+    GiveWeaponToPed(ent, weapon, 250, false, true);
+    if (s.enemyArmour) SetPedArmour(ent, Math.max(0, Math.min(100, s.enemyArmour)));
+    Entity(ent).state.set("fw:hostile", { runId: run.runId, accuracy: Math.max(0, Math.min(100, s.enemyAccuracy ?? 30)) }, true);
+    ents.push(ent);
+  }
+  enemies.set(run.runId, { step: run.step, ents });
+  log11.info("mission enemies spawned", { runId: run.runId, count: ents.length });
+}
+function aliveEnemies(e) {
+  return e.ents.filter((ent) => DoesEntityExist(ent) && GetEntityHealth(ent) > 0).length;
+}
+async function tickEnemies(run, d, now) {
+  const s = d.steps[run.step];
+  const cur = enemies.get(run.runId);
+  if (cur && cur.step !== run.step) clearEnemies(run.runId);
+  if (!s || s.type !== "eliminate") return;
+  let e = enemies.get(run.runId);
+  if (!e) {
+    const near = run.participants.some((c) => {
+      const src = srcOf(c);
+      const p = src !== null ? serverPosition(src) : null;
+      return !!p && distance2(p, s.position) <= ENEMY_SPAWN_DISTANCE;
+    });
+    if (!near) return;
+    spawnEnemies(run, s);
+    e = enemies.get(run.runId);
+    push(run);
+    return;
+  }
+  const alive = aliveEnemies(e);
+  if (alive !== e.lastAlive) {
+    e.lastAlive = alive;
+    push(run);
+  }
+  const r = eliminateProgress(run, d, e.ents.length, alive);
+  if (r.ok && r.value.step !== run.step) {
+    clearEnemies(run.runId);
+    const leaderSrc = srcOf(run.leader);
+    if (leaderSrc !== null) await afterStep(leaderSrc, run, r.value, d, now);
+    else {
+      runs.set(r.value.runId, r.value);
+      if (r.value.status === "success") await finish(r.value, "success", null, now);
+      else push(r.value);
+    }
+  }
+}
 function defs() {
   return get2("missions").list ?? [];
 }
@@ -3131,7 +3242,12 @@ function push(run) {
     stepCount: d.steps.length,
     step: step ? { type: step.type, label: step.label, position: step.position, radius: step.radius, interactSeconds: step.interactSeconds } : null,
     endsAt: run.startedAt + d.timeLimitMinutes * 6e4,
-    carrier: run.carrier !== null ? srcOf(run.carrier) : null
+    carrier: run.carrier !== null ? srcOf(run.carrier) : null,
+    enemies: (() => {
+      const e = enemies.get(run.runId);
+      if (!e || e.step !== run.step) return null;
+      return { total: e.ents.length, alive: aliveEnemies(e), netIds: e.ents.filter((x) => DoesEntityExist(x)).map((x) => NetworkGetNetworkIdFromEntity(x)) };
+    })()
   };
   for (const c of run.participants) {
     const src = srcOf(c);
@@ -3140,6 +3256,7 @@ function push(run) {
 }
 async function finish(run, status, reason, now) {
   runs.delete(run.runId);
+  clearEnemies(run.runId);
   const d = defs().find((x) => x.id === run.missionId);
   let total = 0;
   const payouts = {};
@@ -3154,12 +3271,12 @@ async function finish(run, status, reason, now) {
       if (amount <= 0) continue;
       const r = await reward(character, amount, "mission_reward", `mission:${run.runId}:${character}`, "fw-core:missions");
       if (r.ok) payouts[character] = amount;
-      else log10.error("mission payout failed", { runId: run.runId, character, error: r.error });
+      else log11.error("mission payout failed", { runId: run.runId, character, error: r.error });
     }
     if (split2.crew > 0 && run.crewId !== null) {
       const r = await rewardCrew(run.crewId, split2.crew, "mission_crew_share", `mission:${run.runId}:crew`, "fw-core:missions");
       if (r.ok) payouts.crew = split2.crew;
-      else log10.error("mission crew payout failed", { runId: run.runId, error: r.ok ? "" : r.error });
+      else log11.error("mission crew payout failed", { runId: run.runId, error: r.ok ? "" : r.error });
     }
   }
   await db.update(
@@ -3170,7 +3287,7 @@ async function finish(run, status, reason, now) {
     try {
       await fn(run, status);
     } catch (e) {
-      log10.error("finish listener failed", { runId: run.runId, err: String(e) });
+      log11.error("finish listener failed", { runId: run.runId, err: String(e) });
     }
   }
   audit({ actorType: "SYSTEM", action: `mission.${status}`, targetType: "MISSION_RUN", targetId: run.runId, details: { missionId: run.missionId, reason, total, payouts } });
@@ -3202,6 +3319,7 @@ function countNearbyCrew(src, crewId) {
 async function startMission(src, characterId, missionId, now, fromBoard = false) {
   const base = def(missionId);
   if (base.heistOnly && !fromBoard) throw new RpcError("HEIST_ONLY");
+  if (base.board && base.board !== "contact" && !fromBoard) throw new RpcError("BOARD_ONLY");
   const d = fromBoard ? { ...base, contact: posOf(src) } : base;
   const session = get(src);
   const crewId = (session == null ? void 0 : session.crewId) ?? null;
@@ -3296,7 +3414,11 @@ async function tick2(now) {
       if (ped && GetEntityHealth(ped) <= 0) dead2.push(c);
     }
     const reason = failureReason(run, d, now, dead2, online2);
-    if (reason) await finish(run, "failed", reason, now).catch((e) => log10.error("finish failed", String(e)));
+    if (reason) {
+      await finish(run, "failed", reason, now).catch((e) => log11.error("finish failed", String(e)));
+      continue;
+    }
+    await tickEnemies(run, d, now).catch((e) => log11.error("enemies tick failed", String(e)));
   }
 }
 async function failForArrest(characterId, now) {
@@ -3370,7 +3492,7 @@ function heistsOfMission(defs3, missionId) {
 }
 
 // src/server/services/progression.ts
-var log11 = logger("progression");
+var log12 = logger("progression");
 function settings3() {
   const s = get2("progression");
   const rules = { mission: s.xpMission, perThousand: s.xpPerThousand, heistPrep: s.xpHeistPrep, heistFinale: s.xpHeistFinale, robbery: s.xpRobbery, crewSharePercent: s.crewSharePercent };
@@ -3428,7 +3550,7 @@ async function grantCrew(crewId, xp) {
     if (amount <= 0) continue;
     const r = await rewardCrew(crewId, amount, "crew.level", `crew.level:${crewId}:${l}`, "fw-core:progression");
     if (r.ok) rewards.push({ kind: "money", label: "Banque du crew", value: `${amount.toLocaleString("fr-FR")} $` });
-    else log11.error("crew level reward failed", { crewId, level: l });
+    else log12.error("crew level reward failed", { crewId, level: l });
   }
   rewards.push({ kind: "xp", label: "Niveau", value: `Niveau ${newLevel}` });
   audit({ actorType: "SYSTEM", action: "progression.crewLevel", targetType: "crew", targetId: crewId, details: { from: oldLevel, to: newLevel } });
@@ -3527,7 +3649,7 @@ function cooldownAfter(site2, endedAt) {
 }
 
 // src/server/services/robbery.ts
-var log12 = logger("robbery");
+var log13 = logger("robbery");
 var runs2 = /* @__PURE__ */ new Map();
 var cooldowns = /* @__PURE__ */ new Map();
 function sites() {
@@ -3611,7 +3733,7 @@ async function lootFinish(src, characterId, siteId, point, now) {
   runs2.set(siteId, r.value.run);
   const paid = await rewardCash(characterId, r.value.reward, "robbery_loot", `robbery:${run.runId}:${point}`, "fw-core:robbery");
   if (!paid.ok) {
-    log12.error("robbery payout failed", { runId: run.runId, point, error: paid.error });
+    log13.error("robbery payout failed", { runId: run.runId, point, error: paid.error });
     throw new RpcError("INTERNAL_ERROR");
   }
   raiseWanted(src, s.wantedLevel);
@@ -3693,7 +3815,7 @@ function nearestGarage(garages, pos3, radius = VEHICLE_RULES.storeRadius) {
 }
 
 // src/server/services/vehicles.ts
-var log13 = logger("vehicles");
+var log14 = logger("vehicles");
 var DAY2 = 24 * 36e5;
 var outEntities = /* @__PURE__ */ new Map();
 var settings4 = () => get2("vehicles");
@@ -3860,18 +3982,18 @@ async function toggleLock(src, characterId, netId) {
 }
 async function recoverAfterBoot3() {
   const n = await db.update("UPDATE vehicles SET status = 'stored', out_session_id = NULL WHERE status = 'out'");
-  if (n > 0) log13.info("vehicles returned to garage after boot", { count: n });
+  if (n > 0) log14.info("vehicles returned to garage after boot", { count: n });
 }
 on("entityRemoved", (ent) => {
   for (const [vehicleId, e] of outEntities) {
     if (e !== ent) continue;
     outEntities.delete(vehicleId);
-    db.update("UPDATE vehicles SET status = 'stored', out_session_id = NULL WHERE id = ? AND status = 'out'", [vehicleId]).catch((err) => log13.error("entityRemoved update failed", String(err)));
+    db.update("UPDATE vehicles SET status = 'stored', out_session_id = NULL WHERE id = ? AND status = 'out'", [vehicleId]).catch((err) => log14.error("entityRemoved update failed", String(err)));
   }
 });
 
 // src/server/services/items.ts
-var log14 = logger("items");
+var log15 = logger("items");
 var cache = /* @__PURE__ */ new Map();
 async function load2() {
   const rows = await db.query("SELECT name, label, weight, type, data, image, stackable, usable, enabled FROM items");
@@ -3885,7 +4007,7 @@ async function load2() {
     next.set(r.name, { name: r.name, label: r.label, weight: Number(r.weight), type: r.type, data, image: r.image, stackable: !!r.stackable, usable: !!r.usable, enabled: !!r.enabled });
   }
   cache = next;
-  log14.info("items loaded", { count: cache.size });
+  log15.info("items loaded", { count: cache.size });
 }
 function defs2() {
   return cache;
@@ -4234,7 +4356,7 @@ function partsOf(meta) {
 }
 
 // src/server/services/clothes.ts
-var log15 = logger("clothes");
+var log16 = logger("clothes");
 var PRICE_KEY = {
   torso2: "priceTorso2",
   undershirt: "priceUndershirt",
@@ -4264,7 +4386,7 @@ async function appearanceOf(characterId) {
   if (!row) throw new RpcError("NOT_FOUND");
   const r = validateAppearance(JSON.parse(row.appearance));
   if (!r.ok) {
-    log15.error("stored appearance invalid", { characterId, error: r.error });
+    log16.error("stored appearance invalid", { characterId, error: r.error });
     throw new RpcError("APPEARANCE_INVALID");
   }
   return r.value;
@@ -4299,7 +4421,7 @@ async function payThenGive(characterId, amount, key, reason, item, meta) {
         origin: "fw-core:clothes",
         actorCharacterId: characterId,
         postings: [{ accountId: await systemAccount("SINK"), amount: -amount }, { accountId: cash, amount }]
-      }).catch((err) => log15.error("refund failed", { characterId, key, err: String(err) }));
+      }).catch((err) => log16.error("refund failed", { characterId, key, err: String(err) }));
       pushBalances(characterId);
     }
     throw e;
@@ -4358,7 +4480,7 @@ function consume(n, data) {
 var isStarving = (n) => n.hunger <= 0 || n.thirst <= 0;
 
 // src/server/services/needs.ts
-var log16 = logger("needs");
+var log17 = logger("needs");
 var state = /* @__PURE__ */ new Map();
 var ticks = 0;
 var settings5 = () => get2("gameplay");
@@ -4382,7 +4504,7 @@ async function save3(characterId) {
   await db.update("UPDATE characters SET needs = ? WHERE id = ?", [JSON.stringify(n), characterId]);
 }
 async function unload2(characterId) {
-  await save3(characterId).catch((e) => log16.warn("save failed", { characterId, err: String(e) }));
+  await save3(characterId).catch((e) => log17.warn("save failed", { characterId, err: String(e) }));
   state.delete(characterId);
 }
 function consume2(characterId, data) {
@@ -4404,13 +4526,13 @@ function start5() {
       push2(sess.characterId);
     }
     if (ticks % 5 === 0) {
-      for (const id2 of state.keys()) save3(id2).catch((e) => log16.warn("save failed", { id: id2, err: String(e) }));
+      for (const id2 of state.keys()) save3(id2).catch((e) => log17.warn("save failed", { id: id2, err: String(e) }));
     }
   }, 6e4);
 }
 
 // src/server/services/properties.ts
-var log17 = logger("properties");
+var log18 = logger("properties");
 var DAY3 = 24 * 36e5;
 var settings6 = () => get2("properties");
 var defOf = (key) => settings6().list.find((p) => p.id === key);
@@ -4594,7 +4716,7 @@ async function sell(characterId, ownedId) {
   const key = `property.sell:${ownedId}`;
   if (refund > 0) {
     const pr = r.owner_type === "PLAYER" ? await reward(Number(r.owner_id), refund, "property.sell", key, "fw-core:properties") : await rewardCrew(Number(r.owner_id), refund, "property.sell", key, "fw-core:properties");
-    if (!pr.ok) log17.error("resale payout failed", { ownedId, refund });
+    if (!pr.ok) log18.error("resale payout failed", { ownedId, refund });
   }
   audit({ actorType: "PLAYER", actorId: characterId, action: "property.sell", targetType: "PROPERTY", targetId: ownedId, details: { catalogKey: r.catalog_key, refund, owner: r.owner_type } });
   return { ok: true, refund };
@@ -4616,7 +4738,7 @@ async function enter(src, characterId, ownedId) {
   inside.set(src, { ownedId, catalogKey: r.catalog_key });
   const exit2 = interior === d.interior ? d.exit ?? d.interior : interior;
   insideExit.set(src, exit2);
-  emitNet("fw:property:inside", src, { ownedId, label: d.label, type: d.type, exit: exit2, stash: d.stashWeight > 0, heists: d.type === "hideout" });
+  emitNet("fw:property:inside", src, { ownedId, label: d.label, type: d.type, exit: exit2, stash: d.stashWeight > 0, heists: d.type === "hideout", board: boardOfProperty(d.type) });
   return { ok: true };
 }
 function exit(src, force = false) {
@@ -4713,7 +4835,7 @@ function respawnRemaining(diedAt, now, respawnSeconds) {
 }
 
 // src/server/services/jail.ts
-var log18 = logger("jail");
+var log19 = logger("jail");
 var FALLBACK = {
   inside: { x: 1691.6, y: 2565.8, z: 45.56, w: 180 },
   release: { x: 1847.9, y: 2585.9, z: 45.67, w: 270 },
@@ -4798,7 +4920,7 @@ async function arrest(src, characterId, level) {
   const amount = fine(level, s);
   const key = `arrest:${characterId}:${Date.now()}`;
   const paid = await payFine(characterId, amount, key).catch((e) => {
-    log18.warn("fine failed", { characterId, err: String(e) });
+    log19.warn("fine failed", { characterId, err: String(e) });
     return 0;
   });
   await failForArrest(characterId, Date.now()).catch(() => void 0);
@@ -4862,7 +4984,7 @@ function start6() {
           void release2(src, "served");
           continue;
         }
-        if (ticks2 % 30 === 0) void persist2(m).catch((e) => log18.warn("persist failed", String(e)));
+        if (ticks2 % 30 === 0) void persist2(m).catch((e) => log19.warn("persist failed", String(e)));
         continue;
       }
       if (!s.enabled) continue;
@@ -4882,7 +5004,7 @@ function start6() {
       }, 1);
       if (r.arrested) {
         progress.delete(src);
-        void arrest(src, sess.characterId, level).catch((e) => log18.error("arrest failed", String(e)));
+        void arrest(src, sess.characterId, level).catch((e) => log19.error("arrest failed", String(e)));
       } else if (r.progress > 0) {
         progress.set(src, r.progress);
         emitNet("fw:jail:arresting", src, r.progress);
@@ -4996,11 +5118,11 @@ async function forget4(src) {
   inmates.delete(src);
   m.remainingMs -= Date.now() - m.lastTick;
   if (((_a = m.escape) == null ? void 0 : _a.phase) === "breached") m.remainingMs = escapeFailedRemaining(m.remainingMs);
-  await persist2(m).catch((e) => log18.warn("persist on drop failed", String(e)));
+  await persist2(m).catch((e) => log19.warn("persist on drop failed", String(e)));
 }
 
 // src/server/services/inventory.ts
-var log19 = logger("inventory");
+var log20 = logger("inventory");
 var locks = new KeyedMutex();
 var CHARACTER_MAX_WEIGHT = 30;
 var GIVE_DISTANCE = 3;
@@ -5016,7 +5138,7 @@ async function loadOwnerInv(ownerType, ownerId, maxWeight) {
   if (!row) throw new RpcError("INTERNAL_ERROR");
   const slots = JSON.parse(row.slots);
   if (!isConsistent(slots)) {
-    log19.error("inconsistent inventory", { ownerType, ownerId });
+    log20.error("inconsistent inventory", { ownerType, ownerId });
     throw new RpcError("INVENTORY_CORRUPT");
   }
   return { id: row.id, maxWeight: Number(row.max_weight), slots, version: row.version };
@@ -5229,7 +5351,7 @@ async function give(src, characterId, targetSrc, category, at2, count) {
     await mutate(t.characterId, async (inv) => {
       const r = Object.keys(meta).length ? remove(inv.slots, name, count, findMeta(inv.slots, name, meta)) : remove(inv.slots, name, count);
       if (r.ok) await saveInv(inv, r.value);
-    }).catch((err) => log19.error("give rollback failed", { err: String(err), characterId, target: t.characterId, name, count }));
+    }).catch((err) => log20.error("give rollback failed", { err: String(err), characterId, target: t.characterId, name, count }));
     throw e;
   }
   audit({ actorType: "PLAYER", actorId: characterId, action: "inventory.give", targetType: "CHARACTER", targetId: t.characterId, details: { name, count } });
@@ -5443,7 +5565,7 @@ async function transfer2(src, characterId, from, category, at2, count) {
       const r = remove(inv.slots, name, count, findMeta(inv.slots, name, meta));
       if (r.ok) await saveInv(inv, r.value);
     };
-    await (toTarget ? mutateTarget(t, undo) : mutate(characterId, undo)).catch((err) => log19.error("transfer rollback failed", { err: String(err), characterId, name, count }));
+    await (toTarget ? mutateTarget(t, undo) : mutate(characterId, undo)).catch((err) => log20.error("transfer rollback failed", { err: String(err), characterId, name, count }));
     throw e;
   }
   audit({ actorType: "PLAYER", actorId: characterId, action: toTarget ? "inventory.trunk.put" : "inventory.trunk.take", targetType: t.type, targetId: t.id, details: { name, count } });
@@ -6229,7 +6351,7 @@ async function dissolve(src, crewId, now) {
 }
 
 // src/server/services/death.ts
-var log20 = logger("death");
+var log21 = logger("death");
 var dead = /* @__PURE__ */ new Map();
 var seq = Date.now() % 1e6;
 var settings8 = () => get2("medical");
@@ -6271,7 +6393,7 @@ async function respawn(src, characterId) {
     if (pay2.cash > 0) await charge(characterId, "cash", pay2.cash, "medical.fee", `${key}:cash`, "fw-core:death");
     if (pay2.bank > 0) await charge(characterId, "bank", pay2.bank, "medical.fee", `${key}:bank`, "fw-core:death");
   } catch (e) {
-    log20.warn("medical fee failed", { characterId, err: String(e) });
+    log21.warn("medical fee failed", { characterId, err: String(e) });
   }
   if (insideOf(src)) exit(src, true);
   const pos3 = serverPosition(src) ?? { x: 0, y: 0, z: 0, heading: 0 };
@@ -6292,7 +6414,7 @@ function forget6(src) {
 }
 
 // src/server/services/heists.ts
-var log21 = logger("heists");
+var log22 = logger("heists");
 var heists = () => get2("heists").list ?? [];
 var missionDefs = () => get2("missions").list ?? [];
 async function load4(leader, heistId) {
@@ -6367,13 +6489,63 @@ function start8() {
       const finale = run.missionId === h.finale;
       if (src !== null) emitNet("fw:notify", src, { kind: "crew", key: finale ? "heist.done" : "heist.prep", label: h.label, left: finale ? 0 : remainingPreps(h, next).length });
       audit({ actorType: "SYSTEM", action: finale ? "heist.finale" : "heist.prep", targetType: "HEIST", targetId: h.id, details: { leader: run.leader, missionId: run.missionId } });
-      log21.info("heist progress", { heist: h.id, leader: run.leader, mission: run.missionId });
+      log22.info("heist progress", { heist: h.id, leader: run.leader, mission: run.missionId });
     }
   });
 }
 
+// src/server/services/boards.ts
+var BOARD_LABEL = { apartment: "Ordinateur", bunker: "Ordinateur du bunker", arcade: "Borne de la salle d\u2019arcade" };
+function requireBoard(src) {
+  const i = insideOf(src);
+  const board2 = (i == null ? void 0 : i.def) ? boardOfProperty(i.def.type) : null;
+  if (!i || !board2) throw new RpcError("NO_BOARD");
+  return { inside: i, board: board2 };
+}
+var listFor = (board2) => (get2("missions").list ?? []).filter((m) => m.enabled && !m.heistOnly && (m.board ?? "contact") === board2);
+async function view3(src, characterId, now) {
+  var _a, _b;
+  const { inside: inside2, board: board2 } = requireBoard(src);
+  const out = [];
+  for (const m of listFor(board2)) {
+    const last = await db.single(
+      "SELECT ended_at FROM mission_runs WHERE leader_character = ? AND mission_id = ? AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1",
+      [characterId, m.id]
+    );
+    const ended = last ? last.ended_at instanceof Date ? last.ended_at.getTime() : Date.parse(`${String(last.ended_at).replace(" ", "T")}Z`) : 0;
+    const cooldown = Math.max(0, Math.ceil((ended + m.cooldownMinutes * 6e4 - now) / 1e3));
+    out.push({
+      id: m.id,
+      label: m.label,
+      description: m.description,
+      reward: m.reward,
+      maxPlayers: m.maxPlayers,
+      timeLimitMinutes: m.timeLimitMinutes,
+      cooldownSeconds: cooldown,
+      hostile: m.steps.some((s) => s.type === "eliminate"),
+      wanted: Math.max(0, ...m.steps.map((s) => s.wantedLevel ?? 0)),
+      steps: m.steps.length
+    });
+  }
+  return {
+    board: board2,
+    title: BOARD_LABEL[board2],
+    property: ((_a = inside2.def) == null ? void 0 : _a.label) ?? "",
+    missions: out,
+    players: countNearbyCrew(src, ((_b = get(src)) == null ? void 0 : _b.crewId) ?? null)
+  };
+}
+async function launch2(src, characterId, missionId, now) {
+  const { inside: inside2, board: board2 } = requireBoard(src);
+  if (!listFor(board2).some((m) => m.id === missionId)) throw new RpcError("NOT_FOUND");
+  for (const o of occupants(inside2.ownedId)) exit(o, true);
+  const r = await startMission(src, characterId, missionId, now, true);
+  audit({ actorType: "PLAYER", actorId: characterId, action: "mission.board.launch", targetType: "MISSION_RUN", targetId: r.runId, details: { missionId, board: board2 } });
+  return r;
+}
+
 // src/server/services/staffCommands.ts
-var log22 = logger("staff-cmd");
+var log23 = logger("staff-cmd");
 var reply = (src, ok2, text) => emitNet("fw:staff:reply", src, { ok: ok2, text });
 var ERRORS = {
   NO_PERMISSION: "Permission insuffisante.",
@@ -6541,12 +6713,12 @@ function register2() {
       if (!has(src, c.perm)) return reply(src, false, ERRORS.NO_PERMISSION);
       Promise.resolve().then(() => c.run(src, args)).then((text) => reply(src, true, text)).catch((e) => {
         const code = e instanceof RpcError ? e.code : "INTERNAL_ERROR";
-        if (!(e instanceof RpcError)) log22.error("command failed", { name, err: String(e) });
+        if (!(e instanceof RpcError)) log23.error("command failed", { name, err: String(e) });
         reply(src, false, ERRORS[code] ?? `Erreur : ${code}`);
       });
     }, false);
   }
-  log22.info("staff commands registered", { count: Object.keys(COMMANDS).length });
+  log23.info("staff commands registered", { count: Object.keys(COMMANDS).length });
 }
 
 // src/server/services/identity.ts
@@ -6614,7 +6786,7 @@ var identity_default = {
 };
 
 // src/server/main.ts
-var log23 = logger("main");
+var log24 = logger("main");
 var pendingByLicense = /* @__PURE__ */ new Map();
 var PENDING_TTL_MS = 5 * 6e4;
 var PRIVATE_BUCKET_BASE = 1e5;
@@ -6640,7 +6812,7 @@ on("playerConnecting", (_name, _setKick, deferrals) => {
     deferrals.handover({ fw: { displayName: identity_default.displayName, tagline: screen3.tagline || identity_default.tagline, shortName: identity_default.shortName, screen: screen3 } });
     deferrals.done();
   })().catch((e) => {
-    log23.error("connecting failed", e);
+    log24.error("connecting failed", e);
     deferrals.done("Erreur serveur temporaire, r\xE9essayez.");
   });
 });
@@ -6655,7 +6827,7 @@ on("playerJoining", async () => {
   const sessionId = await db.insert("INSERT INTO game_sessions (account_id, ip_hash) VALUES (?, ?)", [pending.accountId, config.ipSalt ? ipHash(String(src), config.ipSalt) : null]);
   await db.query("UPDATE user_accounts SET last_seen_at = UTC_TIMESTAMP(3) WHERE id = ?", [pending.accountId]);
   open(src, pending.accountId, sessionId);
-  await load(src).catch((e) => log23.warn("staff load failed", String(e)));
+  await load(src).catch((e) => log24.warn("staff load failed", String(e)));
   SetPlayerRoutingBucket(String(src), PRIVATE_BUCKET_BASE + src);
 });
 on("playerDropped", async (reason) => {
@@ -6953,6 +7125,8 @@ register("property.sell", { schema: OWNED, rate: { capacity: 3, refillPerSec: 0.
 register("property.enter", { schema: OWNED, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => enter(ctx.src, ctx.characterId, p.ownedId));
 register("property.exit", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => exit(ctx.src));
 register("property.stash", { schema: OWNED, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => openStash(ctx.src, ctx.characterId, p.ownedId));
+register("board.view", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => view3(ctx.src, ctx.characterId, ctx.now));
+register("board.launch", { schema: obj({ missionId: str({ min: 3, max: 40 }) }), rate: { capacity: 3, refillPerSec: 0.2 } }, (ctx, p) => launch2(ctx.src, ctx.characterId, p.missionId, ctx.now));
 register("heist.board", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => board(ctx.src, ctx.characterId, ctx.now));
 register(
   "heist.launch",
@@ -7159,7 +7333,7 @@ on("onResourceStart", async (name) => {
   await recoverAfterBoot2();
   await recoverAfterBoot3();
   start();
-  log23.info(`d\xE9marr\xE9 (env=${config.env})`);
+  log24.info(`d\xE9marr\xE9 (env=${config.env})`);
 });
 on("onResourceStop", async (name) => {
   if (name !== GetCurrentResourceName()) return;

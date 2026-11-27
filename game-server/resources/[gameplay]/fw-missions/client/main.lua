@@ -19,7 +19,7 @@ local ERRORS = {
   MISSION_DISABLED = 'Mission indisponible.', MISSION_EMPTY = 'Mission indisponible.', ALREADY_IN_MISSION = 'Vous êtes déjà en mission.',
   ON_COOLDOWN = 'Le contact n’a rien pour vous pour le moment.', TOO_FAR = 'Rapprochez-vous.', NOT_ACTIVE = 'La mission est terminée.',
   WRONG_STEP = 'Ce n’est pas l’objectif actuel.', BUSY = 'Un coéquipier s’en occupe déjà.', TOO_SOON = 'Action interrompue trop tôt.',
-  NOT_INTERACTING = 'Action interrompue.', NOT_LEADER = 'Seul le meneur peut abandonner.', RATE_LIMITED = 'Doucement…',
+  NOT_INTERACTING = 'Action interrompue.', BOARD_ONLY = 'Mission disponible depuis un ordinateur.', HEIST_ONLY = 'Mission de braquage (tableau de la planque).', NOT_LEADER = 'Seul le meneur peut abandonner.', RATE_LIMITED = 'Doucement…',
 }
 local FAIL = { TIMEOUT = 'Temps écoulé.', GOODS_LOST = 'La marchandise est perdue.', ALL_LEFT = 'Tout le monde est parti.', LEADER_ABANDONED = 'Mission abandonnée.', MISSION_REMOVED = 'Mission retirée.', SERVER_RESTART = 'Redémarrage du serveur.' }
 
@@ -59,7 +59,7 @@ local function loadDefs(value)
   for id in pairs(contacts) do deleteContact(id) end
   defs = {}
   for _, m in ipairs((type(value) == 'table' and value.list) or {}) do
-    if m.enabled and not m.heistOnly and type(m.contact) == 'table' then defs[#defs + 1] = m end
+    if m.enabled and not m.heistOnly and (m.board == nil or m.board == 'contact') and type(m.contact) == 'table' then defs[#defs + 1] = m end
   end
 end
 loadDefs(GlobalState['fw:cfg:missions'])
@@ -175,7 +175,7 @@ CreateThread(function()
         objectiveText(('%s  (%d/%d) — %02d:%02d'):format(step.label, current.stepIndex + 1, current.stepCount, left // 60, left % 60))
         local p = vec(step.position)
         local d = #(me - p)
-        if d < 80.0 then DrawMarker(1, p.x, p.y, p.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, step.radius * 2.0, step.radius * 2.0, 0.6, 255, 178, 61, 90, false, false, 2, false, nil, nil, false) end
+        if d < 80.0 and step.type ~= 'eliminate' then DrawMarker(1, p.x, p.y, p.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, step.radius * 2.0, step.radius * 2.0, 0.6, 255, 178, 61, 90, false, false, 2, false, nil, nil, false) end
         if step.type == 'goto' and d <= step.radius and GetGameTimer() - lastArrive > 1500 and not busy then
           lastArrive = GetGameTimer()
           CreateThread(function() busy = true; call('mission.arrive', { runId = current.runId }); busy = false end)

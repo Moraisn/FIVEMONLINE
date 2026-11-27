@@ -1,5 +1,6 @@
 // Registre des sessions en mémoire (source réseau → compte / personnage). Source de vérité runtime.
 // La persistance (game_sessions) est faite par main.ts / characters.ts.
+import { isInWorld } from '@domain/util/world.ts';
 
 export interface Position { x: number; y: number; z: number; heading: number }
 
@@ -66,6 +67,8 @@ export function serverPosition(src: number): Position | null {
   if (!ped || !DoesEntityExist(ped)) return null;
   const [x, y, z] = GetEntityCoords(ped);
   if (![x, y, z].every(Number.isFinite) || (x === 0 && y === 0 && z === 0)) return null;
+  // Hors de la carte (ped pas encore synchronisé, chargement) : jamais retenu ni enregistré (K-049).
+  if (!isInWorld({ x, y, z })) return null;
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, heading: Math.round(GetEntityHeading(ped)) };
 }
 

@@ -8,9 +8,8 @@ version '0.1.0'
 
 -- Écran de chargement : affiché par le client dès la connexion, avant le démarrage des autres ressources.
 loadscreen 'html/index.html'
--- Fermeture manuelle : c'est fw-core (spawn.lua) ou fw-character qui appellent ShutdownLoadingScreenNui(),
--- une fois le personnage prêt. Sans ça, l'écran disparaîtrait avant le chargement du personnage.
-loadscreen_manual_shutdown 'yes'
+-- Fermeture automatique à l'appel de ShutdownLoadingScreen() par fw-core ou fw-character.
+-- Ne pas maintenir un second écran NUI après la fin du chargement natif.
 
 files {
   'html/index.html',

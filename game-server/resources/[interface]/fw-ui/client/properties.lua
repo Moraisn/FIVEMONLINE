@@ -7,7 +7,7 @@ local core = exports['fw-core']
 local current = nil      -- écran ouvert : 'agency' | 'interior' | 'board'
 local interior = nil     -- dernier bien dans lequel on se trouve (envoyé par fw-properties)
 
-local MESSAGES = { agency = 'fw:properties:agency', interior = 'fw:properties:interior', board = 'fw:properties:board' }
+local MESSAGES = { agency = 'fw:properties:agency', interior = 'fw:properties:interior', board = 'fw:properties:board', computer = 'fw:properties:computer' }
 
 local function hide(screen)
   if MESSAGES[screen] then SendNUIMessage({ action = MESSAGES[screen], data = { visible = false } }) end
@@ -66,6 +66,8 @@ RegisterNUICallback('fw:properties:action', function(data, cb)
       else exports['fw-ui']:Notify({ type = 'ROUGE', content = ('Coffre indisponible (%s)'):format(tostring(r.data)), duration = 4 }) end
     elseif action == 'board' then
       show('board')
+    elseif action == 'computer' then
+      show('computer')
     elseif action == 'customize' and interior then
       show('agency', { focus = interior.catalogKey })
     end

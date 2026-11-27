@@ -11,7 +11,7 @@ local owned = {}
 local insideInfo = nil
 local blips = {}
 
-local BLIP = { house = { 40, 2 }, apartment = { 475, 3 }, hideout = { 492, 1 }, bunker = { 557, 5 }, lab = { 499, 27 }, garage = { 357, 3 } }
+local BLIP = { house = { 40, 2 }, apartment = { 475, 3 }, hideout = { 492, 1 }, bunker = { 557, 5 }, lab = { 499, 27 }, arcade = { 740, 38 }, garage = { 357, 3 } }
 
 local function help(text) BeginTextCommandDisplayHelp('STRING'); AddTextComponentSubstringPlayerName(text); EndTextCommandDisplayHelp(0, false, false, -1) end
 local function money(n) return (tostring(math.floor(n or 0)):reverse():gsub('(%d%d%d)', '%1 '):reverse():gsub('^ ', '')) .. ' $' end
@@ -74,7 +74,7 @@ CreateThread(function()
             local catalogKey = nil
             for _, o in ipairs(owned) do if o.id == insideInfo.ownedId then catalogKey = o.catalogKey end end
             ui:PropertyScreen('interior', { info = { ownedId = insideInfo.ownedId, label = insideInfo.label, type = insideInfo.type, stash = insideInfo.stash,
-              heists = insideInfo.heists, catalogKey = catalogKey } })
+              heists = insideInfo.heists, board = insideInfo.board, catalogKey = catalogKey } })
           end
         end
       end

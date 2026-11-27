@@ -1,4 +1,4 @@
-export type PropertyType = 'house' | 'apartment' | 'hideout' | 'bunker' | 'lab' | 'garage';
+export type PropertyType = 'house' | 'apartment' | 'hideout' | 'bunker' | 'lab' | 'arcade' | 'garage';
 export interface V3 { x: number; y: number; z: number }
 export interface Style { id: string; label: string; price: number }
 export interface Upgrade { id: string; label: string; price: number; stashBonus: number }
@@ -20,10 +20,10 @@ export interface Agency {
 }
 
 export const TYPE_LABEL: Record<PropertyType, string> = {
-  apartment: 'Appartement', house: 'Maison', hideout: 'Planque', bunker: 'Bunker', lab: 'Laboratoire', garage: 'Garage',
+  apartment: 'Appartement', house: 'Maison', hideout: 'Planque', bunker: 'Bunker', lab: 'Laboratoire', arcade: 'Salle d’arcade', garage: 'Garage',
 };
 export const TYPE_COLOR: Record<PropertyType, string> = {
-  apartment: '#6EA8FF', house: '#3DFFB1', hideout: '#FF3D6E', bunker: '#FFB23D', lab: '#B98CFF', garage: '#8A8FA3',
+  apartment: '#6EA8FF', house: '#3DFFB1', hideout: '#FF3D6E', bunker: '#FFB23D', lab: '#B98CFF', arcade: '#3DD9FF', garage: '#8A8FA3',
 };
 
 export const money = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} $`;
@@ -36,6 +36,7 @@ export const ERRORS: Record<string, string> = {
   STASH_NOT_EMPTY: 'Videz d’abord le coffre.', OCCUPIED: 'Quelqu’un est à l’intérieur.', UNKNOWN_STYLE: 'Style inconnu.', UNKNOWN_UPGRADE: 'Amélioration inconnue.',
   IN_VEHICLE: 'Descendez du véhicule.', RATE_LIMITED: 'Doucement…', BROWSER: 'Aperçu navigateur.',
   ON_COOLDOWN: 'Braquage en recharge.', PREPS_INCOMPLETE: 'Préparations incomplètes.', NOT_ENOUGH_PLAYERS: 'Pas assez de membres du crew avec vous.',
+  NO_BOARD: 'Pas d’ordinateur de missions dans ce bien.', ALREADY_IN_MISSION: 'Vous êtes déjà en mission.', MISSION_DISABLED: 'Mission indisponible.',
   PREP_DONE: 'Préparation déjà faite.', NOT_IN_HIDEOUT: 'Le tableau est dans une planque.', LEADER_BUSY: 'Vous êtes déjà en mission.',
 };
 export const errorText = (code: string) => ERRORS[code] ?? `Action impossible (${code})`;

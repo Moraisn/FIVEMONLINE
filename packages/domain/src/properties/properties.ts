@@ -8,6 +8,7 @@ export const PROPERTY_TYPES = [
   { value: 'hideout', label: 'Planque (tableau des braquages)' },
   { value: 'bunker', label: 'Bunker' },
   { value: 'lab', label: 'Laboratoire' },
+  { value: 'arcade', label: 'Salle d’arcade (borne de missions)' },
   { value: 'garage', label: 'Garage' },
 ] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number]['value'];

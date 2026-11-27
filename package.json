@@ -15,6 +15,7 @@
     "cdn:items": "node --experimental-strip-types tools/cdn/mirror-items.ts",
     "cdn:mirror:static": "node --experimental-strip-types tools/cdn/mirror-vision.ts --static",
     "cdn:map": "node --experimental-strip-types tools/cdn/mirror-vision.ts --static --map",
+    "seed:boards": "node --experimental-strip-types tools/import/seed-board-missions.ts",
     "seed:heists": "node --experimental-strip-types tools/import/seed-heists.ts",
     "seed:test": "node --experimental-strip-types tools/import/seed-test-content.ts",
     "import:items": "node --experimental-strip-types tools/import/vision-items.ts",

@@ -9,6 +9,10 @@ import { audit } from './audit.ts';
 import { loadPublicCrew } from './crews.ts';
 import * as presence from './presence.ts';
 import type { Appearance } from '@domain/character/appearance.ts';
+import { isInWorld } from '@domain/util/world.ts';
+import { logger } from '../core/log.ts';
+
+const log = logger('characters');
 
 export interface CharacterSummary { id: number; slot: number; firstName: string; lastName: string; level: number }
 
@@ -77,7 +81,10 @@ export async function select(src: number, characterId: number, now: number) {
   await presence.onCharacterLoaded(ch.id, crew?.id ?? null, now);
   publish('session:characterLoaded', { src, characterId: ch.id, crewId: crew?.id ?? null });
 
-  const position = ch.position ? (JSON.parse(ch.position) as sessions.Position) : config.defaultSpawn;
+  // Position enregistrée hors de la carte (ancienne donnée corrompue) : point d'apparition par défaut (K-049).
+  const stored = ch.position ? (JSON.parse(ch.position) as sessions.Position) : null;
+  const position = stored && isInWorld(stored) ? stored : config.defaultSpawn;
+  if (stored && !isInWorld(stored)) log.warn('stored position out of world, default spawn used', { characterId: ch.id, position: stored });
   return {
     id: ch.id,
     firstName: ch.first_name,

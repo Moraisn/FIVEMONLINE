@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrive, failureReason, interactBegin, interactFinish, rewardBase, splitMissionReward, start, type MissionDef } from '../../packages/domain/src/missions/missions.ts';
+import { arrive, boardOfProperty, eliminateProgress, enemyCountOf, failureReason, interactBegin, interactFinish, rewardBase, splitMissionReward, start, type MissionDef } from '../../packages/domain/src/missions/missions.ts';
 
 const def: MissionDef = {
   id: 'livraison-docks', label: 'Livraison aux docks', description: '', enabled: true, contactModel: 'a_m_m_business_01',
@@ -60,4 +60,23 @@ test('missions : récompense, répétition, partage exact', () => {
   const solo = splitMissionReward(5000, 0.4, false, [1], 1);
   assert.equal(solo.crew, 0);
   assert.equal(solo.players.get(1), 5000);
+});
+
+
+test('étape « éliminer » : attend les ennemis, puis passe à la suite ; ordinateurs', () => {
+  const def = { id: 'e', label: 'E', description: '', enabled: true, contactModel: '', contact: { x: 0, y: 0, z: 0 }, instanced: false, maxPlayers: 2,
+    timeLimitMinutes: 10, reward: 1000, crewShare: 0, cooldownMinutes: 0,
+    steps: [{ type: 'eliminate' as const, label: 'Éliminez', position: { x: 0, y: 0, z: 0 }, radius: 20, interactSeconds: 0, carriesGoods: false, wantedLevel: 0, enemyCount: 3 },
+      { type: 'goto' as const, label: 'Partez', position: { x: 50, y: 0, z: 0 }, radius: 5, interactSeconds: 0, carriesGoods: false, wantedLevel: 0 }] };
+  const run = { runId: 'r', missionId: 'e', leader: 1, participants: [1], crewId: null, startedAt: 0, step: 0, interacting: null, carrier: null, status: 'active' as const };
+  const waiting = eliminateProgress(run, def, 0, 0);
+  assert.ok(waiting.ok && waiting.value.step === 0, 'rien créé : on attend');
+  const alive = eliminateProgress(run, def, 3, 1);
+  assert.ok(alive.ok && alive.value.step === 0);
+  const done = eliminateProgress(run, def, 3, 0);
+  assert.ok(done.ok && done.value.step === 1 && done.value.status === 'active');
+  assert.equal(enemyCountOf({ ...def.steps[0], enemyCount: 50 }), 12);
+  assert.equal(boardOfProperty('bunker'), 'bunker');
+  assert.equal(boardOfProperty('house'), 'apartment');
+  assert.equal(boardOfProperty('lab'), null);
 });

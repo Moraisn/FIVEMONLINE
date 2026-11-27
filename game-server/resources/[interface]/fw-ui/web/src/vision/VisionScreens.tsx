@@ -24,6 +24,7 @@ import CrewLevelUp from './features/CrewLevelUp';
 import PropertyAgency from '../properties/PropertyAgency';
 import PropertyInterior from '../properties/PropertyInterior';
 import HeistBoard from '../properties/HeistBoard';
+import MissionBoard from '../properties/MissionBoard';
 import { startNotifyBridge } from './fwNotifyBridge';
 
 startNotifyBridge();
@@ -48,6 +49,7 @@ export function VisionScreens() {
       <PropertyAgency />
       <PropertyInterior />
       <HeistBoard />
+      <MissionBoard />
       <Notifications visible />
     </>
   );

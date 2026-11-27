@@ -3,6 +3,7 @@
 // Ajouter une variable modifiable = ajouter un champ ici ; serveur et interface suivent automatiquement.
 import { defaults, validateObject, type Fields } from './fields.ts';
 import { PROPERTY_TYPES } from '../properties/properties.ts';
+import { MISSION_BOARDS } from '../missions/missions.ts';
 
 export interface ConfigModule {
   key: string;
@@ -113,6 +114,7 @@ MODULES.push({
         contactModel: { type: 'text', label: 'Modèle du contact', min: 0, max: 40, default: 'a_m_m_business_01' },
         contact: { type: 'position', label: 'Position du contact', heading: true },
         instanced: { type: 'bool', label: 'Instance privée (participants isolés des autres joueurs)', default: false },
+        board: { type: 'select', label: 'Lancement', help: 'Contact PNJ ou ordinateur d’un bien (appartement / maison / planque, bunker, salle d’arcade).', options: MISSION_BOARDS, default: 'contact' },
         heistOnly: { type: 'bool', label: 'Braquage uniquement (lancée depuis le tableau d’une planque, pas de contact)', default: false },
         maxPlayers: { type: 'int', label: 'Joueurs max. (meneur + crew)', min: 1, max: 8, default: 4 },
         timeLimitMinutes: { type: 'int', label: 'Temps limite', min: 1, max: 120, default: 20, unit: 'min' },
@@ -122,13 +124,18 @@ MODULES.push({
         steps: {
           type: 'list', label: 'Étapes', maxItems: 20, itemLabel: 'étape', feminine: true, titleField: 'label',
           fields: {
-            type: { type: 'select', label: 'Type', options: [{ value: 'goto', label: 'Se rendre à un point' }, { value: 'interact', label: 'Rester sur place (ramasser, livrer…)' }], default: 'goto' },
+            type: { type: 'select', label: 'Type', options: [{ value: 'goto', label: 'Se rendre à un point' }, { value: 'interact', label: 'Rester sur place (ramasser, livrer…)' }, { value: 'eliminate', label: 'Éliminer des PNJ hostiles' }], default: 'goto' },
             label: { type: 'text', label: 'Objectif affiché', min: 2, max: 80, default: 'Rendez-vous au point' },
             position: { type: 'position', label: 'Position' },
             radius: { type: 'number', label: 'Rayon', min: 1, max: 50, step: 0.5, default: 5, unit: 'm' },
             interactSeconds: { type: 'int', label: 'Durée sur place', min: 0, max: 300, default: 10, unit: 's' },
             carriesGoods: { type: 'bool', label: 'Le joueur transporte ensuite la marchandise (perdue à sa mort)', default: false },
             wantedLevel: { type: 'int', label: 'Niveau de recherche déclenché', min: 0, max: 5, default: 0, unit: '★' },
+            enemyCount: { type: 'int', label: 'Éliminer : nombre d’ennemis', min: 1, max: 12, default: 4 },
+            enemyModel: { type: 'text', label: 'Éliminer : modèle des ennemis', min: 0, max: 40, default: 'g_m_y_mexgoon_01' },
+            enemyWeapon: { type: 'text', label: 'Éliminer : arme des ennemis', min: 0, max: 40, default: 'WEAPON_PISTOL' },
+            enemyArmour: { type: 'int', label: 'Éliminer : gilet', min: 0, max: 100, default: 0 },
+            enemyAccuracy: { type: 'int', label: 'Éliminer : précision', min: 0, max: 100, default: 30, unit: '%' },
           },
         },
       },
@@ -312,6 +319,7 @@ const BUNKER = { x: 899.55, y: -3246.04, z: -98.04, w: 90 };
 const METH = { x: 996.92, y: -3200.7, z: -36.39, w: 270 };
 const COKE = { x: 1088.68, y: -3187.68, z: -38.99, w: 180 };
 const WEED = { x: 1066.01, y: -3183.38, z: -39.16, w: 90 };
+const ARCADE = { x: 2732.0, y: -385.0, z: -48.99, w: 180 };   // salle d'arcade (DLC casino, bob74_ipl) — à vérifier en jeu
 type V4 = { x: number; y: number; z: number; w: number };
 const st = (id: string, label: string, price: number, interior: V4 | null) => ({ id, label, price, interior });
 const up = (id: string, label: string, price: number, stashBonus: number) => ({ id, label, price, stashBonus });
@@ -349,6 +357,8 @@ MODULES.push({
         prop('bunker-paleto', 'Bunker — Forêt de Paleto', 'bunker', 1_400_000, { x: -386.8, y: 4340.6, z: 56.1 }, BUNKER, 500),
         prop('lab-meth-elysian', 'Labo de méthamphétamine — Elysian Island', 'lab', 820_000, { x: 860.9, y: -2361.5, z: 30.3 }, METH, 300),
         prop('lab-coke-paleto', 'Labo de cocaïne — Paleto Bay', 'lab', 975_000, { x: 52.6, y: 6338.4, z: 31.4 }, COKE, 300),
+        prop('arcade-lamesa', 'Salle d’arcade — La Mesa', 'arcade', 845_000, { x: 758.9, y: -816.0, z: 26.3 }, ARCADE, 150, true),
+        prop('arcade-paleto', 'Salle d’arcade — Paleto Bay', 'arcade', 720_000, { x: -247.0, y: 6212.0, z: 31.9 }, ARCADE, 150, true),
         prop('lab-weed-vinewood', 'Ferme de cannabis — Vinewood', 'lab', 690_000, { x: 102.1, y: 175.4, z: 104.6 }, WEED, 300),
       ],
       fields: {

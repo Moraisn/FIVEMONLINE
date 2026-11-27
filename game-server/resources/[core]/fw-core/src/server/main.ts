@@ -34,6 +34,7 @@ import * as jail from './services/jail.ts';
 import * as properties from './services/properties.ts';
 import * as heists from './services/heists.ts';
 import * as progression from './services/progression.ts';
+import * as boards from './services/boards.ts';
 import * as staffCommands from './services/staffCommands.ts';
 import { readIdentifiers, resolveAccount, activeBan, ipHash } from './services/identity.ts';
 import { audit } from './services/audit.ts';
@@ -303,6 +304,8 @@ rpc.register('property.sell', { schema: OWNED, rate: { capacity: 3, refillPerSec
 rpc.register('property.enter', { schema: OWNED, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => properties.enter(ctx.src, ctx.characterId, p.ownedId));
 rpc.register('property.exit', { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => properties.exit(ctx.src));
 rpc.register('property.stash', { schema: OWNED, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => inventory.openStash(ctx.src, ctx.characterId, p.ownedId));
+rpc.register('board.view', { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => boards.view(ctx.src, ctx.characterId, ctx.now));
+rpc.register('board.launch', { schema: obj({ missionId: str({ min: 3, max: 40 }) }), rate: { capacity: 3, refillPerSec: 0.2 } }, (ctx, p) => boards.launch(ctx.src, ctx.characterId, p.missionId, ctx.now));
 rpc.register('heist.board', { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => heists.board(ctx.src, ctx.characterId, ctx.now));
 rpc.register('heist.launch', { schema: obj({ heistId: str({ min: 3, max: 40 }), missionId: str({ min: 3, max: 40 }) }), rate: { capacity: 3, refillPerSec: 0.2 } },
   (ctx, p) => heists.launch(ctx.src, ctx.characterId, p.heistId, p.missionId, ctx.now));

@@ -7,6 +7,15 @@ sv_maxclients 64            # augmenter par paliers après tests de charge (obje
 set onesync_population true
 sv_enforceGameBuild 3095     # même build que Vision : indices de vêtements cohérents avec les photos rapatriées (D-115)
 
+# Essai crash pool 256 : augmentations des pools d'intérieurs autorisés par Cfx.
+# Valeurs AJOUTÉES aux tailles de base, appliquées uniquement au démarrage.
+# Le pool du crash reste inconnu : ces réglages ne garantissent pas sa correction.
+increase_pool_size "InteriorProxy" 100
+increase_pool_size "PortalInst" 100
+increase_pool_size "OcclusionInteriorInfo" 20
+increase_pool_size "OcclusionPortalEntity" 250
+increase_pool_size "OcclusionPortalInfo" 250
+
 setr fw_env "development"   # répliquée (non secrète) : active les commandes /fw* de test côté client en dev
 # Racine du CDN des visuels (créateur…), répliquée et publique — D-115. En dev : miroir local (npm run cdn:serve).
 setr fw_cdn_url "http://127.0.0.1:4180/"
@@ -41,7 +50,8 @@ ensure visiontatoonew
 ensure VisionWeapons
 ensure tete_invisible
 ensure tete_mannequin
-ensure [Véhicule]          # vêtements Vision (Male/Female/EUP/Update), tatouages, armes, véhicules (911, civils, autres, ONX)
+ensure [Véhicule]
+ensure chat                  # chat Cfx (ressource système) : commandes « / » du staff et des joueurs
 ensure oxmysql
 ensure fw-core
 ensure fw-ui                # nécessite web/dist (npm run build:ui)
@@ -52,10 +62,16 @@ ensure fw-robbery            # braquages (lieux : Gestion → Braquages)
 ensure fw-missions           # missions de contact (Gestion → Missions)
 ensure fw-police             # police PNJ (directeur v0, Gestion → Police)
 ensure fw-vehicles           # concession, garages, verrouillage (Gestion → Véhicules)
+ensure fw-clothing           # magasins de vêtements, vêtements en item (Gestion → Vêtements)
+ensure fw-properties         # propriétés et gros braquages (Gestion → Propriétés, Gros braquages)
 # ensure pma-voice          # D-106 (proposée)
 # add_unsafe_worker_permission loaf_bcrypt
 # ensure loaf_bcrypt
 ensure fw-phone-bridge       # avant lb-phone : l'adaptateur « fw » de LB Phone appelle ses exports
 ensure lb-phone              # copie de Vision (v2.7.3, licence escrow liée au compte Cfx.re) — non versionnée
+# Diagnostic : même crash pool 256 malgré les augmentations ci-dessus.
+# Essai sans bob74_ipl ; rétablir ensure et retirer stop après diagnostic.
+# ensure bob74_ipl
+stop bob74_ipl
 
 add_ace group.admin fw.admin allow

@@ -16,7 +16,7 @@ import { TYPE_COLOR, TYPE_LABEL, errorText, money, requestId, type Agency, type 
 
 const FILTERS: { id: PropertyType | 'all'; label: string }[] = [
   { id: 'all', label: 'Tout' }, { id: 'apartment', label: 'Appartements' }, { id: 'house', label: 'Maisons' },
-  { id: 'hideout', label: 'Planques' }, { id: 'bunker', label: 'Bunkers' }, { id: 'lab', label: 'Laboratoires' },
+  { id: 'hideout', label: 'Planques' }, { id: 'bunker', label: 'Bunkers' }, { id: 'arcade', label: 'Arcades' }, { id: 'lab', label: 'Laboratoires' },
 ];
 
 const pin = (color: string, owned: boolean, active: boolean) => L.divIcon({

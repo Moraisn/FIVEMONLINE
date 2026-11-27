@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.20.0] — 2026-11-27 — Missions depuis les biens, PNJ hostiles
+### Ajouté
+- Étape de mission `eliminate` (PNJ hostiles créés par le serveur, 2 tests) et champ `board` des missions ; service `boards.ts` (`board.view`, `board.launch`) ; type de bien `arcade` + 2 salles.
+- Écran fw-ui `MissionBoard.tsx`, entrée « Ordinateur / Borne » du panneau intérieur ; `fw-missions/client/hostiles.lua`.
+- `tools/import/seed-board-missions.ts` (`npm run seed:boards`) : 7 missions d'ordinateur.
+### Modifié
+- Les contacts n'affichent plus les missions d'ordinateur (`BOARD_ONLY`).
+
+## Correctif en cours — 2026-11-27 — Écran de chargement
+- Essai d'augmentation des pools d'intérieurs autorisés (InteriorProxy, PortalInst, OcclusionInteriorInfo, OcclusionPortalEntity, OcclusionPortalInfo) : crash pool 256 toujours reproduit par le joueur. Préparation d'un nouvel essai sans `bob74_ipl`, augmentations conservées ; cause non confirmée.
+- Désactivation du maintien manuel de `fw-loadscreen` : fermeture automatique avec `ShutdownLoadingScreen()` dans les flux d'apparition et de création existants. Blocage observé à 100 % / « Bienvenue » ; correctif à vérifier en jeu après reconnexion.
+- Le crash client distinct `<<unknown pool>> Pool Full, Size == 256` reste non résolu ; l'avertissement oxmysql sur les 1 145 items n'est pas une erreur de requête.
+- Diagnostic pool 256 : démarrage explicite de `bob74_ipl` temporairement désactivé pour comparer sans chargement global des intérieurs. Hypothèse de saturation des pièces d'intérieurs à vérifier en jeu ; propriétés potentiellement incomplètes pendant l'essai.
+
 ## [0.19.0] — 2026-11-26 — Agence immobilière, personnalisation, police à 2 ★
 ### Ajouté
 - Écrans fw-ui `src/properties` (agence avec carte GTA, panneau intérieur, tableau des braquages), `client/properties.lua` ; Leaflet ; `npm run cdn:map`.

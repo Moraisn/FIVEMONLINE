@@ -14,6 +14,7 @@ import { audit } from './audit.ts';
 import * as progression from './progression.ts';
 import { loadMemberContext, withCrewLock } from './crews.ts';
 import { decideSpend } from '@domain/crews/permissions.ts';
+import { boardOfProperty } from '@domain/missions/missions.ts';
 import {
   PROPERTY_RULES, bucketOf, canBuy, customizationCost, interiorOf, mergeUpgrades, purchasePrice, resaleValue, stashWeightOf, validateCustomization,
   type Customization, type Owned, type PropertyDef, type Vec3,
@@ -219,7 +220,7 @@ export async function enter(src: number, characterId: number, ownedId: number) {
   // Porte intérieure : celle du bien si l'intérieur est celui de base, sinon l'arrivée du style choisi.
   const exit = interior === d.interior ? (d.exit ?? d.interior) : interior;
   insideExit.set(src, exit);
-  emitNet('fw:property:inside', src, { ownedId, label: d.label, type: d.type, exit, stash: d.stashWeight > 0, heists: d.type === 'hideout' });
+  emitNet('fw:property:inside', src, { ownedId, label: d.label, type: d.type, exit, stash: d.stashWeight > 0, heists: d.type === 'hideout', board: boardOfProperty(d.type) });
   return { ok: true };
 }
 
