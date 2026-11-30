@@ -367,6 +367,8 @@ rpc.register('staff.clearInventory', { schema: CHAR, requireCharacter: false, ra
 rpc.register('staff.giveItemTo', { schema: obj({ characterId: id(), item: str({ min: 1, max: 50 }), count: int({ min: 1, max: 1000 }) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => staffTools.giveItemTo(ctx.src, p.characterId, p.item, p.count));
 rpc.register('staff.itemCatalogue', { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => staffTools.itemCatalogue(ctx.src));
+rpc.register('staff.propertiesOf', { schema: CHAR, requireCharacter: false, rate: staffRate }, (ctx, p) => staffTools.propertiesOf(ctx.src, p.characterId));
+rpc.register('staff.raid', { schema: obj({ ownedId: id() }), requireCharacter: false, rate: staffRate }, (ctx, p) => staffTools.raidProperty(ctx.src, p.ownedId));
 rpc.register('staff.vehiclesOf', { schema: CHAR, requireCharacter: false, rate: staffRate }, (ctx, p) => staffTools.vehiclesOf(ctx.src, p.characterId));
 rpc.register('staff.giveVehicle', { schema: obj({ characterId: id(), model: str({ min: 2, max: 30, pattern: /^[a-z0-9_]+$/ }) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => staffTools.giveVehicle(ctx.src, p.characterId, p.model));

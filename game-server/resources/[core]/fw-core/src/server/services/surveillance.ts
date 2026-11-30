@@ -29,7 +29,7 @@ interface S {
   seizeDrugs: boolean; seizeWeapons: boolean; seizeAmmo: boolean; raidRelief: number; raidWantedLevel: number;
 }
 const settings = () => cfg.get<S>('surveillance');
-const heatCfg = (s: S): HeatConfig => ({ max: 1000, halfLifeMs: s.halfLifeHours * 3_600_000, thresholds: { checks: s.checks, investigation: s.investigation, interception: s.interception, raid: s.raid } });
+const heatCfg = (s: S): HeatConfig => ({ max: 1000, halfLifeMs: Math.max(1, Number(s.halfLifeHours) || 72) * 3_600_000, thresholds: { checks: s.checks, investigation: s.investigation, interception: s.interception, raid: s.raid } });
 
 const TIER_LABEL: Record<HeatTier, string> = { none: 'Aucune', checks: 'Contrôles', investigation: 'Enquête', interception: 'Interceptions', raid: 'Descente possible' };
 
@@ -51,10 +51,12 @@ export async function heatOf(type: Subject, id: number) {
 export async function add(type: Subject, id: number, delta: number, reason: string) {
   const s = settings();
   if (!s.enabled || !delta) return;
+  if (!Number.isFinite(delta)) { log.warn('invalid heat delta ignored', { type, id, delta: String(delta), reason }); return; }
   const hc = heatCfg(s);
   const now = Date.now();
   const before = await read(type, id);
   const next = addHeat(before, delta, now, hc);
+  if (!Number.isFinite(next.heat)) { log.warn('invalid heat value ignored', { type, id, delta, before: before.heat, halfLifeMs: hc.halfLifeMs, reason }); return; }
   await db.update(`INSERT INTO police_heat (subject_type, subject_id, heat, updated_at) VALUES (?, ?, ?, ?)
     ON DUPLICATE KEY UPDATE heat = VALUES(heat), updated_at = VALUES(updated_at)`, [type, id, next.heat, sqlTime(now)]);
   const t0 = tierOf(currentHeat(before, now, hc), hc), t1 = tierOf(next.heat, hc);

@@ -91,15 +91,17 @@ export async function phoneStatus(src: number, characterId: number, now: number)
 
 // ── Mode test staff (/braquagesolo, permission tools.heistbypass) ──────────────
 // Ignore le nombre de joueurs minimum, le niveau requis et la recharge pour CE joueur (préparations toujours exigées).
-const bypass = new Set<number>();
+// Mémorisé par COMPTE dans le stockage clé-valeur du serveur (survit aux reconnexions et aux redémarrages).
+const kvpKey = (src: number) => { const acc = sessions.get(src)?.accountId; return acc ? `fw:heistbypass:${acc}` : null; };
 export function toggleBypass(src: number): boolean {
-  if (bypass.delete(src)) return false;
-  bypass.add(src);
-  audit({ actorType: 'ADMIN', actorId: sessions.get(src)?.accountId ?? null, action: 'heist.bypass', targetType: 'PLAYER', targetId: src, details: { on: true } });
-  return true;
+  const k = kvpKey(src);
+  if (!k) return false;
+  const on = GetResourceKvpInt(k) !== 1;
+  SetResourceKvpInt(k, on ? 1 : 0);
+  audit({ actorType: 'ADMIN', actorId: sessions.get(src)?.accountId ?? null, action: 'heist.bypass', targetType: 'PLAYER', targetId: src, details: { on } });
+  return on;
 }
-const bypassing = (src: number) => bypass.has(src) && staff.has(src, 'tools.heistbypass');
-on('playerDropped', () => { bypass.delete(Number(source)); });
+const bypassing = (src: number) => { const k = kvpKey(src); return !!k && GetResourceKvpInt(k) === 1 && staff.has(src, 'tools.heistbypass'); };
 
 // ── Tableau ──────────────────────────────────────────────────────────────────
 

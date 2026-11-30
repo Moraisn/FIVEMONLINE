@@ -12,6 +12,8 @@ declare function GetPlayers(): string[];
 declare function GetEntityCoords(entity: number): number[];
 declare function GetEntityHeading(entity: number): number;
 declare function GetPedSourceOfDeath(ped: number): number;
+declare function GetResourceKvpInt(key: string): number;
+declare function SetResourceKvpInt(key: string, value: number): void;
 declare function GetAllVehicles(): number[];
 declare function GetEntityVelocity(entity: number): number[];
 declare function GetPedInVehicleSeat(vehicle: number, seat: number): number;

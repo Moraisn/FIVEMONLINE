@@ -16,6 +16,7 @@ local sanctionsMenu = vui:CreateSubMenu(playerMenu, 'Sanctions', BANNER, true)
 local inventoryMenu = vui:CreateSubMenu(playerMenu, 'Inventaire', BANNER, true)
 local giveItemMenu = vui:CreateSubMenu(playerMenu, 'Donner un item', BANNER, true)
 local vehiclesMenu = vui:CreateSubMenu(playerMenu, 'Véhicules', BANNER, true)
+local propertiesMenu = vui:CreateSubMenu(playerMenu, 'Propriétés', BANNER, true)
 local reportsMenu = vui:CreateSubMenu(main, 'Reports', BANNER, true)
 local staffMenu = vui:CreateSubMenu(main, 'Staff en ligne', BANNER, true)
 local offlineMenu = vui:CreateSubMenu(main, 'Joueurs hors ligne', BANNER, true)
@@ -129,6 +130,11 @@ playerMenu.OnOpen(function()
     end))
   end
   if p.characterId then
+    playerMenu.Button('Propriétés du joueur', 'Numéro de chaque propriété (utilisé par /descente)', nil, 'chevron', false, async(function()
+      data.properties = Staff.Call('staff.propertiesOf', { characterId = p.characterId }) or {}
+      data.propertiesOf = p.character or p.name
+      propertiesMenu.open()
+    end))
     playerMenu.Button('Véhicules du joueur', nil, nil, 'chevron', false, async(function()
       data.vehicles = Staff.Call('staff.vehiclesOf', { characterId = p.characterId }) or {}
       vehiclesMenu.open()
@@ -285,6 +291,33 @@ giveItemMenu.OnOpen(function()
   end
 end)
 
+-- ── Propriétés d'un joueur (numéro = identifiant de /descente) ─────────────────
+propertiesMenu.OnOpen(function()
+  if #data.properties == 0 then propertiesMenu.Textbox('Aucune propriété.', 'Propriétés') return end
+  local canRaid = Staff.Can('tools.heistbypass')
+  for _, pr in ipairs(data.properties) do
+    local sub = ('%s · %s · surveillance %d/1000 (%s)'):format(pr.type, pr.owner == 'CREW' and 'du crew' or 'personnelle', pr.heat or 0, pr.heatLabel or '-')
+    propertiesMenu.Button(('n° %d · %s'):format(pr.id, pr.label), sub, canRaid and 'Descente' or nil, nil, false, async(function()
+      if pr.entrance and not canRaid then SetNewWaypoint(pr.entrance.x + 0.0, pr.entrance.y + 0.0) Staff.Notify('BLEU', 'GPS placé sur la propriété.') return end
+      if not canRaid then return end
+      local ok = Staff.Input(('Descente sur « %s » (n° %d) ? Tapez OUI'):format(pr.label, pr.id), '', 3)
+      if not ok or ok:upper() ~= 'OUI' then return end
+      local r = Staff.Call('staff.raid', { ownedId = pr.id })
+      if r then
+        local parts = {}
+        for _, x in ipairs(r.seized or {}) do parts[#parts + 1] = ('%d × %s'):format(x.count, x.label or x.name) end
+        Staff.Notify('VERT', ('Descente sur « %s » : %s.'):format(r.label, #parts > 0 and table.concat(parts, ', ') or 'rien saisi'))
+      end
+    end))
+  end
+  if data.properties[1] and data.properties[1].entrance then
+    propertiesMenu.Button('GPS vers la première propriété', nil, nil, nil, false, function()
+      local e = data.properties[1].entrance
+      SetNewWaypoint(e.x + 0.0, e.y + 0.0)
+    end)
+  end
+end)
+
 -- ── Véhicules d'un joueur ───────────────────────────────────────────────────
 local STATUS = { stored = 'Au garage', out = 'Sorti', impounded = 'Fourrière', destroyed = 'Détruit' }
 vehiclesMenu.OnOpen(function()
@@ -342,6 +375,11 @@ offlinePlayerMenu.OnOpen(function()
   if Staff.Can('players.inventory') then
     offlinePlayerMenu.Button('Inventaire du personnage', nil, nil, 'chevron', false, async(function() openInventory(c.id, label) end))
   end
+  offlinePlayerMenu.Button('Propriétés du personnage', 'Numéro de chaque propriété (utilisé par /descente)', nil, 'chevron', false, async(function()
+    data.properties = Staff.Call('staff.propertiesOf', { characterId = c.id }) or {}
+    data.propertiesOf = label
+    propertiesMenu.open()
+  end))
   offlinePlayerMenu.Button('Véhicules du personnage', nil, nil, 'chevron', false, async(function()
     data.vehicles = Staff.Call('staff.vehiclesOf', { characterId = c.id }) or {}
     vehiclesMenu.open()

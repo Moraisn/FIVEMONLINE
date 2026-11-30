@@ -1,5 +1,17 @@
 # PROGRESS — Reprise du développement
 
+## 2026-11-30 — Numéros de propriété (F10, /descente, joueur)
+- `/descente <numéro>` utilise le **numéro de la propriété du joueur** (identifiant du bien possédé, pas celui du catalogue) ; message d'aide explicite si le numéro n'existe pas.
+- F10 → Joueurs → (joueur) → **Propriétés du joueur** (aussi pour les personnages hors ligne) : « n° X · nom », type, personnelle / crew, surveillance ; avec la permission `tools.heistbypass`, **Descente** (confirmation « OUI ») ; GPS vers la propriété. Routes `staff.propertiesOf`, `staff.raid`.
+- Le joueur voit « Propriété n° X » devant la porte de sa propriété, à la porte intérieure et dans le panneau intérieur.
+- Build complet OK, tests 110/110, Lua OK. **Non testé en jeu.**
+
+## 2026-11-30 — « Plus aucun braquage dispo » : diagnostic et correctifs
+- Logs + base : la Route 68 a été **terminée en entier** (repérage → finale discrète) → remise à zéro + **recharge 2 h** (normal). Grand Chelem et Hawick demandent 2 joueurs ; le mode `/braquagesolo` était perdu à chaque redémarrage du serveur → seul, ils redevenaient indisponibles.
+- `/braquagesolo` désormais **mémorisé par compte** (stockage clé-valeur du serveur : survit aux reconnexions et redémarrages ; la commande l'active / le désactive).
+- Surveillance : 3 écritures refusées (`NaN`) pendant une fusillade de mission → valeurs invalides rejetées et journalisées en détail, demi-vie protégée. Cause exacte non identifiée (à surveiller dans les logs : `invalid heat`).
+- **fw-cdn ne démarrait pas** (« Access to this API has been restricted ») : FXServer interdit la lecture hors du dossier de la ressource → les images sont lues via `fw-cdn/files`, jonction Windows vers `cdn-mirror` (créée ; `tools/cdn/lier-cdn.bat` pour un autre PC). Simulation Node OK. **À revérifier en jeu.**
+
 ## État au 2026-11-30 (session 28 — barrages, surveillance, descentes, D-129)
 - **Barrages routiers** (3 ★ et plus) : en fuite en voiture, la police place un barrage ~200 m devant vous — deux voitures en travers, agents à pied (qui tirent à partir de 2 ★), **herse** qui crève les pneus. Un barrage toutes les 45 s au plus.
 - **Surveillance policière** (0–1000, joueur et crew, baisse de moitié en 72 h) : étoiles reçues, policier tué, arrestation, braquage de magasin, gros braquages (une part va au crew). Visible dans l'appli téléphone Braquages.

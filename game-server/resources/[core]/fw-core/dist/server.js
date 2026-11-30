@@ -6619,7 +6619,7 @@ function forget5(src) {
 // src/server/services/surveillance.ts
 var log20 = logger("surveillance");
 var settings8 = () => get2("surveillance");
-var heatCfg = (s) => ({ max: 1e3, halfLifeMs: s.halfLifeHours * 36e5, thresholds: { checks: s.checks, investigation: s.investigation, interception: s.interception, raid: s.raid } });
+var heatCfg = (s) => ({ max: 1e3, halfLifeMs: Math.max(1, Number(s.halfLifeHours) || 72) * 36e5, thresholds: { checks: s.checks, investigation: s.investigation, interception: s.interception, raid: s.raid } });
 var TIER_LABEL = { none: "Aucune", checks: "Contr\xF4les", investigation: "Enqu\xEAte", interception: "Interceptions", raid: "Descente possible" };
 async function read(type, id2) {
   const r = await db.single("SELECT heat, updated_at FROM police_heat WHERE subject_type = ? AND subject_id = ?", [type, id2]);
@@ -6635,10 +6635,18 @@ async function heatOf(type, id2) {
 async function add2(type, id2, delta, reason) {
   const s = settings8();
   if (!s.enabled || !delta) return;
+  if (!Number.isFinite(delta)) {
+    log20.warn("invalid heat delta ignored", { type, id: id2, delta: String(delta), reason });
+    return;
+  }
   const hc = heatCfg(s);
   const now = Date.now();
   const before = await read(type, id2);
   const next = addHeat(before, delta, now, hc);
+  if (!Number.isFinite(next.heat)) {
+    log20.warn("invalid heat value ignored", { type, id: id2, delta, before: before.heat, halfLifeMs: hc.halfLifeMs, reason });
+    return;
+  }
   await db.update(`INSERT INTO police_heat (subject_type, subject_id, heat, updated_at) VALUES (?, ?, ?, ?)
     ON DUPLICATE KEY UPDATE heat = VALUES(heat), updated_at = VALUES(updated_at)`, [type, id2, next.heat, sqlTime(now)]);
   const t0 = tierOf(currentHeat(before, now, hc), hc), t1 = tierOf(next.heat, hc);
@@ -7124,6 +7132,20 @@ function itemCatalogue(src) {
 async function vehiclesOf(src, characterId) {
   requirePerm(src, "players.view");
   return list2(characterId);
+}
+var TYPE_LABEL = { apartment: "Appartement", house: "Maison", hideout: "Planque", bunker: "Bunker", lab: "Laboratoire", arcade: "Salle d\u2019arcade", garage: "Garage" };
+async function propertiesOf(src, characterId) {
+  requirePerm(src, "players.view");
+  const list6 = await mine(characterId);
+  const me2 = await heatOf("PLAYER", characterId);
+  return list6.map((p) => ({ id: p.id, label: p.label, type: TYPE_LABEL[p.type] ?? p.type, owner: p.owner, entrance: p.entrance, heat: me2.heat, heatLabel: me2.label }));
+}
+async function raidProperty(src, ownedId) {
+  const acc = requirePerm(src, "tools.heistbypass");
+  const r = await raid(ownedId, "staff");
+  if (!r) throw new RpcError("NOT_FOUND");
+  audit({ actorType: "ADMIN", actorId: acc, action: "staff.raid", targetType: "PROPERTY", targetId: ownedId, details: { seized: r.seized } });
+  return r;
 }
 function giveVehicle(src, characterId, model) {
   const acc = requirePerm(src, "vehicles.give");
@@ -7799,18 +7821,24 @@ async function phoneStatus(src, characterId, now) {
   const ctx = await loadMemberContext(characterId);
   return { heists: out, hideouts, surveillance: { me: await heatOf("PLAYER", characterId), crew: ctx ? await heatOf("CREW", ctx.crewId) : null } };
 }
-var bypass = /* @__PURE__ */ new Set();
+var kvpKey = (src) => {
+  var _a;
+  const acc = (_a = get(src)) == null ? void 0 : _a.accountId;
+  return acc ? `fw:heistbypass:${acc}` : null;
+};
 function toggleBypass(src) {
   var _a;
-  if (bypass.delete(src)) return false;
-  bypass.add(src);
-  audit({ actorType: "ADMIN", actorId: ((_a = get(src)) == null ? void 0 : _a.accountId) ?? null, action: "heist.bypass", targetType: "PLAYER", targetId: src, details: { on: true } });
-  return true;
+  const k = kvpKey(src);
+  if (!k) return false;
+  const on2 = GetResourceKvpInt(k) !== 1;
+  SetResourceKvpInt(k, on2 ? 1 : 0);
+  audit({ actorType: "ADMIN", actorId: ((_a = get(src)) == null ? void 0 : _a.accountId) ?? null, action: "heist.bypass", targetType: "PLAYER", targetId: src, details: { on: on2 } });
+  return on2;
 }
-var bypassing = (src) => bypass.has(src) && has(src, "tools.heistbypass");
-on("playerDropped", () => {
-  bypass.delete(Number(source));
-});
+var bypassing = (src) => {
+  const k = kvpKey(src);
+  return !!k && GetResourceKvpInt(k) === 1 && has(src, "tools.heistbypass");
+};
 async function board(src, characterId, now) {
   var _a;
   requireHideout(src);
@@ -8313,11 +8341,11 @@ var COMMANDS = {
     const h = await heatOf("PLAYER", c);
     return `Surveillance : ${h.heat}/1000 (${h.label}).`;
   } },
-  descente: { perm: "tools.heistbypass", usage: "/descente <id du bien>", help: "D\xE9clencher une descente de police sur un bien (tests)", run: async (_src, a) => {
+  descente: { perm: "tools.heistbypass", usage: "/descente <num\xE9ro de propri\xE9t\xE9>", help: "D\xE9clencher une descente de police sur un bien (tests)", run: async (_src, a) => {
     const id2 = int3(a[0]);
-    if (!Number.isInteger(id2) || id2 <= 0) return "Utilisation : /descente <id du bien> (identifiant dans Gestion \u2192 Propri\xE9t\xE9s).";
+    if (!Number.isInteger(id2) || id2 <= 0) return "Utilisation : /descente <num\xE9ro de la propri\xE9t\xE9> \u2014 visible dans F10 \u2192 Joueurs \u2192 (joueur) \u2192 Propri\xE9t\xE9s, et affich\xE9 au joueur devant sa porte.";
     const r = await raid(id2, "staff");
-    return r ? `Descente sur \xAB ${r.label} \xBB : ${r.seized.length ? r.seized.map((x) => `${x.count} \xD7 ${x.label}`).join(", ") : "rien saisi"}.` : "Bien introuvable.";
+    return r ? `Descente sur \xAB ${r.label} \xBB (n\xB0 ${id2}) : ${r.seized.length ? r.seized.map((x) => `${x.count} \xD7 ${x.label}`).join(", ") : "rien saisi"}.` : `Aucune propri\xE9t\xE9 n\xB0 ${id2}. Le num\xE9ro est celui de la propri\xE9t\xE9 du joueur (F10 \u2192 Joueurs \u2192 Propri\xE9t\xE9s), pas celui du catalogue.`;
   } },
   braquagesolo: { perm: "tools.heistbypass", usage: "/braquagesolo", help: "Gros braquages : seul, sans niveau ni recharge (tests)", run: (src) => toggleBypass(src) ? "Mode test des braquages ACTIV\xC9 : joueurs minimum, niveau et recharge ignor\xE9s pour vous." : "Mode test des braquages d\xE9sactiv\xE9." },
   car: { perm: "vehicles.spawn", usage: "/car <mod\xE8le>", help: "V\xE9hicule temporaire", run: async (src, a) => {
@@ -8976,6 +9004,8 @@ register(
   (ctx, p) => giveItemTo(ctx.src, p.characterId, p.item, p.count)
 );
 register("staff.itemCatalogue", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => itemCatalogue(ctx.src));
+register("staff.propertiesOf", { schema: CHAR, requireCharacter: false, rate: staffRate }, (ctx, p) => propertiesOf(ctx.src, p.characterId));
+register("staff.raid", { schema: obj({ ownedId: id() }), requireCharacter: false, rate: staffRate }, (ctx, p) => raidProperty(ctx.src, p.ownedId));
 register("staff.vehiclesOf", { schema: CHAR, requireCharacter: false, rate: staffRate }, (ctx, p) => vehiclesOf(ctx.src, p.characterId));
 register(
   "staff.giveVehicle",

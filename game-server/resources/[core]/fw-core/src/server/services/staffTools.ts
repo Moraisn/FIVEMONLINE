@@ -9,6 +9,8 @@ import * as inventory from './inventory.ts';
 import * as vehicles from './vehicles.ts';
 import * as cfg from './config.ts';
 import * as items from './items.ts';
+import * as properties from './properties.ts';
+import * as surveillance from './surveillance.ts';
 import { audit } from './audit.ts';
 import { WEATHERS } from '@domain/config/modules.ts';
 import type { Category } from '@domain/inventory/inventory.ts';
@@ -120,6 +122,23 @@ export function itemCatalogue(src: number) {
 export async function vehiclesOf(src: number, characterId: number) {
   staff.requirePerm(src, 'players.view');
   return vehicles.list(characterId);
+}
+
+// ── Propriétés (F10) : numéro du bien = identifiant utilisé par /descente ─────
+const TYPE_LABEL: Record<string, string> = { apartment: 'Appartement', house: 'Maison', hideout: 'Planque', bunker: 'Bunker', lab: 'Laboratoire', arcade: 'Salle d’arcade', garage: 'Garage' };
+export async function propertiesOf(src: number, characterId: number) {
+  staff.requirePerm(src, 'players.view');
+  const list = await properties.mine(characterId);
+  const me = await surveillance.heatOf('PLAYER', characterId);
+  return list.map((p) => ({ id: p.id, label: p.label, type: TYPE_LABEL[p.type] ?? p.type, owner: p.owner, entrance: p.entrance, heat: me.heat, heatLabel: me.label }));
+}
+
+export async function raidProperty(src: number, ownedId: number) {
+  const acc = staff.requirePerm(src, 'tools.heistbypass');
+  const r = await surveillance.raid(ownedId, 'staff');
+  if (!r) throw new RpcError('NOT_FOUND');
+  audit({ actorType: 'ADMIN', actorId: acc, action: 'staff.raid', targetType: 'PROPERTY', targetId: ownedId, details: { seized: r.seized } });
+  return r;
 }
 
 export function giveVehicle(src: number, characterId: number, model: string) {
