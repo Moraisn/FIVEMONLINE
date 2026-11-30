@@ -651,6 +651,13 @@ MODULES.push({
     seizeAmmo: { type: 'bool', label: 'Saisir les munitions', default: true },
     raidRelief: { type: 'int', label: 'Surveillance retirée après une descente', min: 0, max: 1000, default: 350 },
     raidWantedLevel: { type: 'int', label: 'Étoiles des occupants surpris', min: 0, max: 5, default: 2, unit: '★' },
+    assaultSeconds: { type: 'int', label: 'Assaut : temps pour défendre la planque', min: 30, max: 900, default: 120, unit: 's' },
+    wave2AtSeconds: { type: 'int', label: 'Assaut : arrivée des renforts (2e vague) après', min: 10, max: 900, default: 60, unit: 's' },
+    wave1Count: { type: 'int', label: 'Assaut : policiers de la 1re vague', min: 1, max: 12, default: 6 },
+    wave2Count: { type: 'int', label: 'Assaut : agents d’intervention de la 2e vague', min: 1, max: 12, default: 6 },
+    copAccuracy: { type: 'int', label: 'Assaut : précision des policiers', min: 5, max: 100, default: 35, unit: '%' },
+    retryMinutes: { type: 'int', label: 'Assaut repoussé : nouvelle descente possible après', min: 5, max: 1440, default: 60, unit: 'min' },
+    cordon: { type: 'bool', label: 'Assaut : quartier bouclé (barrages autour de la planque)', default: true },
   },
 });
 

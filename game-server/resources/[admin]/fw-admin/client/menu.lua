@@ -304,9 +304,10 @@ propertiesMenu.OnOpen(function()
       if not ok or ok:upper() ~= 'OUI' then return end
       local r = Staff.Call('staff.raid', { ownedId = pr.id })
       if r then
-        local parts = {}
-        for _, x in ipairs(r.seized or {}) do parts[#parts + 1] = ('%d × %s'):format(x.count, x.label or x.name) end
-        Staff.Notify('VERT', ('Descente sur « %s » : %s.'):format(r.label, #parts > 0 and table.concat(parts, ', ') or 'rien saisi'))
+        local msg = r.status == 'started' and 'Descente lancée sur « %s » : les policiers arrivent.'
+          or r.status == 'active' and 'Une descente est déjà en cours sur « %s ».'
+          or 'Descente sur « %s » reportée : ni le propriétaire ni son crew ne sont connectés.'
+        Staff.Notify('VERT', msg:format(r.label))
       end
     end))
   end

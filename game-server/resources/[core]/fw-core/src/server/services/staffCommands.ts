@@ -51,8 +51,11 @@ const COMMANDS: Record<string, Cmd> = {
   descente: { perm: 'tools.heistbypass', usage: '/descente <numéro de propriété>', help: 'Déclencher une descente de police sur un bien (tests)', run: async (_src, a) => {
     const id = int(a[0]);
     if (!Number.isInteger(id) || id <= 0) return 'Utilisation : /descente <numéro de la propriété> — visible dans F10 → Joueurs → (joueur) → Propriétés, et affiché au joueur devant sa porte.';
-    const r = await surveillance.raid(id, 'staff');
-    return r ? `Descente sur « ${r.label} » (n° ${id}) : ${r.seized.length ? r.seized.map((x) => `${x.count} × ${x.label}`).join(', ') : 'rien saisi'}.` : `Aucune propriété n° ${id}. Le numéro est celui de la propriété du joueur (F10 → Joueurs → Propriétés), pas celui du catalogue.`;
+    const r = await surveillance.startRaid(id, 'staff');
+    if (!r) return `Aucune propriété n° ${id}. Le numéro est celui de la propriété du joueur (F10 → Joueurs → Propriétés), pas celui du catalogue.`;
+    return r.status === 'started' ? `Descente lancée sur « ${r.label} » (n° ${id}) : les policiers arrivent, les défenseurs ont le temps réglé dans la Gestion.`
+      : r.status === 'active' ? `Une descente est déjà en cours sur « ${r.label} ».`
+      : `Descente sur « ${r.label} » reportée : ni le propriétaire ni son crew ne sont connectés.`;
   } },
   braquagesolo: { perm: 'tools.heistbypass', usage: '/braquagesolo', help: 'Gros braquages : seul, sans niveau ni recharge (tests)', run: (src) =>
     heists.toggleBypass(src) ? 'Mode test des braquages ACTIVÉ : joueurs minimum, niveau et recharge ignorés pour vous.' : 'Mode test des braquages désactivé.' },

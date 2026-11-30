@@ -251,7 +251,7 @@ export async function stashInfo(ownedId: number) {
   if (!r) return null;
   const d = defOf(r.catalog_key);
   if (!d) return null;
-  return { label: d.label, maxWeight: stashWeightOf(d, customOf(r, d)), ownerType: r.owner_type, ownerId: Number(r.owner_id) };
+  return { label: d.label, maxWeight: stashWeightOf(d, customOf(r, d)), ownerType: r.owner_type, ownerId: Number(r.owner_id), entrance: d.entrance };
 }
 
 export function occupants(ownedId: number): number[] {

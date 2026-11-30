@@ -135,9 +135,9 @@ export async function propertiesOf(src: number, characterId: number) {
 
 export async function raidProperty(src: number, ownedId: number) {
   const acc = staff.requirePerm(src, 'tools.heistbypass');
-  const r = await surveillance.raid(ownedId, 'staff');
+  const r = await surveillance.startRaid(ownedId, 'staff');
   if (!r) throw new RpcError('NOT_FOUND');
-  audit({ actorType: 'ADMIN', actorId: acc, action: 'staff.raid', targetType: 'PROPERTY', targetId: ownedId, details: { seized: r.seized } });
+  audit({ actorType: 'ADMIN', actorId: acc, action: 'staff.raid', targetType: 'PROPERTY', targetId: ownedId, details: { status: r.status } });
   return r;
 }
 

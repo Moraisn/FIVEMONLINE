@@ -17,7 +17,7 @@ import * as missions from './missions.ts';
 import { audit } from './audit.ts';
 import { loadMemberContext } from './crews.ts';
 import { addHeat, currentHeat, tierOf, type HeatConfig, type HeatTier } from '@domain/police/heat.ts';
-import { raidRoll } from '@domain/police/raid.ts';
+import { assaultStep, raidRoll, shouldPostpone } from '@domain/police/raid.ts';
 import { heistsOfMission, isFinale, normalizeHeist } from '@domain/missions/heists.ts';
 
 const log = logger('surveillance');
@@ -26,6 +26,7 @@ interface S {
   enabled: boolean; halfLifeHours: number; checks: number; investigation: number; interception: number; raid: number;
   perStar: number; killPolice: number; arrest: number; robbery: number; heistPrep: number; heistFinale: number; crewSharePercent: number;
   raidsEnabled: boolean; raidCheckMinutes: number; raidChancePercent: number; raidCooldownHours: number; seizePercent: number;
+  assaultSeconds: number; wave2AtSeconds: number; wave1Count: number; wave2Count: number; copAccuracy: number; retryMinutes: number; cordon: boolean;
   seizeDrugs: boolean; seizeWeapons: boolean; seizeAmmo: boolean; raidRelief: number; raidWantedLevel: number;
 }
 const settings = () => cfg.get<S>('surveillance');
@@ -94,8 +95,8 @@ function notifyOwners(type: Subject, ownerId: number, payload: Record<string, un
   }
 }
 
-/** Exécute une descente sur un bien (aussi utilisable par le staff pour test). */
-export async function raid(ownedId: number, reason = 'heat') {
+/** Saisie (issue d'un assaut perdu par les défenseurs). */
+export async function seize(ownedId: number, reason = 'heat') {
   const s = settings();
   const info = await properties.stashInfo(ownedId);
   if (!info) return null;
@@ -115,6 +116,127 @@ export async function raid(ownedId: number, reason = 'heat') {
   return { label: info.label, seized };
 }
 
+// ── Assaut (D-130) : les policiers arrivent au bien, 2 vagues, temps limité ────────────
+interface Assault {
+  ownedId: number; label: string; reason: string; ownerType: Subject; ownerId: number; entrance: { x: number; y: number; z: number };
+  startedAt: number; wave2Spawned: boolean; cops: number[]; cars: number[]; host: number | null;
+}
+const assaults = new Map<number, Assault>();                 // bien → assaut en cours
+const pending = new Map<number, { reason: string; at: number }>(); // bien → descente reportée (personne pour défendre)
+const retryAfter = new Map<number, number>();                 // bien → pas de nouvelle descente avant (assaut repoussé)
+
+/** Défenseurs possibles en ligne : le propriétaire, ou les membres du crew propriétaire. */
+function defendersOf(type: Subject, ownerId: number): number[] {
+  const out: number[] = [];
+  for (const sess of sessions.all()) {
+    if (!sess.characterId) continue;
+    if ((type === 'PLAYER' && sess.characterId === ownerId) || (type === 'CREW' && sess.crewId === ownerId)) out.push(sess.src);
+  }
+  return out;
+}
+
+const COP_WAVES = {
+  1: { model: 's_m_y_cop_01', weapons: ['WEAPON_PISTOL', 'WEAPON_PUMPSHOTGUN'], armour: 30 },
+  2: { model: 's_m_y_swat_01', weapons: ['WEAPON_CARBINERIFLE', 'WEAPON_SMG'], armour: 100 },
+} as const;
+
+function spawnWave(a: Assault, wave: 1 | 2, count: number) {
+  const s = settings();
+  const w = COP_WAVES[wave];
+  const model = GetHashKey(w.model);
+  const n = Math.max(1, Math.min(12, Math.floor(count)));
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+    const r = 22 + Math.random() * 18;
+    const ent = CreatePed(4, model, a.entrance.x + Math.cos(ang) * r, a.entrance.y + Math.sin(ang) * r, a.entrance.z, (ang * 180 / Math.PI + 180) % 360, true, true);
+    if (!ent) continue;
+    SetEntityOrphanMode(ent, 2);
+    GiveWeaponToPed(ent, GetHashKey(w.weapons[i % w.weapons.length]), 250, false, true);
+    SetPedArmour(ent, w.armour);
+    // IA de combat : appliquée par le client propriétaire (fw-missions/client/hostiles.lua, même marqueur que les ennemis de mission).
+    Entity(ent).state.set('fw:hostile', { runId: `raid-${a.ownedId}`, accuracy: s.copAccuracy }, true);
+    Entity(ent).state.set('fw:raidcop', { raid: a.ownedId, wave }, true);
+    a.cops.push(ent);
+  }
+  // Voitures de police garées autour (décor de l'assaut).
+  if (wave === 1) for (let i = 0; i < 3; i++) {
+    const ang = (i / 3) * Math.PI * 2 + 0.4;
+    const car = CreateVehicleServerSetter(GetHashKey(i === 2 ? 'police3' : 'police'), 'automobile', a.entrance.x + Math.cos(ang) * 30, a.entrance.y + Math.sin(ang) * 30, a.entrance.z, ang * 180 / Math.PI);
+    if (car) { SetEntityOrphanMode(car, 2); a.cars.push(car); }
+  }
+}
+
+const aliveCops = (a: Assault) => a.cops.filter((e) => DoesEntityExist(e) && GetEntityHealth(e) > 0).length;
+
+function pushAssault(a: Assault, now: number) {
+  const s = settings();
+  const payload = { id: a.ownedId, label: a.label, entrance: a.entrance, left: Math.max(0, Math.ceil((a.startedAt + s.assaultSeconds * 1000 - now) / 1000)),
+    total: s.assaultSeconds, alive: aliveCops(a), wave: a.wave2Spawned ? 2 : 1, cordon: s.cordon };
+  for (const src of defendersOf(a.ownerType, a.ownerId)) emitNet('fw:raid:update', src, { ...payload, host: src === a.host });
+}
+
+function endAssault(a: Assault, result: 'repelled' | 'seized' | 'cancelled', extra: Record<string, unknown> = {}) {
+  assaults.delete(a.ownedId);
+  for (const src of defendersOf(a.ownerType, a.ownerId)) emitNet('fw:raid:end', src, { id: a.ownedId, label: a.label, result, ...extra });
+  if (a.host !== null) emitNet('fw:raid:end', a.host, { id: a.ownedId, label: a.label, result, ...extra });
+  // Laisser quelques secondes (corps, voitures) puis nettoyer.
+  setTimeout(() => {
+    for (const e of [...a.cops, ...a.cars]) if (DoesEntityExist(e)) DeleteEntity(e);
+  }, result === 'repelled' ? 20_000 : 8_000);
+}
+
+/** Déclenche une descente : assaut si quelqu'un peut défendre, sinon reportée. */
+export async function startRaid(ownedId: number, reason = 'heat'): Promise<{ label: string; status: 'started' | 'postponed' | 'active' } | null> {
+  const s = settings();
+  const info = await properties.stashInfo(ownedId);
+  if (!info || !info.entrance) return null;
+  if (assaults.has(ownedId)) return { label: info.label, status: 'active' };
+  const defenders = defendersOf(info.ownerType, info.ownerId);
+  if (shouldPostpone(defenders.length)) {
+    pending.set(ownedId, { reason, at: Date.now() });
+    audit({ actorType: 'SYSTEM', action: 'police.raid.postponed', targetType: 'PROPERTY', targetId: ownedId, details: { reason } });
+    return { label: info.label, status: 'postponed' };
+  }
+  pending.delete(ownedId);
+  const a: Assault = { ownedId, label: info.label, reason, ownerType: info.ownerType, ownerId: info.ownerId, entrance: info.entrance,
+    startedAt: Date.now(), wave2Spawned: false, cops: [], cars: [], host: defenders[0] };
+  assaults.set(ownedId, a);
+  // Les occupants sortent : on ne défend pas une planque depuis l'intérieur instancié.
+  for (const src of properties.occupants(ownedId)) properties.exit(src, true);
+  spawnWave(a, 1, s.wave1Count);
+  audit({ actorType: 'SYSTEM', action: 'police.raid.assault', targetType: 'PROPERTY', targetId: ownedId, details: { reason, defenders: defenders.length } });
+  for (const src of defenders) emitNet('fw:raid:start', src, { id: ownedId, label: info.label, entrance: info.entrance, seconds: s.assaultSeconds, host: src === a.host, cordon: s.cordon });
+  pushAssault(a, Date.now());
+  return { label: info.label, status: 'started' };
+}
+
+async function tickAssaults(now: number) {
+  const s = settings();
+  for (const a of [...assaults.values()]) {
+    if (a.host !== null && !sessions.get(a.host)) a.host = defendersOf(a.ownerType, a.ownerId)[0] ?? null;
+    const step = assaultStep(a, now, aliveCops(a), { durationMs: s.assaultSeconds * 1000, wave2AtMs: s.wave2AtSeconds * 1000 });
+    if (step === 'spawn_wave2') { a.wave2Spawned = true; spawnWave(a, 2, s.wave2Count); pushAssault(a, now); continue; }
+    if (step === 'repelled') {
+      retryAfter.set(a.ownedId, now + s.retryMinutes * 60_000);
+      audit({ actorType: 'SYSTEM', action: 'police.raid.repelled', targetType: 'PROPERTY', targetId: a.ownedId, details: {} });
+      endAssault(a, 'repelled');
+      continue;
+    }
+    if (step === 'seize') {
+      endAssault(a, 'seized');
+      await seize(a.ownedId, a.reason).catch((e) => log.error('seize failed', { ownedId: a.ownedId, err: String(e) }));
+      continue;
+    }
+    pushAssault(a, now);
+  }
+  // Descentes reportées : dès qu'un défenseur est en ligne.
+  for (const [ownedId, p] of [...pending]) {
+    const info = await properties.stashInfo(ownedId).catch(() => null);
+    if (!info) { pending.delete(ownedId); continue; }
+    if (defendersOf(info.ownerType, info.ownerId).length > 0) await startRaid(ownedId, p.reason).catch((e) => log.error('raid start failed', String(e)));
+  }
+}
+
 let lastCheck = 0;
 async function raidCheck(now: number) {
   const s = settings();
@@ -123,8 +245,10 @@ async function raidCheck(now: number) {
   const owned = await db.query<{ id: number; owner_type: Subject; owner_id: number }>('SELECT id, owner_type, owner_id FROM owned_properties');
   for (const o of owned) {
     const h = (await heatOf(o.owner_type, Number(o.owner_id))).heat;
-    if (raidRoll(h, s.raid, s.raidChancePercent, await lastRaid(Number(o.id)), now, Math.random(), s.raidCooldownHours * 3_600_000)) {
-      await raid(Number(o.id)).catch((e) => log.error('raid failed', { ownedId: o.id, err: String(e) }));
+    const id = Number(o.id);
+    if (assaults.has(id) || pending.has(id) || (retryAfter.get(id) ?? 0) > now) continue;
+    if (raidRoll(h, s.raid, s.raidChancePercent, await lastRaid(id), now, Math.random(), s.raidCooldownHours * 3_600_000)) {
+      await startRaid(id).catch((e) => log.error('raid failed', { ownedId: o.id, err: String(e) }));
     }
   }
 }
@@ -144,4 +268,5 @@ export function start() {
     for (const c of run.participants) await addForCharacter(c, delta, 'heist');
   });
   setInterval(() => { void raidCheck(Date.now()).catch((e) => log.error('raid check failed', String(e))); }, 60_000);
+  setInterval(() => { void tickAssaults(Date.now()).catch((e) => log.error('assault tick failed', String(e))); }, 2_000);
 }

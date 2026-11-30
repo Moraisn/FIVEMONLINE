@@ -1,5 +1,10 @@
 # PROGRESS — Reprise du développement
 
+## 2026-11-30 (session 29) — Descente = assaut à défendre (D-130) ; crashs
+- **/descente** (et les descentes automatiques) : les policiers arrivent à la planque (1re vague, puis renforts d'intervention), voitures de police autour, **quartier bouclé** (voitures en travers des routes à ~150 m + herses), zone rouge et itinéraire sur la carte, blips rouges sur les policiers, panneau en bas à droite avec le **temps restant** (2 min) et les **policiers restants**. Tous éliminés → **descente annulée** (pas avant 1 h) ; un policier debout à la fin → saisie (contrebande, 30 % max). Occupants sortis au début de l'assaut. Personne du propriétaire / crew connecté → **reportée** jusqu'à sa connexion. F10 et `/descente` indiquent « lancée / reportée / déjà en cours ».
+- Domaine `assaultStep` (1 test), Gestion : durée, renforts, effectifs, précision, délai après un assaut repoussé, bouclage. Tests 111/111, build complet OK, Lua OK. **Non testé en jeu.**
+- **Crashs FXServer** (23:35, 23:38, 23:46) : même signature, et les trois sessions chargeaient encore fw-cdn ; le redémarrage de 23:46 est le premier sans fw-cdn.
+
 ## 2026-11-30 — Cause du crash FXServer : fw-cdn ; retour au serveur d'images séparé
 - Vidage analysé (`minidump`, installé avec l'accord des porteurs) : violation d'accès à l'adresse 0, dans le thread du **serveur web intégré** (`net-tcp-server`, `citizen-server-impl`) qui appelle le **moteur JavaScript** (`libnode22`) — « mono » n'est que le module qui affiche le rapport. C'est le chemin de `fw-cdn` (`SetHttpHandler`) qui renvoyait des images (binaire) : très probable cause du plantage.
 - `fw-cdn` désactivé (`server.cfg`), images de nouveau servies par le serveur local (`fw_cdn_url` = `http://127.0.0.1:4180/`). Nouveau lanceur **`tools/demarrer-tout.bat`** : base de données + serveur d'images en un double clic (deux fenêtres à laisser ouvertes).
