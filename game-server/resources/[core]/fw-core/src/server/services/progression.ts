@@ -11,7 +11,7 @@ import * as money from './money.ts';
 import * as missions from './missions.ts';
 import { audit } from './audit.ts';
 import { crewShare, levelFromXp, missionXp, progressOf, type Curve, type XpRules } from '@domain/character/progression.ts';
-import { heistsOfMission, type HeistDef } from '@domain/missions/heists.ts';
+import { heistsOfMission, isFinale, normalizeHeist } from '@domain/missions/heists.ts';
 
 const log = logger('progression');
 type S = XpRules & { enabled: boolean; xpMission: number; xpPerThousand: number; xpHeistPrep: number; xpHeistFinale: number; xpRobbery: number;
@@ -100,8 +100,8 @@ export function start() {
     const { rules, s } = settings();
     if (!s.enabled) return;
     const def = (cfg.get<{ list: { id: string; reward: number }[] }>('missions').list ?? []).find((m) => m.id === run.missionId);
-    const hs = heistsOfMission(cfg.get<{ list: HeistDef[] }>('heists').list ?? [], run.missionId);
-    const kind = hs.some((h) => h.finale === run.missionId) ? 'finale' : hs.length > 0 ? 'prep' : 'mission';
+    const hs = heistsOfMission((cfg.get<{ list: Parameters<typeof normalizeHeist>[0][] }>('heists').list ?? []).map(normalizeHeist), run.missionId);
+    const kind = hs.some((h) => isFinale(h, run.missionId)) ? 'finale' : hs.length > 0 ? 'prep' : 'mission';
     const xp = missionXp(def?.reward ?? 0, kind, rules);
     for (const c of run.participants) await grant(c, xp, kind === 'mission' ? 'mission' : kind === 'prep' ? 'heist.prep' : 'heist.finale');
   });

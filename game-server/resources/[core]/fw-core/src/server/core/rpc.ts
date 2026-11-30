@@ -28,9 +28,16 @@ interface Route {
 const routes = new Map<string, Route>();
 const limits: Record<string, BucketConfig> = {};
 const limiter = new RateLimiter(limits, { capacity: 10, refillPerSec: 2 });
-const violations = new Map<number, number>();
+// Violations (route inconnue, données refusées) : comptées sur une fenêtre glissante d'une minute. Un client
+// malveillant en envoie des centaines ; un bug ponctuel ne doit plus expulser au bout d'une longue session.
+const violations = new Map<number, number[]>();      // joueur → horodatages des violations récentes
+const reported = new Map<number, Set<string>>();      // joueur → routes déjà signalées au journal
 const log = logger('rpc');
-const KICK_AFTER_VIOLATIONS = 50;
+const KICK_AFTER_VIOLATIONS = 40;
+const VIOLATION_WINDOW_MS = 60_000;
+let onFirstViolation: (src: number, route: string, reason: string) => void = () => {};
+/** Journal (audit) de la première violation de chaque route par joueur : pour diagnostiquer sans inonder. */
+export function setViolationReporter(fn: (src: number, route: string, reason: string) => void): void { onFirstViolation = fn; }
 
 let characterOf: (src: number) => number | null = () => null;
 
@@ -50,15 +57,21 @@ export function register<T>(
 }
 
 function violation(src: number, reason: string): void {
-  const n = (violations.get(src) ?? 0) + 1;
-  violations.set(src, n);
-  log.warn('violation', { src, reason, count: n });
-  if (n >= KICK_AFTER_VIOLATIONS) DropPlayer(String(src), 'Trop de requêtes invalides.');
+  const now = Date.now();
+  const recent = (violations.get(src) ?? []).filter((t) => now - t < VIOLATION_WINDOW_MS);
+  recent.push(now);
+  violations.set(src, recent);
+  const route = reason.split(':').slice(0, 2).join(':');
+  const seen = reported.get(src) ?? new Set<string>();
+  if (!seen.has(route)) { seen.add(route); reported.set(src, seen); try { onFirstViolation(src, route, reason.slice(0, 200)); } catch { /* journal facultatif */ } }
+  log.warn('violation', { src, reason, count: recent.length });
+  if (recent.length >= KICK_AFTER_VIOLATIONS) DropPlayer(String(src), 'Trop de requêtes invalides.');
 }
 
 export function forget(src: number): void {
   limiter.forget(src);
   violations.delete(src);
+  reported.delete(src);
 }
 
 export function install(): void {

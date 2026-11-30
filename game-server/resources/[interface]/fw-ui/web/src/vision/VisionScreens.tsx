@@ -25,6 +25,11 @@ import PropertyAgency from '../properties/PropertyAgency';
 import PropertyInterior from '../properties/PropertyInterior';
 import HeistBoard from '../properties/HeistBoard';
 import MissionBoard from '../properties/MissionBoard';
+import Customs from '../vehicles/Customs';
+import GarageScreen from '../vehicles/Garage';
+import MissionInfo from './features/MissionInfo';
+import MissionMinigame from './features/MissionMinigame';
+import HeistSummary from '../properties/HeistSummary';
 import { startNotifyBridge } from './fwNotifyBridge';
 
 startNotifyBridge();
@@ -50,6 +55,11 @@ export function VisionScreens() {
       <PropertyInterior />
       <HeistBoard />
       <MissionBoard />
+      <MissionInfo />
+      <MissionMinigame />
+      <HeistSummary />
+      <Customs />
+      <GarageScreen />
       <Notifications visible />
     </>
   );

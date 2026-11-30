@@ -7,8 +7,10 @@ export interface UiState {
   hudVisible: boolean;
   cash: number | null;
   bank: number | null;
+  /** Banque du crew (null : pas de crew ou grade sans « voir la banque »). */
+  crewBank: number | null;
   /** Dernière variation reçue, pour l'animation « +500 $ ». */
-  lastDelta: { field: 'cash' | 'bank'; amount: number; at: number } | null;
+  lastDelta: { field: 'cash' | 'bank' | 'crew'; amount: number; at: number } | null;
   wanted: number;
   crew: { id: number; name: string; tag: string; color: string } | null;
   reducedMotion: boolean;
@@ -21,6 +23,7 @@ let state: UiState = {
   hudVisible: false,
   cash: null,
   bank: null,
+  crewBank: null,
   lastDelta: null,
   wanted: 0,
   crew: null,
@@ -45,7 +48,9 @@ function reduce(m: NuiMessage): void {
       const now = Date.now();
       if (state.bank !== null && m.bank !== state.bank) lastDelta = { field: 'bank', amount: m.bank - state.bank, at: now };
       else if (state.cash !== null && m.cash !== state.cash) lastDelta = { field: 'cash', amount: m.cash - state.cash, at: now };
-      return set({ cash: m.cash, bank: m.bank, lastDelta });
+      const crewBank = typeof m.crewBank === 'number' ? m.crewBank : null;
+      if (crewBank !== null && state.crewBank !== null && crewBank !== state.crewBank) lastDelta = { field: 'crew', amount: crewBank - state.crewBank, at: now };
+      return set({ cash: m.cash, bank: m.bank, crewBank, lastDelta });
     }
     case 'wanted':
       return set({ wanted: Math.max(0, Math.min(5, Math.floor(m.level))) });

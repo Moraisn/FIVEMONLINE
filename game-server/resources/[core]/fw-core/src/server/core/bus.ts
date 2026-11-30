@@ -9,7 +9,7 @@ export interface BusEvents {
   'crew:memberJoined': { crewId: number; characterId: number };
   'crew:memberLeft': { crewId: number; characterId: number; reason: 'left' | 'kicked' };
   'crew:roleChanged': { crewId: number; characterId: number; roleId: number };
-  'ledger:posted': { txId: string; reason: string; replayed: boolean };
+  'ledger:posted': { txId: string; reason: string; replayed: boolean; accounts?: number[] };
 }
 
 type Handler<K extends keyof BusEvents> = (payload: BusEvents[K]) => void | Promise<void>;

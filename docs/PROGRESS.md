@@ -1,5 +1,66 @@
 # PROGRESS — Reprise du développement
 
+## 2026-11-30 — Correctif : expulsion « Trop de requêtes invalides » en mission
+- **Retour en jeu** : expulsé en pleine mission. Cause la plus probable : `fw-police/client/units.lua` signalait toutes les 2 s les unités de police autour du joueur recherché, avec l'identifiant réseau 0 pour une unité pas encore partagée → rapport entier refusé (schéma `netIds` ≥ 1) → violation → expulsion au bout de 50 (compteur jamais remis à zéro).
+- Corrigé : seuls les identifiants réseau valides sont envoyés (60 max) ; violations comptées sur 1 min glissante (40 → expulsion, un client malveillant en envoie bien plus) ; la **première** violation de chaque route par joueur est écrite dans le journal (`rpc.violation`, Gestion → Logs) pour diagnostiquer directement. **À revérifier en jeu** (mission avec étoiles).
+
+## 2026-11-30 — Correctif : applis téléphone avec de fausses infos
+- **Retour en jeu** : les applis s'ouvraient mais affichaient les données d'aperçu (faux véhicules, faux crew). Cause probable : la détection « dans le téléphone » reposait sur les globals de LB Phone, absents au moment du chargement. Désormais : détection par l'adresse de la page (servie par FiveM), appels NUI standard vers fw-phone-bridge si `fetchNui` n'est pas encore là, données d'aperçu **jamais** utilisées en jeu ; une page par appli (`heists.html`, `mechanic.html`, `crew.html`) au lieu de dépendre de `appIdentifier`. Rebuild fait. **À revérifier en jeu.**
+
+## 2026-11-30 — Outils : base, build, images
+- `tools/db/demarrer-bdd.bat` : démarre la base du jeu (MariaDB, port 3307 — distincte du MySQL de XAMPP, port 3306).
+- `npm run build` / `tools/build-tout.bat` : reconstruit fw-core, fw-ui, fw-vui et les applis téléphone (exécuté : OK).
+- Ressource **fw-cdn** : les images des écrans sont servies par FXServer lui-même (`fw_cdn_url` → `http://127.0.0.1:30120/fw-cdn/`), plus de serveur Python à lancer. Simulation Node OK (images servies, `..` refusé). **Non vérifié en jeu** (K-056).
+
+## État au 2026-11-30 (session 26 — téléphone, suite, D-126)
+- **Portefeuille** du téléphone : solde bancaire réel, mis à jour en direct ; **virements entre joueurs** (portefeuille, envoi d'argent par message) passés par le registre via un compte de transit — impossible de créer de l'argent par le téléphone (retrait sans destinataire remboursé sous 20 s, ajout sans retrait refusé).
+- **Garage** (appli intégrée d'LB Phone) : nos véhicules personnels et du crew, avec leur état (lecture seule ; livraison par l'appli Mécano).
+- Nouvelle appli **Crew** : niveau et progression du crew, membres (en ligne d'abord, grade), banque du crew avec dépôt / retrait selon le grade (route `crew.phone`).
+- fw-core : `services/phone.ts` (événement local `fw:phone:op`, jamais réseau). Pont Lua réécrit (attente du résultat au lieu d'exports asynchrones, ce qui corrige aussi le solde affiché).
+- Tests 108/108, builds OK, Lua OK, appli Crew vérifiée dans l'aperçu (taille téléphone). **Rien testé en jeu** (K-054, K-055).
+
+## État au 2026-11-28 (session 25 — téléphone, D-125)
+- **Applis LB Phone** (installées par défaut) : **Braquages** (état de chaque gros braquage, préparations cochées, cible, prochaine étape, GPS vers la planque, appeler le cerveau) et **Mécano** (vos véhicules et ceux du crew, **livraison près de vous** — 500 $, 60 s entre deux, réglable dans Gestion → Atelier et assurance —, « Où ? » pour un véhicule sorti, onglet Assurance). Style application native, thème du téléphone.
+- **Contacts** ajoutés au téléphone : Le cerveau, Mécano, Assurance — on les appelle, ils décrochent et parlent en sous-titres (le cerveau donne la prochaine étape de votre braquage en cours ; le mécano / l'assurance ouvrent l'appli). Notifications du téléphone à chaque étape de braquage, avec bouton « Rappeler ».
+- Serveur : routes `vehicle.deliver`, `vehicle.locate`, `heist.phone`. fw-phone-bridge 0.1.0 (`ui/`, `npm --prefix … run build`).
+- Tests 108/108, builds fw-core / applis OK, Lua OK, applis vérifiées dans l'aperçu navigateur (taille téléphone). **Rien testé en jeu** (K-054).
+
+## 2026-11-27 — Tableau de braquage interactif, mode test staff
+- **Tableau interactif** (planque) façon Online : tableau en liège encadré, onglets cartonnés par braquage, polaroïds punaisés avec **photo satellite du lieu** de chaque mission (tuiles de la carte), ficelles rouges repérage → préparations → finale, tampons « TERMINÉ », bandes « VERROUILLÉ », approche entourée au marqueur, post-it (cible, parts, avantages), enveloppe « dossier confidentiel » pour la mise en place, **dossier papier** au clic (photo, briefing, objectifs, durée, ennemis, bonus, lancement). Navigation souris (survol, léger effet 3D) ou clavier (flèches, Entrée, Tab, Échap), sons. Polices manuscrites locales (@fontsource Permanent Marker, Caveat).
+- **Mode test staff** : `/braquagesolo` (permission `tools.heistbypass`, incluse dans le grade fondateur ACE) → pour ce joueur, joueurs minimum, niveau requis et recharge ignorés (préparations toujours exigées) ; tampon « MODE TEST » sur le tableau ; actions auditées.
+- Builds fw-core / fw-ui OK, tests 108/108, tableau et dossier vérifiés dans l'aperçu navigateur. **Non testé en jeu.**
+
+## 2026-11-27 — Braquages D-120 refaits, XP de test
+- **Retour en jeu** : les braquages de Paleto et de Vinewood avaient des points faux et un « vol du fourgon » sans véhicule. Remplacés par **Le casse de la Route 68** (Fleeca de Harmony, jouable seul, 2 approches, fourgon blindé réellement créé et à livrer) et **Le grand coffre de Hawick** (Fleeca de Hawick, 2 joueurs, 2 approches). Points intérieurs (porte du coffre, boîtier, chariots) repris de Vision (`shared/fleeca.lua`), points de véhicules et de chute repris des go-fast et garages de Vision ; véhicules des grands braquages recalés sur ces mêmes points. `npm run seed:heists` (remplace les missions des braquages, retire les 8 anciennes) → module Missions version 6. Ancien `tools/import/seed-heists.ts` supprimé.
+- **Test** : personnage 1 (Moraisn Goat) passé niveau 100, crew 1 niveau 50 (écriture directe en base de dev, sans prime de niveau).
+- Tests 108/108. **Non testé en jeu.**
+
+## État au 2026-11-27 (session 24 — grands braquages v2, D-124)
+- **Salle de planification** (tableau de la planque, refait) : liste des braquages avec statut, mise en place payante, repérage, choix de l'approche (Discrète / Ruse / Force), préparations obligatoires et facultatives (bonus affichés), parts de l'équipe (+/− 5 %, minimum du meneur), estimation des gains, défi élite, lancement de la finale.
+- **Deux grands braquages complets** (`npm run seed:bigheists`, exécuté → 26 missions, module Missions version 5) :
+  - **Opération Grand Chelem** (casino de Vinewood) : repérage en client (photos, intérieur du casino), 5 préparations obligatoires (cartes d'accès, véhicules de fuite ; perceuse à plasma / uniformes / armement selon l'approche), 4 facultatives (brouilleur −35 % d'ennemis, réseau électrique +8 min, pot-de-vin −1 ★, sacs +25 % de butin), 3 finales dans les intérieurs du casino (quai de chargement, hall, chambre forte) avec piratage, perçage, gardes, sacs à remplir, alarme et fuite. Cibles : liquide, or, art, diamants.
+  - **Opération Marée Noire** (île de Cayo Perico) : repérage sur l'île (traversée, photos du domaine, retour par l'aérodrome), 5 obligatoires (codes de navigation, coupe-boulons ; plongée / tenues de la milice / blindé), 4 facultatives (radios −40 % d'ennemis, pilote +10 min, sacs +30 %, gilets), 3 finales (plage nord de nuit, quai principal avec la livraison, assaut de l'aérodrome). Cibles : dossiers, bons, collier, statue.
+  - Les 2 braquages de D-120 (Paleto, Vinewood) sont convertis au nouveau format.
+- **Moteur de missions** : véhicules à voler et livrer (créés et suivis par le serveur), butin en sacs (prises par joueur, valeur par prise), fuite (semer la police et quitter la zone), actions (piratage, perçage, photo, pose de charge, discussion) avec animations, **mini-jeux** de piratage et de perçage, téléportation de l'équipe (entrée dans le casino, traversée vers l'île), île chargée à l'approche (reprise de Vision), bonus des préparations appliqués à la finale.
+- **Fin de braquage** : écran de résultats (cible, butin secondaire, frais, défi élite, part et gain de chacun) ; notification « Repérage terminé, la cible est… ».
+- Migration 0011 (`heist_progress.setup`) appliquée. Tests 108/108 (nouveaux : planification, parts, véhicule, butin, fuite), builds fw-core / fw-ui OK, Lua OK ; tableau, résultats et mini-jeu vérifiés dans l'aperçu navigateur. **Rien testé en jeu** (K-053). **Montants à valider** (D-124).
+
+## État au 2026-11-27 (session 23 — concession Vision, banque du crew au HUD, notifications et panneau de mission, D-123)
+- **Concession reprise de Vision** : point « Catalogue » à Premium Deluxe (blip), catalogue NewGrandMenu « CONCESSIONNAIRE » (catégories Vision : Compact, Sedans, Coupe, Sport, Sport-Classic, Super, Muscles, SUV, Tout-Terrain, Moto, Van ; grille avec images, statistiques, prix), véhicule exposé dans la salle, caméra cadrée, rotation à la souris, zoom molette, **Essayer** (2 min, E pour arrêter, retour au catalogue) et **Acheter** (banque) → véhicule livré devant la concession, joueur au volant. Catalogue par défaut : 43 véhicules ; images rapatriées (`npm run cdn:vehicles`). Plus de menu VUI pour les véhicules.
+- **HUD** : ligne « Crew » sous la banque (solde de la banque du crew si le grade a « voir la banque »), mise à jour en direct à chaque mouvement, variation animée.
+- **Missions illégales** : notifications « personnage » de Vision (portrait, nom du contact, étiquette colorée, message) pour le briefing, chaque étape (réplique du contact), la réussite (gains) et l'échec ; braquages de magasins et gros braquages aussi. Contact (nom, portrait) et réplique par étape réglables dans Gestion → Missions ; les 7 missions d'ordinateur complétées (`npm run seed:boards`, module Missions version 4).
+- **Panneau d'information en bas à droite** (repris de Vision) : étapes en icônes, étape courante, objectif, ennemis restants, **temps restant** (chrono + barre, rouge sous 1 min) ; **I** réduit / affiche. Remplace le texte en bas de l'écran.
+- Tests 105/105, builds fw-core / fw-ui OK, Lua OK ; catalogue, notification, HUD et panneau vérifiés dans l'aperçu navigateur. **Rien testé en jeu** (K-052).
+
+## État au 2026-11-27 (session 22 — atelier, état des véhicules, assurance, D-122)
+- **Labos de drogue : confiés à l'associé des porteurs**, on n'y touche pas (D-122).
+- **Atelier « Los Santos Customs »** (5 ateliers : Burton, aéroport, La Mesa, route 68, Paleto) : entrer au volant de son véhicule (ou d'un véhicule du crew) → panneau latéral sur la vue 3D, caméra orbitale, aperçu en direct. Performances (moteur, freins, transmission, suspension, blindage, turbo), carrosserie (aileron, pare-chocs, bas de caisse, échappement, calandre, capot, ailes, toit, klaxon), jantes, peinture (principale, secondaire, nacré, jantes), xénon, vitres teintées, réparation au prix des dégâts. Le serveur fait le devis (différences seulement) et débite la banque.
+- **État persistant** : pièces, couleurs, vitres et dégâts conservés au garage et réappliqués à la sortie.
+- **Assurance** : véhicule détruit (détecté par le serveur) → « Détruit » au garage ; franchise (5 % du prix, entre 1 000 et 25 000 $) → remis au garage réparé. Aussi à distance : `/assurance`.
+- **Garage** : nouvel écran (plus de menu VUI) avec statut, plaque, modifications, sortie, assurance.
+- Gestion → **Atelier et assurance** (page 21) : ateliers, tous les tarifs, franchise.
+- Domaine `vehicles/customs.ts` (3 tests). Tests 104/104, builds fw-core / fw-ui OK, Lua OK, écrans vérifiés dans l'aperçu navigateur. **Rien testé en jeu** (K-051).
+
 ## État au 2026-11-27 (session 21 — missions depuis les biens, PNJ hostiles, D-121)
 - **Ordinateurs de missions** : dans un appartement / maison / planque (« Ordinateur »), un bunker (« Ordinateur ») ou une **salle d'arcade** (« Borne d'arcade », nouveau type de bien : La Mesa 845 000 $, Paleto 720 000 $), le panneau intérieur ouvre un écran de missions (récompense, joueurs max., durée, recharge, ennemis, étoiles, étapes) ; « Lancer » fait sortir le groupe et démarre la mission. Ces missions ne sont plus proposées chez les contacts.
 - **PNJ hostiles** : nouvelle étape « Éliminer » (nombre, modèle, arme, blindage, précision réglables dans Gestion → Missions) ; PNJ créés par le serveur à l'approche, blips rouges et compteur « Ennemis restants » côté client, étape validée par le serveur quand tous sont morts.

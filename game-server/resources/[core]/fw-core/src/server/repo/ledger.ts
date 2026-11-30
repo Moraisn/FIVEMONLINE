@@ -21,7 +21,7 @@ export async function post(req: TransactionRequest): Promise<PostResult> {
     // CALL renvoie un tableau de jeux de résultats ; le premier contient la ligne de statut.
     const first: any = Array.isArray(rows[0]) ? (rows[0] as any)[0] : rows[0];
     const result = { ok: true as const, txId: String(first.tx_id), replayed: first.status === 'REPLAYED' };
-    publish('ledger:posted', { txId: result.txId, reason: req.reason, replayed: result.replayed });
+    publish('ledger:posted', { txId: result.txId, reason: req.reason, replayed: result.replayed, accounts: req.postings.map((p) => p.accountId) });
     return result;
   } catch (e: any) {
     const msg = String(e?.sqlMessage ?? e?.message ?? e);

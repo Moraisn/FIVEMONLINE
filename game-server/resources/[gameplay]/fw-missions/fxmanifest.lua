@@ -11,4 +11,5 @@ dependencies { 'fw-core', 'fw-ui' }
 client_scripts {
   'client/main.lua',
   'client/hostiles.lua',
+  'client/island.lua',
 }

@@ -30,6 +30,7 @@ export const STAFF_PERMISSIONS = [
   'tools.blips',          // blips des joueurs sur la carte
   'tools.noclip',
   'tools.gamertags',
+  'tools.heistbypass',    // /braquagesolo : lancer les gros braquages seul, sans niveau ni recharge (tests)
   'announce',
   'staff.manage',         // attribuer des grades staff (rang inférieur au sien uniquement)
   'gestion.view',

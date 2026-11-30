@@ -3,9 +3,9 @@
 -- Les callbacks de l'écran (nui:newgrandcatalogue:<eventName>:<action>) sont relayés en événement LOCAL
 -- `fw-ui:catalogue` (eventName, action, données). fw-ui ne décide de rien. STATUT : écrit, non testé en jeu.
 
-local EVENT_NAMES = { 'fwClotheShop', 'fwClotheItems', 'fwClotheVars' }
+local EVENT_NAMES = { 'fwClotheShop', 'fwClotheItems', 'fwClotheVars', 'cardealer' }
 local ACTIONS = { 'enter', 'selectBuy', 'backspace', 'close', 'selectGridType', 'selectGridType2', 'selectCategory', 'selectHeadCategory',
-  'mouseEvents', 'mouseWheel', 'focus', 'unfocus', 'search', 'selectFavorite', 'selectCamera' }
+  'mouseEvents', 'mouseWheel', 'focus', 'unfocus', 'search', 'selectFavorite', 'selectCamera', 'tryVehicle' }
 local openOwner = nil
 
 local function setCatalogue(visible, data)

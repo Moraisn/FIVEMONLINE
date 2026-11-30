@@ -39,6 +39,7 @@ declare function GetHashKey(name: string): number;
 declare function GiveWeaponToPed(ped: number, weapon: number, ammo: number, hidden: boolean, equipNow: boolean): void;
 declare function RemoveAllPedWeapons(ped: number, includeGadgets: boolean): void;
 declare function SetPedArmour(ped: number, amount: number): void;
+declare function SetEntityHeading(entity: number, heading: number): void;
 declare function CreatePed(pedType: number, model: number, x: number, y: number, z: number, heading: number, isNetwork: boolean, scriptHost: boolean): number;
 declare function SetEntityOrphanMode(entity: number, mode: number): void;
 declare function SetVehicleNumberPlateText(vehicle: number, plate: string): void;
@@ -48,6 +49,9 @@ declare function SetPedIntoVehicle(ped: number, vehicle: number, seat: number): 
 declare function GetVehiclePedIsIn(ped: number, lastVehicle: boolean): number;
 declare function SetVehicleDoorsLocked(vehicle: number, status: number): void;
 declare function GetVehicleDoorLockStatus(vehicle: number): number;
+declare function GetVehicleEngineHealth(vehicle: number): number;
+declare function GetVehicleBodyHealth(vehicle: number): number;
+declare function GetVehiclePetrolTankHealth(vehicle: number): number;
 declare function Entity(entity: number): { state: { set(key: string, value: unknown, replicated: boolean): void; [k: string]: any } };
 // Gestion (services/server.ts, services/config.ts)
 declare function GetNumResources(): number;

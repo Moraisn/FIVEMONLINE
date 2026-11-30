@@ -1,0 +1,80 @@
+$background: rgba(0,0,0,.35);
+.interimInfoContainer {position:fixed; right:max(1.67vw, env(safe-area-inset-right)); bottom:max(calc(2.55vh - 2px), env(safe-area-inset-bottom)); width:350px; max-width:calc(100vw - 32px); color:#fff; font:400 12px 'Montserrat',sans-serif; pointer-events:none;}
+:global(body:has(.farmWeatherTile:not([hidden]))) .interimInfoContainer {right:calc(max(1.67vw, env(safe-area-inset-right)) + 117px);}
+.header {display:flex; min-height:36px;}
+.steps {display:flex; flex:1; gap:4px; padding:0; margin:0; list-style:none; min-width:0;}
+.step {width:51px; flex:0 0 51px; height:36px; display:grid; place-items:center; background:$background; color:#fff; svg {width:18px; height:18px;}}
+.done {background:linear-gradient(180deg, rgba(43,162,82,.55) 0%, rgba(27,100,51,.55) 100%);}
+.current {background:$background;}
+.objective {display:flex; margin-top:4px; height:36px; background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.210577)); border-radius:0 0 2px 6px; overflow:hidden;
+strong {display:grid; place-items:center; flex:0 0 51px; font-size:12px; font-weight:600; background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.0701923));}
+> span {display:block; flex:1; min-width:0; padding:0 10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:300; font-style:italic; line-height:36px; color:#fff; pointer-events:auto;}}
+@media(max-width:440px) {:global(body:has(.farmWeatherTile:not([hidden]))) .interimInfoContainer {right:max(1.67vw,env(safe-area-inset-right)); bottom:calc(max(calc(2.55vh - 2px),env(safe-area-inset-bottom)) + 44px);}}
+.detail { margin-top: 4px; padding: 8px 10px; background: rgba(0,0,0,.25); color: rgba(255,255,255,.6); font-size: 10px; }
+.scoreboard { position: fixed; right: max(1.67vw, env(safe-area-inset-right)); top: 2.55vh; width: 175px; display: flex; flex-direction: column; gap: 5px; font: 400 11px 'Montserrat',sans-serif; color: rgba(255,255,255,.8); pointer-events: none; }
+.player { display: flex; height: 34px; gap: 8px; align-items: center; background: rgba(0,0,0,.3); border-radius: 2px; overflow: hidden;
+  > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  > strong { width: 34px; height: 100%; display: grid; place-items: center; background: rgba(0,0,0,.25); font-size: 11px; font-weight: 500; color: white; }
+}
+.portrait { width: 31px; height: 34px; display: grid; place-items: center; flex-shrink: 0; img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; } }
+
+.expanded { flex: 1 1 0; min-width: 0; width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 12px; color: #fff;
+  svg { flex-shrink: 0; }
+  span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+.step:first-child { border-top-left-radius: 6px; }
+.step:last-child { border-radius: 0 6px 0 0; }
+.current { background: $background; box-shadow: none; }
+.step svg { color: rgba(255,255,255,.95); opacity: 1; stroke-width: 1.8; }
+
+.step { transition: flex-grow 320ms ease, flex-basis 320ms ease, background-color 240ms ease; }
+.expanded span { animation: stepLabelReveal 300ms ease both; }
+.justValidated svg { animation: stepValidated 950ms ease both; }
+@keyframes stepValidated {
+  0%, 100% { transform: scale(1); filter: none; }
+  35% { transform: translateY(-2px) rotate(-8deg) scale(1.22); filter: none; }
+  65% { transform: rotate(5deg) scale(.97); }
+}
+@keyframes stepLabelReveal { from { opacity: 0; transform: translateX(5px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .step { transition: none; }
+  .expanded span, .justValidated svg { animation: none; }
+}
+
+
+.step {position:relative; overflow:hidden;}
+.justValidated::after {content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,rgba(56,220,102,0),rgba(202,255,211,.4),rgba(56,220,102,0)); animation:validationWash 950ms ease-out both;}
+
+.objective > span {animation:objectiveReveal 260ms ease-out both;}
+@keyframes validationWash {from {opacity:0; transform:translateX(-100%);} 30% {opacity:1;} to {opacity:0; transform:translateX(100%);}}
+
+@keyframes objectiveReveal {from {opacity:0; transform:translateY(4px);} to {opacity:1; transform:translateY(0);}}
+@media(prefers-reduced-motion:reduce) {.justValidated::after,.questCompleted .objective,.objective > span {animation:none;}}
+.objective strong.counterValidated {color:#fff;}
+.objectiveProgress {position:relative; height:40px; > span {line-height:32px;}}
+.progressTrack {position:absolute; left:51px; right:10px; bottom:4px; height:3px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; pointer-events:none;
+  > span {display:block; height:100%; background:#58c871; border-radius:inherit; transition:width 140ms linear;}
+}
+@media(prefers-reduced-motion:reduce) {.progressTrack > span {transition:none;}}
+
+
+
+.completionCheck {display:inline-block; transform-origin:center; animation:checkBounce 600ms cubic-bezier(.22,.61,.36,1) both;}
+@keyframes checkBounce {
+  0% {opacity:0; transform:translateY(3px) scale(.65) rotate(-12deg);}
+  45% {opacity:1; transform:translateY(-1px) scale(1.18) rotate(4deg);}
+  70% {transform:scale(.95) rotate(-2deg);}
+  100% {opacity:1; transform:translateY(0) scale(1) rotate(0);}
+}
+@media(prefers-reduced-motion:reduce) {.completionCheck {animation:none;}}
+
+/* fw (D-123) : chrono de mission, réduction / affichage avec la touche I. */
+.timer {display:grid; place-items:center; flex:0 0 64px; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; background:rgba(0,0,0,.12);}
+.timerUrgent {color:#ff5a5a; animation:urgentPulse 1s ease-in-out infinite;}
+@keyframes urgentPulse {50% {opacity:.55;}}
+.keyHint {position:absolute; right:0; top:-22px; display:flex; align-items:center; gap:6px; font-size:10px; color:rgba(255,255,255,.65);
+  kbd {display:grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:3px; background:rgba(0,0,0,.45); font:600 10px 'Montserrat',sans-serif; color:#fff;}}
+.collapsed .header {display:none;}
+.collapsed .objective {margin-top:0; border-radius:6px;}
+.collapsed .objective > span {max-width:220px;}
+.danger {background:linear-gradient(180deg, rgba(190,36,36,.55) 0%, rgba(120,20,20,.55) 100%);}

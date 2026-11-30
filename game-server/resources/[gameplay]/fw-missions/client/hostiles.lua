@@ -86,19 +86,7 @@ CreateThread(function()
   end
 end)
 
-CreateThread(function()
-  while true do
-    if state and state.total > 0 then
-      SetTextFont(4); SetTextScale(0.0, 0.48); SetTextColour(255, 80, 80, 230); SetTextCentre(true); SetTextOutline()
-      BeginTextCommandDisplayText('STRING')
-      AddTextComponentSubstringPlayerName(('Ennemis restants : %d / %d'):format(state.alive, state.total))
-      EndTextCommandDisplayText(0.5, 0.92)
-      Wait(0)
-    else
-      Wait(500)
-    end
-  end
-end)
+-- Compteur d'ennemis : panneau d'information de mission (main.lua → fw-ui MissionInfo).
 
 AddEventHandler('onResourceStop', function(name)
   if name == GetCurrentResourceName() then clearBlips() end

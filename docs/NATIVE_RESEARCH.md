@@ -25,6 +25,13 @@ Colonne **Test** : `non testé` tant qu'aucune exécution sur un client/serveur 
 | Ligne de vue | `HasEntityClearLosToEntity`, `IsPedFacingPed` | Client | Calcul client → rapport au serveur contrôlé (vraisemblance) | non testé | Le client owner des PNJ rapporte « suspect vu » ; le serveur valide la distance |
 | HUD étoiles | NUI personnalisé ; `SetFakeWantedLevel` possible pour l'affichage natif | Client | Fake = affichage seulement | non testé | HUD NUI maison |
 
+### Poursuites et crimes de rue (27 novembre 2026)
+- `entityDamaged(victim, culprit, weapon, baseDamage)` : complément client aux dégâts réseau, notamment collisions et PNJ locaux. [Événements client Cfx](https://docs.fivem.net/docs/scripting-reference/events/client-events/). Le rapport est dédupliqué avec `weaponDamageEvent` et recoupé avec les entités / distances serveur ; l'attribution des dégâts locaux repose sur le client.
+- Une étoile : `WEAPON_STUNGUN`, `TaskGoToEntity`, `TaskShootAtEntity`, `IsPedBeingStunned`. Deux étoiles et plus : `TaskCombatPed`. Groupe `FW_PURSUIT` neutre envers les joueurs, ciblage explicite du suspect.
+- Poursuite : `SetDriverAbility`, `SetDriverAggressiveness`, `SetDriveTaskCruiseSpeed`, renouvellement des ordres et transitions sortie / remontée en voiture. `SetPoliceIgnorePlayer` activé uniquement sans recherche ; dispatch natif toujours coupé.
+- Radar : `AddBlipForRadius`, `AddBlipForEntity`, `SetBlipShowCone`, `ShowHeadingIndicatorOnBlip`. Zone centrée sur la dernière position connue serveur ; le repérage reste calculé par proximité, sans test des murs côté serveur.
+- Statut : vérification statique uniquement ; poursuite, taser et affichage à vérifier avec un client FiveM.
+
 ## 3. Personnage
 | Fonctionnalité | Natives | Contexte | Test | Stratégie |
 |---|---|---|---|---|

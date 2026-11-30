@@ -3,7 +3,8 @@
 // Ajouter une variable modifiable = ajouter un champ ici ; serveur et interface suivent automatiquement.
 import { defaults, validateObject, type Fields } from './fields.ts';
 import { PROPERTY_TYPES } from '../properties/properties.ts';
-import { MISSION_BOARDS } from '../missions/missions.ts';
+import { MISSION_BOARDS, MISSION_PORTRAITS, STEP_TYPES, INTERACT_KINDS } from '../missions/missions.ts';
+import { APPROACHES, BONUS_KINDS } from '../missions/heists.ts';
 
 export interface ConfigModule {
   key: string;
@@ -112,6 +113,8 @@ MODULES.push({
         description: { type: 'text', label: 'Briefing', max: 300, default: '', multiline: true },
         enabled: { type: 'bool', label: 'Active', default: false },
         contactModel: { type: 'text', label: 'Modèle du contact', min: 0, max: 40, default: 'a_m_m_business_01' },
+        contactName: { type: 'text', label: 'Nom du contact (notifications)', min: 0, max: 40, default: 'Contact' },
+        portrait: { type: 'select', label: 'Portrait du contact (notifications)', options: MISSION_PORTRAITS, default: 'CHAR_MP_FM_CONTACT' },
         contact: { type: 'position', label: 'Position du contact', heading: true },
         instanced: { type: 'bool', label: 'Instance privée (participants isolés des autres joueurs)', default: false },
         board: { type: 'select', label: 'Lancement', help: 'Contact PNJ ou ordinateur d’un bien (appartement / maison / planque, bunker, salle d’arcade).', options: MISSION_BOARDS, default: 'contact' },
@@ -124,10 +127,11 @@ MODULES.push({
         steps: {
           type: 'list', label: 'Étapes', maxItems: 20, itemLabel: 'étape', feminine: true, titleField: 'label',
           fields: {
-            type: { type: 'select', label: 'Type', options: [{ value: 'goto', label: 'Se rendre à un point' }, { value: 'interact', label: 'Rester sur place (ramasser, livrer…)' }, { value: 'eliminate', label: 'Éliminer des PNJ hostiles' }], default: 'goto' },
+            type: { type: 'select', label: 'Type', options: STEP_TYPES, default: 'goto' },
             label: { type: 'text', label: 'Objectif affiché', min: 2, max: 80, default: 'Rendez-vous au point' },
+            message: { type: 'text', label: 'Message du contact à cette étape', help: 'Vide : l’objectif est affiché.', min: 0, max: 200, default: '', multiline: true },
             position: { type: 'position', label: 'Position' },
-            radius: { type: 'number', label: 'Rayon', min: 1, max: 50, step: 0.5, default: 5, unit: 'm' },
+            radius: { type: 'number', label: 'Rayon (fuite : zone à quitter)', min: 1, max: 500, step: 0.5, default: 5, unit: 'm' },
             interactSeconds: { type: 'int', label: 'Durée sur place', min: 0, max: 300, default: 10, unit: 's' },
             carriesGoods: { type: 'bool', label: 'Le joueur transporte ensuite la marchandise (perdue à sa mort)', default: false },
             wantedLevel: { type: 'int', label: 'Niveau de recherche déclenché', min: 0, max: 5, default: 0, unit: '★' },
@@ -136,6 +140,13 @@ MODULES.push({
             enemyWeapon: { type: 'text', label: 'Éliminer : arme des ennemis', min: 0, max: 40, default: 'WEAPON_PISTOL' },
             enemyArmour: { type: 'int', label: 'Éliminer : gilet', min: 0, max: 100, default: 0 },
             enemyAccuracy: { type: 'int', label: 'Éliminer : précision', min: 0, max: 100, default: 30, unit: '%' },
+            interactKind: { type: 'select', label: 'Rester sur place : action', options: INTERACT_KINDS, default: 'search' },
+            teleportTo: { type: 'position', label: 'À la fin de l’étape : déplacer les participants vers', heading: true, optional: true, help: 'Entrée dans un bâtiment, traversée vers l’île…' },
+            vehicleModel: { type: 'text', label: 'Véhicule : modèle à voler', min: 0, max: 30, default: '' },
+            vehicleSpawn: { type: 'position', label: 'Véhicule : position de départ', heading: true, optional: true },
+            lootPoints: { type: 'positionList', label: 'Butin : points de ramassage', maxItems: 30 },
+            lootValue: { type: 'int', label: 'Butin : valeur d’une prise', min: 0, max: 1_000_000, default: 10000, unit: '$' },
+            bagCapacity: { type: 'int', label: 'Butin : prises max. par sac (par joueur)', min: 1, max: 20, default: 4 },
           },
         },
       },
@@ -164,8 +175,10 @@ MODULES.push({
 
 // Véhicules (Phase 2) : concession, garages, catalogue. Positions par défaut approximatives (à ajuster en jeu, K-035).
 const VEHICLE_CATEGORIES = [
-  { value: 'compact', label: 'Compactes' }, { value: 'sedan', label: 'Berlines' }, { value: 'sport', label: 'Sportives' },
-  { value: 'suv', label: 'SUV' }, { value: 'moto', label: 'Motos' }, { value: 'utility', label: 'Utilitaires' },
+  { value: 'compact', label: 'Compactes' }, { value: 'sedan', label: 'Berlines' }, { value: 'coupe', label: 'Coupés' },
+  { value: 'sport', label: 'Sportives' }, { value: 'classic', label: 'Sportives classiques' }, { value: 'super', label: 'Supercars' },
+  { value: 'muscle', label: 'Muscle cars' }, { value: 'suv', label: 'SUV' }, { value: 'offroad', label: 'Tout-terrain' },
+  { value: 'moto', label: 'Motos' }, { value: 'utility', label: 'Utilitaires' },
 ] as const;
 const car = (id: string, label: string, price: number, category: string) => ({ id, label, price, category, enabled: true });
 MODULES.push({
@@ -173,7 +186,11 @@ MODULES.push({
   label: 'Véhicules',
   description: 'Concession (achat personnel ou sur la banque du crew), garages (sortie / rangement) et catalogue avec les prix.',
   fields: {
-    dealer: { type: 'position', label: 'Concession (point d’achat)', heading: true, optional: true },
+    dealer: { type: 'position', label: 'Concession (point d’achat)', heading: true, optional: true, help: 'Vide : Premium Deluxe Motorsport.' },
+    dealerPreview: { type: 'position', label: 'Concession : véhicule exposé (aperçu)', heading: true, optional: true, help: 'Vide : salle d’exposition de Premium Deluxe.' },
+    dealerSpawn: { type: 'position', label: 'Concession : sortie du véhicule acheté', heading: true, optional: true, help: 'Vide : parking de Premium Deluxe.' },
+    dealerTry: { type: 'position', label: 'Concession : point d’essai', heading: true, optional: true, help: 'Vide : piste de l’aéroport.' },
+    tryMinutes: { type: 'int', label: 'Concession : durée de l’essai', min: 0, max: 10, default: 2, unit: 'min', help: '0 : essai désactivé.' },
     garages: {
       type: 'list', label: 'Garages', maxItems: 50, itemLabel: 'garage', titleField: 'label',
       default: [
@@ -191,10 +208,18 @@ MODULES.push({
     catalogue: {
       type: 'list', label: 'Catalogue', maxItems: 300, itemLabel: 'modèle', titleField: 'label',
       default: [
-        car('blista', 'Blista', 16000, 'compact'), car('issi2', 'Issi', 18000, 'compact'), car('asea', 'Asea', 14000, 'sedan'),
-        car('tailgater', 'Tailgater', 55000, 'sedan'), car('buffalo', 'Buffalo', 35000, 'sport'), car('sultan', 'Sultan', 45000, 'sport'),
-        car('baller', 'Baller', 90000, 'suv'), car('bati', 'Bati 801', 15000, 'moto'), car('sanchez', 'Sanchez', 8000, 'moto'),
-        car('speedo', 'Speedo', 30000, 'utility'),
+        car('blista', 'Blista', 16000, 'compact'), car('issi2', 'Issi', 18000, 'compact'), car('panto', 'Panto', 12000, 'compact'), car('brioso', 'Brioso R/A', 22000, 'compact'),
+        car('asea', 'Asea', 14000, 'sedan'), car('tailgater', 'Tailgater', 55000, 'sedan'), car('schafter2', 'Schafter', 65000, 'sedan'), car('fugitive', 'Fugitive', 24000, 'sedan'),
+        car('oracle2', 'Oracle XS', 82000, 'coupe'), car('felon', 'Felon', 90000, 'coupe'), car('windsor', 'Windsor', 160000, 'coupe'), car('zion', 'Zion', 60000, 'coupe'),
+        car('buffalo', 'Buffalo', 35000, 'sport'), car('sultan', 'Sultan', 45000, 'sport'), car('elegy2', 'Elegy RH8', 95000, 'sport'), car('jester', 'Jester', 240000, 'sport'),
+        car('carbonizzare', 'Carbonizzare', 195000, 'sport'), car('comet2', 'Comet', 100000, 'sport'),
+        car('btype', 'Roosevelt', 350000, 'classic'), car('monroe', 'Monroe', 240000, 'classic'), car('stinger', 'Stinger', 280000, 'classic'),
+        car('adder', 'Adder', 1000000, 'super'), car('zentorno', 'Zentorno', 725000, 'super'), car('t20', 'T20', 2200000, 'super'), car('entityxf', 'Entity XF', 795000, 'super'),
+        car('dominator', 'Dominator', 35000, 'muscle'), car('gauntlet', 'Gauntlet', 32000, 'muscle'), car('sabregt', 'Sabre Turbo', 28000, 'muscle'), car('dukes', 'Dukes', 62000, 'muscle'),
+        car('baller', 'Baller', 90000, 'suv'), car('granger', 'Granger', 35000, 'suv'), car('huntley', 'Huntley S', 195000, 'suv'), car('dubsta', 'Dubsta', 110000, 'suv'),
+        car('sandking', 'Sandking XL', 45000, 'offroad'), car('mesa3', 'Mesa', 87000, 'offroad'), car('rebel2', 'Rebel', 22000, 'offroad'),
+        car('bati', 'Bati 801', 15000, 'moto'), car('sanchez', 'Sanchez', 8000, 'moto'), car('akuma', 'Akuma', 9000, 'moto'), car('hakuchou', 'Hakuchou', 82000, 'moto'),
+        car('speedo', 'Speedo', 30000, 'utility'), car('burrito3', 'Burrito', 28000, 'utility'), car('youga', 'Youga', 16000, 'utility'),
       ],
       fields: {
         id: { type: 'text', label: 'Modèle (nom de spawn)', help: 'ex. sultan, buffalo', min: 2, max: 30, default: 'blista' },
@@ -397,31 +422,137 @@ MODULES.push({
   },
 });
 
-// Gros braquages (D-120) : préparations puis finale, lancées depuis le tableau d'une planque possédée.
-// Les missions référencées sont dans le module Missions (option « braquage uniquement »).
+// Gros braquages v2 (D-120, D-124) : mise en place payante, repérage (révèle la cible), préparations obligatoires /
+// facultatives (bonus), approche (une finale par approche), parts fixées par le meneur, frais, défi élite, recharge.
+// Les missions référencées sont dans le module Missions (option « braquage uniquement », `npm run seed:heists`).
+const prep = (missionId: string, required: boolean, approach: string, description: string, bonus = 'none', bonusValue = 0) =>
+  ({ missionId, required, approach, bonus, bonusValue, description });
+const appr = (id: string, finale: string, description: string) => ({ id, enabled: true, finale, description });
+const target = (id: string, label: string, value: number, weight: number) => ({ id, label, value, weight });
 MODULES.push({
   key: 'heists', page: 19, category: 'illegal', icon: 'vault', public: true,
   label: 'Gros braquages',
-  description: 'Braquages en plusieurs temps : missions de préparation puis finale (missions du module Missions marquées « braquage uniquement »). Lancement depuis le tableau d’une planque possédée.',
+  description: 'Grands braquages en plusieurs temps : mise en place, repérage (cible principale), préparations obligatoires et facultatives (bonus), choix de l’approche (une finale chacune), parts, frais, défi élite. Lancement depuis le tableau d’une planque possédée.',
   fields: {
     list: {
       type: 'list', label: 'Braquages', maxItems: 30, itemLabel: 'braquage', titleField: 'label',
       default: [
-        { id: 'depot-paleto', label: 'Le casse du dépôt de Paleto', description: 'Un fourgon, du matériel de perçage, un repérage : puis le dépôt de Paleto Bay.',
-          preps: ['heist-paleto-fourgon', 'heist-paleto-perceuse', 'heist-paleto-reperage'], finale: 'heist-paleto-finale', minPlayers: 2, minLevel: 5, cooldownMinutes: 120, enabled: true },
-        { id: 'grand-coffre', label: 'Le grand coffre de Vinewood', description: 'Badges, explosifs, véhicules de fuite : la chambre forte du centre de Vinewood.',
-          preps: ['heist-coffre-badges', 'heist-coffre-explosifs', 'heist-coffre-fuite'], finale: 'heist-coffre-finale', minPlayers: 3, minLevel: 12, cooldownMinutes: 240, enabled: true },
+        { id: 'grand-chelem', label: 'Opération Grand Chelem', location: 'Casino de Vinewood', enabled: true,
+          description: 'Le casino de Vinewood dort sur une chambre forte que personne n’a jamais touchée. Repérez les lieux, montez l’équipe, choisissez votre manière d’entrer — et sortez avec tout.',
+          setupCost: 50_000, scope: 'gc-reperage', minPlayers: 2, minLevel: 15, leaderMinCut: 15, feesPercent: 10, eliteMinutes: 25, eliteBonus: 25_000, cooldownMinutes: 360,
+          preps: [
+            prep('gc-badges', true, 'all', 'Sans cartes d’accès, aucune porte ne s’ouvre.'),
+            prep('gc-fuite', true, 'all', 'Des voitures propres attendent à la sortie.'),
+            prep('gc-perceuse', true, 'stealth', 'La perceuse à plasma ouvre la porte du coffre en silence.'),
+            prep('gc-uniformes', true, 'subterfuge', 'En techniciens, on entre par la grande porte.'),
+            prep('gc-armement', true, 'aggressive', 'Fusils et gilets lourds pour un assaut frontal.'),
+            prep('gc-brouilleur', false, 'all', 'Caméras brouillées : moins de gardes sur votre route.', 'fewerEnemies', 35),
+            prep('gc-reseau', false, 'all', 'Plans du réseau électrique : plus de temps avant l’alerte générale.', 'moreTime', 8),
+            prep('gc-pot-de-vin', false, 'all', 'Le chef de la sécurité regarde ailleurs : la police arrive moins vite.', 'lessWanted', 1),
+            prep('gc-sacs', false, 'all', 'Des sacs renforcés : plus de butin par prise.', 'moreLoot', 25),
+          ],
+          approaches: [
+            appr('stealth', 'gc-finale-discrete', 'Par le parking de livraison, pirater, percer, ne laisser aucune trace.'),
+            appr('subterfuge', 'gc-finale-ruse', 'Par la grande porte en techniciens, jusqu’au coffre sans tirer… au début.'),
+            appr('aggressive', 'gc-finale-force', 'On défonce le quai de chargement et on fait sauter la porte du coffre.'),
+          ],
+          targets: [target('cash', 'Liquide', 420_000, 40), target('gold', 'Lingots d’or', 520_000, 30), target('art', 'Œuvres d’art', 600_000, 20), target('diamonds', 'Diamants', 800_000, 10)] },
+        { id: 'maree-noire', label: 'Opération Marée Noire', location: 'Île de Cayo Perico', enabled: true,
+          description: 'Un baron de la drogue s’est retranché sur son île avec une milice privée. Son coffre, sa villa, ses hangars : tout est à prendre si vous arrivez à entrer — et à repartir.',
+          setupCost: 75_000, scope: 'mn-reperage', minPlayers: 1, minLevel: 25, leaderMinCut: 15, feesPercent: 10, eliteMinutes: 30, eliteBonus: 50_000, cooldownMinutes: 480,
+          preps: [
+            prep('mn-navigation', true, 'all', 'Les codes de navigation pour approcher l’île sans être détecté.'),
+            prep('mn-coupe-boulons', true, 'all', 'Coupe-boulons et chalumeau pour les grilles du domaine.'),
+            prep('mn-plongee', true, 'stealth', 'Équipement de plongée : arrivée de nuit par la plage nord.'),
+            prep('mn-tenues', true, 'subterfuge', 'Tenues de la milice : débarquer avec la livraison du jour.'),
+            prep('mn-blinde', true, 'aggressive', 'Un blindé et de quoi raser l’aérodrome.'),
+            prep('mn-radios', false, 'all', 'Radios de la milice brouillées : moins de gardes au domaine.', 'fewerEnemies', 40),
+            prep('mn-pilote', false, 'all', 'Un pilote acheté : la fenêtre d’extraction reste ouverte plus longtemps.', 'moreTime', 10),
+            prep('mn-sacs', false, 'all', 'Sacs étanches : plus de butin secondaire.', 'moreLoot', 30),
+            prep('mn-gilets', false, 'aggressive', 'Gilets lourds distribués au départ.', 'armour', 100),
+          ],
+          approaches: [
+            appr('stealth', 'mn-finale-discrete', 'Débarquement de nuit par la plage nord, coupure de l’alarme, coffre, et on repart à l’aérodrome.'),
+            appr('subterfuge', 'mn-finale-ruse', 'En miliciens avec la livraison : le quai principal, puis la villa.'),
+            appr('aggressive', 'mn-finale-force', 'Atterrissage en force sur l’aérodrome et assaut du domaine.'),
+          ],
+          targets: [target('files', 'Dossiers compromettants', 450_000, 35), target('bonds', 'Bons au porteur', 500_000, 30), target('jewels', 'Collier de diamants', 600_000, 25), target('statue', 'Statue précieuse', 750_000, 10)] },
+        { id: 'fleeca-route68', label: 'Le casse de la Route 68', location: 'Agence Fleeca de la Route 68 (Harmony)', enabled: true,
+          description: 'Une petite agence au milieu du désert, un coffre plein et une police loin. Le coup idéal pour se faire la main.',
+          setupCost: 10_000, scope: 'r68-reperage', minPlayers: 1, minLevel: 5, leaderMinCut: 15, feesPercent: 5, eliteMinutes: 15, eliteBonus: 5_000, cooldownMinutes: 120,
+          preps: [
+            prep('r68-fourgon', true, 'all', 'Le fourgon blindé pour approcher sans éveiller les soupçons.'),
+            prep('r68-perceuse', true, 'stealth', 'La perceuse thermique pour la serrure du coffre.'),
+            prep('r68-explosifs', true, 'aggressive', 'Les charges pour faire sauter la porte.'),
+            prep('r68-fuite', false, 'all', 'Une voiture rapide : plus de temps pour la finale.', 'moreTime', 5),
+            prep('r68-alarme', false, 'all', 'Le relais de l’alarme piraté : moins de gardes.', 'fewerEnemies', 30),
+          ],
+          approaches: [
+            appr('stealth', 'r68-finale-discrete', 'Neutraliser le guichetier, pirater la porte, percer le coffre.'),
+            appr('aggressive', 'r68-finale-force', 'Entrer fort, faire sauter le coffre, filer.'),
+          ],
+          targets: [target('cash', 'Liquide de l’agence', 120_000, 3), target('bonds', 'Bons du Trésor', 160_000, 1)] },
+        { id: 'coffre-hawick', label: 'Le grand coffre de Hawick', location: 'Agence Fleeca de Hawick (Vinewood)', enabled: true,
+          description: 'L’agence de Hawick garde les recettes de la moitié de Vinewood. Badges, perceuse ou explosifs : à vous de choisir.',
+          setupCost: 25_000, scope: 'hk-reperage', minPlayers: 2, minLevel: 12, leaderMinCut: 15, feesPercent: 5, eliteMinutes: 20, eliteBonus: 10_000, cooldownMinutes: 240,
+          preps: [
+            prep('hk-badges', true, 'all', 'Les badges du personnel.'),
+            prep('hk-fuite', true, 'all', 'Les véhicules de fuite.'),
+            prep('hk-perceuse', true, 'stealth', 'La perceuse pour la serrure du coffre.'),
+            prep('hk-explosifs', true, 'aggressive', 'Le camion d’explosifs.'),
+            prep('hk-relais', false, 'all', 'Caméras du quartier brouillées : moins de gardes.', 'fewerEnemies', 35),
+            prep('hk-pot-de-vin', false, 'all', 'Un sergent acheté : moins d’étoiles.', 'lessWanted', 1),
+          ],
+          approaches: [
+            appr('stealth', 'hk-finale-discrete', 'Badges, piratage, perçage, sans un coup de feu.'),
+            appr('aggressive', 'hk-finale-force', 'Entrer fort et faire sauter le coffre.'),
+          ],
+          targets: [target('cash', 'Recettes de Vinewood', 300_000, 3), target('gold', 'Lingots', 360_000, 1)] },
       ],
       fields: {
         id: { type: 'text', label: 'Identifiant', min: 3, max: 40, default: 'nouveau-braquage' },
         label: { type: 'text', label: 'Nom', min: 2, max: 60, default: 'Nouveau braquage' },
-        description: { type: 'text', label: 'Présentation', max: 300, default: '', multiline: true },
-        preps: { type: 'textList', label: 'Préparations (identifiants de missions, dans l’ordre)', maxItems: 10, maxLength: 40, default: [] },
-        finale: { type: 'text', label: 'Finale (identifiant de mission)', min: 3, max: 40, default: 'finale' },
+        location: { type: 'text', label: 'Lieu (affiché)', min: 0, max: 60, default: '' },
+        description: { type: 'text', label: 'Présentation', max: 400, default: '', multiline: true },
+        enabled: { type: 'bool', label: 'Actif', default: true },
+        setupCost: { type: 'int', label: 'Coût de mise en place (payé par le meneur)', min: 0, max: 10_000_000, default: 25_000, unit: '$' },
+        scope: { type: 'text', label: 'Mission de repérage (révèle la cible ; vide = aucune)', min: 0, max: 40, default: '' },
+        preps: {
+          type: 'list', label: 'Préparations', maxItems: 15, itemLabel: 'préparation', feminine: true, titleField: 'missionId',
+          fields: {
+            missionId: { type: 'text', label: 'Mission (identifiant)', min: 3, max: 40, default: 'preparation' },
+            required: { type: 'bool', label: 'Obligatoire', default: true },
+            approach: { type: 'select', label: 'Approche concernée', options: [{ value: 'all', label: 'Toutes' }, ...APPROACHES], default: 'all' },
+            bonus: { type: 'select', label: 'Bonus (préparation facultative)', options: BONUS_KINDS, default: 'none' },
+            bonusValue: { type: 'int', label: 'Valeur du bonus', min: 0, max: 200, default: 0 },
+            description: { type: 'text', label: 'Description', max: 200, default: '' },
+          },
+        },
+        approaches: {
+          type: 'list', label: 'Approches (une finale chacune)', maxItems: 3, itemLabel: 'approche', feminine: true, titleField: 'id',
+          fields: {
+            id: { type: 'select', label: 'Approche', options: APPROACHES, default: 'stealth' },
+            enabled: { type: 'bool', label: 'Disponible', default: true },
+            finale: { type: 'text', label: 'Finale (identifiant de mission)', min: 3, max: 40, default: 'finale' },
+            description: { type: 'text', label: 'Description', max: 200, default: '' },
+          },
+        },
+        targets: {
+          type: 'list', label: 'Cibles principales (tirées au repérage)', maxItems: 10, itemLabel: 'cible', feminine: true, titleField: 'label',
+          fields: {
+            id: { type: 'text', label: 'Identifiant', min: 2, max: 30, default: 'cible' },
+            label: { type: 'text', label: 'Nom', min: 2, max: 50, default: 'Cible' },
+            value: { type: 'int', label: 'Valeur', min: 0, max: 50_000_000, default: 100_000, unit: '$' },
+            weight: { type: 'int', label: 'Probabilité (poids)', min: 0, max: 1000, default: 10 },
+          },
+        },
         minPlayers: { type: 'int', label: 'Joueurs minimum pour la finale', min: 1, max: 8, default: 2 },
         minLevel: { type: 'int', label: 'Niveau du meneur requis', min: 0, max: 500, default: 0 },
+        leaderMinCut: { type: 'int', label: 'Part minimum du meneur', min: 0, max: 100, default: 15, unit: '%' },
+        feesPercent: { type: 'int', label: 'Frais d’organisation retirés du total', min: 0, max: 90, default: 10, unit: '%' },
+        eliteMinutes: { type: 'int', label: 'Défi élite : finale en moins de (0 = aucun)', min: 0, max: 120, default: 0, unit: 'min' },
+        eliteBonus: { type: 'int', label: 'Défi élite : prime par participant', min: 0, max: 10_000_000, default: 0, unit: '$' },
         cooldownMinutes: { type: 'int', label: 'Recharge après la finale', min: 0, max: 10_080, default: 120, unit: 'min' },
-        enabled: { type: 'bool', label: 'Actif', default: true },
       },
     },
   },
@@ -447,6 +578,47 @@ MODULES.push({
     crewGrowth: { type: 'number', label: 'Crew : croissance par niveau', min: 1, max: 3, step: 0.05, default: 1.3 },
     crewMaxLevel: { type: 'int', label: 'Crew : niveau maximum', min: 2, max: 500, default: 50 },
     crewLevelReward: { type: 'int', label: 'Prime à la banque du crew par niveau (× niveau atteint)', min: 0, max: 10_000_000, default: 10000, unit: '$' },
+  },
+});
+
+// Atelier (Los Santos Customs), réparation, assurance des véhicules. Positions des ateliers approximatives (K-051).
+const lsc = (id: string, label: string, x: number, y: number, z: number) => ({ id, label, position: { x, y, z }, radius: 8 });
+MODULES.push({
+  key: 'customs', page: 21, category: 'gameplay', icon: 'wrench', public: true,
+  label: 'Atelier et assurance',
+  description: 'Ateliers de personnalisation (performances, carrosserie, jantes, peinture, vitres), réparation, et franchise d’assurance pour récupérer un véhicule détruit.',
+  fields: {
+    enabled: { type: 'bool', label: 'Ateliers ouverts', default: true },
+    shops: {
+      type: 'list', label: 'Ateliers', maxItems: 20, itemLabel: 'atelier', titleField: 'label',
+      default: [
+        lsc('burton', 'Los Santos Customs — Burton', -337.4, -136.9, 39.0), lsc('lsia', 'Los Santos Customs — Aéroport', -1155.0, -2006.0, 13.2),
+        lsc('lamesa', 'Los Santos Customs — La Mesa', 731.8, -1088.9, 22.2), lsc('route68', 'Los Santos Customs — Route 68', 1175.0, 2640.0, 37.8),
+        lsc('paleto', 'Garage de Beeker — Paleto Bay', 110.8, 6626.0, 31.8),
+      ],
+      fields: {
+        id: { type: 'text', label: 'Identifiant', min: 2, max: 30, default: 'atelier' },
+        label: { type: 'text', label: 'Nom', min: 2, max: 60, default: 'Nouvel atelier' },
+        position: { type: 'position', label: 'Entrée de l’atelier (en véhicule)' },
+        radius: { type: 'number', label: 'Rayon', min: 3, max: 25, step: 0.5, default: 8, unit: 'm' },
+      },
+    },
+    performancePercent: { type: 'number', label: 'Performances : % du prix du véhicule par niveau', min: 0, max: 50, step: 0.5, default: 5, unit: '%' },
+    performanceMin: { type: 'int', label: 'Performances : minimum par niveau', min: 0, max: 1_000_000, default: 2000, unit: '$' },
+    bodyBase: { type: 'int', label: 'Carrosserie / jantes : prix de base', min: 0, max: 1_000_000, default: 600, unit: '$' },
+    bodyStep: { type: 'int', label: 'Carrosserie / jantes : en plus par rang', min: 0, max: 100_000, default: 150, unit: '$' },
+    turboPercent: { type: 'number', label: 'Turbo : % du prix du véhicule', min: 0, max: 50, step: 0.5, default: 10, unit: '%' },
+    turboMin: { type: 'int', label: 'Turbo : minimum', min: 0, max: 1_000_000, default: 5000, unit: '$' },
+    xenon: { type: 'int', label: 'Phares xénon', min: 0, max: 1_000_000, default: 1500, unit: '$' },
+    paint: { type: 'int', label: 'Peinture : par couleur changée', min: 0, max: 1_000_000, default: 400, unit: '$' },
+    tint: { type: 'int', label: 'Vitres teintées', min: 0, max: 1_000_000, default: 300, unit: '$' },
+    repairPerPoint: { type: 'number', label: 'Réparation : $ par point de dégâts (sur 3 000)', min: 0, max: 100, step: 0.1, default: 1.5, unit: '$' },
+    repairMin: { type: 'int', label: 'Réparation : minimum', min: 0, max: 100_000, default: 150, unit: '$' },
+    claimPercent: { type: 'number', label: 'Assurance : franchise en % du prix du véhicule', min: 0, max: 100, step: 0.5, default: 5, unit: '%' },
+    claimMin: { type: 'int', label: 'Assurance : franchise minimum', min: 0, max: 1_000_000, default: 1000, unit: '$' },
+    claimMax: { type: 'int', label: 'Assurance : franchise maximum', min: 0, max: 10_000_000, default: 25000, unit: '$' },
+    deliveryFee: { type: 'int', label: 'Mécano (téléphone) : prix d’une livraison', min: 0, max: 1_000_000, default: 500, unit: '$' },
+    deliveryCooldown: { type: 'int', label: 'Mécano (téléphone) : délai entre deux livraisons', min: 0, max: 3600, default: 60, unit: 's' },
   },
 });
 
@@ -477,6 +649,10 @@ export function validateModule(m: ConfigModule, value: unknown): { ok: true; val
       if (!/^[a-z0-9-]{3,40}$/.test(String(ms.id))) return { ok: false, error: `missions.${ms.id}: identifiant (a-z, 0-9, -)` };
       if (ms.enabled && (ms.steps as unknown[]).length === 0) return { ok: false, error: `missions.${ms.id}: une mission active doit avoir au moins une étape` };
     }
+  }
+  if (m.key === 'customs') {
+    for (const sh of v.shops as Record<string, unknown>[]) if (!/^[a-z0-9-]{2,30}$/.test(String(sh.id))) return { ok: false, error: `customs.shops.${sh.id}: identifiant (a-z, 0-9, -)` };
+    if ((v.claimMin as number) > (v.claimMax as number)) return { ok: false, error: 'customs: franchise minimum > maximum' };
   }
   if (m.key === 'vehicles') {
     for (const c of v.catalogue as Record<string, unknown>[]) if (!/^[a-z0-9_]{2,30}$/.test(String(c.id))) return { ok: false, error: `vehicles.catalogue.${c.id}: modèle (a-z, 0-9, _)` };

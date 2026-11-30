@@ -29,4 +29,7 @@ client_scripts {
   'client/context.lua',
   'client/death.lua',
   'client/properties.lua',
+  'client/vehicles.lua',
+  'client/missioninfo.lua',
+  'client/minigame.lua',
 }

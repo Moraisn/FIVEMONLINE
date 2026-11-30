@@ -18,6 +18,7 @@ const log = logger('police');
 const states = new Map<number, WantedState>();                       // src → recherche
 interface Live { level: WantedLevel; host: number; suspects: number[]; allocated: number; units: Set<number> }
 const incidents = new Map<string, Live>();                           // id → incident en cours
+const crimeCooldowns = new Map<number, Map<string, number>>();
 const unitOwner = new Map<number, string>();                         // netId → incident
 
 function settings(): PoliceSettings {
@@ -67,6 +68,7 @@ export function clear(src: number, reason: string) {
   if (!states.has(src)) return;
   states.delete(src);
   Player(src).state.set('fw:wanted', 0, true);
+  emitNet('fw:police:radar', src, null);
   log.info('wanted cleared', { src, reason });
 }
 
@@ -95,6 +97,7 @@ export function nearestUnitDistance(src: number): number | null {
 
 export function forget(src: number) {
   states.delete(src);
+  crimeCooldowns.delete(src);
 }
 
 // ── Unités ──────────────────────────────────────────────────────────────────
@@ -104,6 +107,7 @@ function unitPositions(inc: Live) {
   for (const netId of inc.units) {
     const ent = NetworkGetEntityFromNetworkId(netId);
     if (!ent || !DoesEntityExist(ent)) { inc.units.delete(netId); unitOwner.delete(netId); continue; }
+    if (GetEntityType(ent) !== 1 || GetEntityHealth(ent) <= 0) continue;
     const [x, y] = GetEntityCoords(ent);
     out.push({ x, y });
   }
@@ -127,8 +131,10 @@ function release(id: string) {
 export function registerUnits(src: number, incidentId: string, netIds: number[]) {
   const inc = incidents.get(incidentId);
   if (!inc || inc.host !== src) throw new RpcError('NOT_HOST');
+  // Remplacer le relevé : les anciennes unités détruites ne doivent pas saturer le budget.
+  for (const old of inc.units) if (!netIds.includes(old)) { inc.units.delete(old); unitOwner.delete(old); }
   for (const netId of netIds) {
-    if (inc.units.size >= inc.allocated + 6) break; // agents + véhicules, avec une marge
+    if (inc.units.size >= inc.allocated + Math.ceil(inc.allocated / 2)) break; // agents + véhicules, avec une marge
     const ent = NetworkGetEntityFromNetworkId(netId);
     if (!ent || !DoesEntityExist(ent)) continue;
     inc.units.add(netId);
@@ -161,6 +167,10 @@ export function tick(now: number) {
     if (next.level === 0) { clear(src, 'escaped'); continue; }
     states.set(src, next);
     publishLevel(src, next);
+    emitNet('fw:police:radar', src, {
+      center: next.lastKnown, radius: wcfg.searchRadius[next.level],
+      searching: next.lastSeenAt !== now, units: inc ? [...inc.units] : [],
+    });
   }
   // 2. Incidents : regroupement et budget.
   const suspects = [...states].map(([src, st]) => ({ playerId: src, level: st.level, ...(st.lastKnown ?? pos2(src) ?? { x: 0, y: 0 }) }));
@@ -175,25 +185,58 @@ export function tick(now: number) {
     const live: Live = { level: i.level, host, suspects: i.suspects, allocated: i.allocatedUnits, units: prev?.units ?? new Set() };
     incidents.set(id, live);
     emitNet('fw:police:assign', host, {
-      id, level: i.level, agents: i.allocatedUnits, allowHeli: i.allowHeli, suspects: i.suspects,
+      id, level: i.level, agents: i.allocatedUnits, allowHeli: i.allowHeli, suspects: i.suspects, suspectLevels: Object.fromEntries(i.suspects.map((src) => [src, levelOf(src)])),
       center: i.center, units: [...live.units],
     });
   }
   for (const id of [...incidents.keys()]) if (!wanted.has(id)) release(id);
 }
 
-// ── Infractions détectées côté serveur ──────────────────────────────────────
+// Déduplication commune aux dégâts réseau et au rapport du client propriétaire.
+function recordCrime(src: number, key: OffenseKey, target: number, now = Date.now()) {
+  let recent = crimeCooldowns.get(src);
+  if (!recent) { recent = new Map(); crimeCooldowns.set(src, recent); }
+  for (const [id, until] of recent) if (until <= now) recent.delete(id);
+  const id = `${key}:${target}`;
+  if ((recent.get(id) ?? 0) > now) return;
+  recent.set(id, now + (key.startsWith('kill_') || key === 'vehicle_theft' ? 60_000 : 5_000));
+  offense(src, key);
+}
+
+function damageCrime(src: number, netId: number, killed: boolean) {
+  const ent = NetworkGetEntityFromNetworkId(netId);
+  if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1 || IsPedAPlayer(ent)) return;
+  const cop = unitOwner.has(netId);
+  recordCrime(src, cop ? (killed ? 'kill_police' : 'attack_police') : (killed ? 'kill_civilian' : 'assault_civilian'), netId);
+}
+
+/** Rapports du joueur concerné, recoupés avec les entités et positions serveur. */
+export function reportCrime(src: number, kind: string, netId: number) {
+  const ped = GetPlayerPed(src);
+  const pos = sessions.serverPosition(src);
+  if (!ped || !pos || !sessions.get(src)?.characterId) return { accepted: false };
+  if (kind === 'shots_fired') {
+    recordCrime(src, 'shots_fired', 0);
+    return { accepted: true };
+  }
+  const ent = NetworkGetEntityFromNetworkId(netId);
+  if (!ent || !DoesEntityExist(ent)) return { accepted: false };
+  const [x, y, z] = GetEntityCoords(ent);
+  if (Math.hypot(x - pos.x, y - pos.y, z - pos.z) > (kind === 'vehicle_theft' ? 12 : 300)) return { accepted: false };
+  if (kind === 'vehicle_theft') {
+    if (GetEntityType(ent) !== 2 || GetVehiclePedIsIn(ped, false) !== ent || GetPedInVehicleSeat(ent, -1) !== ped || Entity(ent).state['fw:veh']) return { accepted: false };
+    recordCrime(src, 'vehicle_theft', netId);
+  } else if (kind === 'damage') {
+    damageCrime(src, netId, GetEntityHealth(ent) <= 0);
+  } else return { accepted: false };
+  return { accepted: true };
+}
+
 on('weaponDamageEvent', (sender: number, data: { hitGlobalId?: number; hitGlobalIds?: number[]; willKill?: boolean }) => {
   const src = Number(sender);
   if (!sessions.get(src)?.characterId) return;
   const targets = data.hitGlobalIds?.length ? data.hitGlobalIds : data.hitGlobalId ? [data.hitGlobalId] : [];
-  for (const netId of targets) {
-    const ent = NetworkGetEntityFromNetworkId(netId);
-    if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1) continue; // ped uniquement
-    if (unitOwner.has(netId)) { offense(src, data.willKill ? 'kill_police' : 'attack_police'); continue; }
-    if (IsPedAPlayer(ent)) continue; // PvP : géré par les règles PvP, pas par la police
-    offense(src, data.willKill ? 'kill_civilian' : 'assault_civilian');
-  }
+  for (const netId of targets) damageCrime(src, netId, data.willKill === true);
 });
 
 export const POLICE_DEFAULTS = DEFAULT_POLICE;

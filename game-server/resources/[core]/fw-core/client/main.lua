@@ -9,7 +9,7 @@ local function disableNativePolice()
   local playerId = PlayerId()
   SetMaxWantedLevel(0)
   ClearPlayerWantedLevel(playerId)
-  SetPoliceIgnorePlayer(playerId, true)
+  SetPoliceIgnorePlayer(playerId, (tonumber(LocalPlayer.state['fw:wanted']) or 0) == 0)
   SetDispatchCopsForPlayer(playerId, false)
   for service = 1, 15 do
     EnableDispatchService(service, false)

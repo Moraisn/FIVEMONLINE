@@ -37,7 +37,10 @@ export const ERRORS: Record<string, string> = {
   IN_VEHICLE: 'Descendez du véhicule.', RATE_LIMITED: 'Doucement…', BROWSER: 'Aperçu navigateur.',
   ON_COOLDOWN: 'Braquage en recharge.', PREPS_INCOMPLETE: 'Préparations incomplètes.', NOT_ENOUGH_PLAYERS: 'Pas assez de membres du crew avec vous.',
   NO_BOARD: 'Pas d’ordinateur de missions dans ce bien.', ALREADY_IN_MISSION: 'Vous êtes déjà en mission.', MISSION_DISABLED: 'Mission indisponible.',
-  PREP_DONE: 'Préparation déjà faite.', NOT_IN_HIDEOUT: 'Le tableau est dans une planque.', LEADER_BUSY: 'Vous êtes déjà en mission.',
+  NOT_STARTED: 'Lancez d’abord la planification.', ALREADY_STARTED: 'Planification déjà lancée.', SCOPE_FIRST: 'Faites d’abord le repérage.',
+  SCOPE_DONE: 'Repérage déjà fait.', NO_APPROACH: 'Choisissez une approche.', APPROACH_UNAVAILABLE: 'Approche indisponible.',
+  PREP_NOT_FOR_APPROACH: 'Cette préparation ne sert pas à votre approche.', INVALID_CUTS: 'Parts invalides (total 100 %, minimum du meneur).',
+    PREP_DONE: 'Préparation déjà faite.', NOT_IN_HIDEOUT: 'Le tableau est dans une planque.', LEADER_BUSY: 'Vous êtes déjà en mission.',
 };
 export const errorText = (code: string) => ERRORS[code] ?? `Action impossible (${code})`;
 export const requestId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;

@@ -10,5 +10,7 @@ dependencies { 'fw-core', 'fw-ui' }
 
 client_scripts {
   'client/units.lua',
+  'client/crimes.lua',
+  'client/radar.lua',
   'client/jail.lua',
 }

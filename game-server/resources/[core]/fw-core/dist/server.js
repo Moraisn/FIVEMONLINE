@@ -122,8 +122,15 @@ var routes = /* @__PURE__ */ new Map();
 var limits = {};
 var limiter = new RateLimiter(limits, { capacity: 10, refillPerSec: 2 });
 var violations = /* @__PURE__ */ new Map();
+var reported = /* @__PURE__ */ new Map();
 var log = logger("rpc");
-var KICK_AFTER_VIOLATIONS = 50;
+var KICK_AFTER_VIOLATIONS = 40;
+var VIOLATION_WINDOW_MS = 6e4;
+var onFirstViolation = () => {
+};
+function setViolationReporter(fn) {
+  onFirstViolation = fn;
+}
 var characterOf = () => null;
 function setCharacterLookup(fn) {
   characterOf = fn;
@@ -135,14 +142,27 @@ function register(name, opts, handler) {
   if (opts.rate) limits[name] = opts.rate;
 }
 function violation(src, reason) {
-  const n = (violations.get(src) ?? 0) + 1;
-  violations.set(src, n);
-  log.warn("violation", { src, reason, count: n });
-  if (n >= KICK_AFTER_VIOLATIONS) DropPlayer(String(src), "Trop de requ\xEAtes invalides.");
+  const now = Date.now();
+  const recent = (violations.get(src) ?? []).filter((t) => now - t < VIOLATION_WINDOW_MS);
+  recent.push(now);
+  violations.set(src, recent);
+  const route = reason.split(":").slice(0, 2).join(":");
+  const seen = reported.get(src) ?? /* @__PURE__ */ new Set();
+  if (!seen.has(route)) {
+    seen.add(route);
+    reported.set(src, seen);
+    try {
+      onFirstViolation(src, route, reason.slice(0, 200));
+    } catch {
+    }
+  }
+  log.warn("violation", { src, reason, count: recent.length });
+  if (recent.length >= KICK_AFTER_VIOLATIONS) DropPlayer(String(src), "Trop de requ\xEAtes invalides.");
 }
 function forget(src) {
   limiter.forget(src);
   violations.delete(src);
+  reported.delete(src);
 }
 function install() {
   onNet("fw:rpc", async (id2, name, payload) => {
@@ -207,6 +227,11 @@ function stop() {
 // src/server/core/bus.ts
 var handlers = /* @__PURE__ */ new Map();
 var log3 = logger("bus");
+function subscribe(name, h) {
+  const list6 = handlers.get(name) ?? [];
+  list6.push(h);
+  handlers.set(name, list6);
+}
 function publish(name, payload) {
   for (const h of handlers.get(name) ?? []) {
     Promise.resolve().then(() => h(payload)).catch((e) => log3.error(`handler for ${name} failed`, e));
@@ -270,7 +295,7 @@ async function post(req) {
     ]);
     const first = Array.isArray(rows[0]) ? rows[0][0] : rows[0];
     const result = { ok: true, txId: String(first.tx_id), replayed: first.status === "REPLAYED" };
-    publish("ledger:posted", { txId: result.txId, reason: req.reason, replayed: result.replayed });
+    publish("ledger:posted", { txId: result.txId, reason: req.reason, replayed: result.replayed, accounts: req.postings.map((p) => p.accountId) });
     return result;
   } catch (e) {
     const msg = String((e == null ? void 0 : e.sqlMessage) ?? (e == null ? void 0 : e.message) ?? e);
@@ -547,9 +572,9 @@ function decideSpend(role, perm, amount, spentLast24h, policy) {
   }
   return { allowed: true, requiresApproval: false };
 }
-function canManageRole(actor, target3) {
-  if (actor.isFounder) return !target3.isFounder;
-  return hasPermission(actor, "members.manage_roles") && target3.rankOrder > actor.rankOrder;
+function canManageRole(actor, target4) {
+  if (actor.isFounder) return !target4.isFounder;
+  return hasPermission(actor, "members.manage_roles") && target4.rankOrder > actor.rankOrder;
 }
 var P = (...p) => new Set(p);
 function defaultRoles() {
@@ -735,17 +760,17 @@ async function invite(actorId, targetSrc, now) {
   const ctx = await loadMemberContext(actorId);
   if (!ctx) throw new RpcError("NOT_IN_CREW");
   if (!ctx.can("members.invite")) throw new RpcError("NO_PERMISSION");
-  const target3 = characterOf2(targetSrc);
-  if (target3 === null) throw new RpcError("TARGET_OFFLINE");
-  if (target3 === actorId) throw new RpcError("CANNOT_TARGET_SELF");
-  if (await db.scalar("SELECT 1 FROM crew_members WHERE character_id = ?", [target3])) throw new RpcError("ALREADY_IN_CREW");
-  const dup = await db.scalar("SELECT 1 FROM crew_invitations WHERE crew_id = ? AND character_id = ? AND status = 'pending' AND expires_at > UTC_TIMESTAMP(3)", [ctx.crewId, target3]);
+  const target4 = characterOf2(targetSrc);
+  if (target4 === null) throw new RpcError("TARGET_OFFLINE");
+  if (target4 === actorId) throw new RpcError("CANNOT_TARGET_SELF");
+  if (await db.scalar("SELECT 1 FROM crew_members WHERE character_id = ?", [target4])) throw new RpcError("ALREADY_IN_CREW");
+  const dup = await db.scalar("SELECT 1 FROM crew_invitations WHERE crew_id = ? AND character_id = ? AND status = 'pending' AND expires_at > UTC_TIMESTAMP(3)", [ctx.crewId, target4]);
   if (dup) throw new RpcError("ALREADY_INVITED");
   const id2 = await db.insert(
     "INSERT INTO crew_invitations (crew_id, character_id, kind, created_by, expires_at) VALUES (?, ?, 'invitation', ?, ?)",
-    [ctx.crewId, target3, actorId, sqlTime(now + config.crews.invitationTtlMs)]
+    [ctx.crewId, target4, actorId, sqlTime(now + config.crews.invitationTtlMs)]
   );
-  notify(target3, { key: "crew.invited", invitationId: id2, crewId: ctx.crewId });
+  notify(target4, { key: "crew.invited", invitationId: id2, crewId: ctx.crewId });
   return { invitationId: id2 };
 }
 async function myInvitations(characterId) {
@@ -798,9 +823,9 @@ function kick(actorId, targetId, now) {
 }
 async function kickLocked(actor, targetId, now) {
   const actorId = actor.characterId;
-  const target3 = await targetContext(actor, targetId);
-  if (!actor.can("members.kick") || !canManageRole(actor.role, target3.role)) throw new RpcError("NO_PERMISSION");
-  const n = await db.update("DELETE FROM crew_members WHERE character_id = ? AND crew_id = ? AND role_id = ?", [targetId, actor.crewId, target3.role.id]);
+  const target4 = await targetContext(actor, targetId);
+  if (!actor.can("members.kick") || !canManageRole(actor.role, target4.role)) throw new RpcError("NO_PERMISSION");
+  const n = await db.update("DELETE FROM crew_members WHERE character_id = ? AND crew_id = ? AND role_id = ?", [targetId, actor.crewId, target4.role.id]);
   if (n !== 1) throw new RpcError("CONFLICT_RETRY");
   await history2(actor.crewId, targetId, "kicked", actorId);
   await membershipChanged(targetId, null, now);
@@ -826,14 +851,14 @@ function setRole(actorId, targetId, roleId) {
 }
 async function setRoleLocked(actor, targetId, roleId) {
   const actorId = actor.characterId;
-  const target3 = await targetContext(actor, targetId);
+  const target4 = await targetContext(actor, targetId);
   const newRole = (await roles(actor.crewId)).find((r) => r.id === roleId);
   if (!newRole) throw new RpcError("ROLE_NOT_FOUND");
   if (newRole.isFounder) throw new RpcError("USE_TRANSFER_LEADERSHIP");
-  if (!canManageRole(actor.role, target3.role) || !canManageRole(actor.role, newRole)) throw new RpcError("NO_PERMISSION");
-  const n = await db.update("UPDATE crew_members SET role_id = ? WHERE character_id = ? AND crew_id = ? AND role_id = ?", [roleId, targetId, actor.crewId, target3.role.id]);
+  if (!canManageRole(actor.role, target4.role) || !canManageRole(actor.role, newRole)) throw new RpcError("NO_PERMISSION");
+  const n = await db.update("UPDATE crew_members SET role_id = ? WHERE character_id = ? AND crew_id = ? AND role_id = ?", [roleId, targetId, actor.crewId, target4.role.id]);
   if (n !== 1) throw new RpcError("CONFLICT_RETRY");
-  await history2(actor.crewId, targetId, "role_changed", actorId, { from: target3.role.id, to: roleId });
+  await history2(actor.crewId, targetId, "role_changed", actorId, { from: target4.role.id, to: roleId });
   notify(targetId, { key: "crew.roleChanged", role: newRole.name });
   publish("crew:roleChanged", { crewId: actor.crewId, characterId: targetId, roleId });
   return { ok: true };
@@ -1075,8 +1100,23 @@ function expect(r) {
 }
 async function balances(characterId) {
   const a = await personal(characterId);
-  return { cash: await balance(a.cash), bank: await balance(a.bank) };
+  const ctx = await loadMemberContext(characterId);
+  const crewBank = ctx && ctx.can("bank.view") ? await balance(await crewAccount(ctx.crewId)) : null;
+  return { cash: await balance(a.cash), bank: await balance(a.bank), crewBank };
 }
+subscribe("ledger:posted", async (e) => {
+  var _a;
+  if (!((_a = e.accounts) == null ? void 0 : _a.length) || e.replayed) return;
+  const crews = await db.query(
+    `SELECT owner_id FROM ledger_accounts WHERE owner_type = 'CREW' AND id IN (${e.accounts.map(() => "?").join(",")})`,
+    e.accounts
+  );
+  for (const c of crews) {
+    const members = await db.query("SELECT character_id FROM crew_members WHERE crew_id = ?", [c.owner_id]);
+    for (const m of members) pushBalances(Number(m.character_id));
+  }
+});
+for (const ev of ["crew:memberJoined", "crew:memberLeft", "crew:roleChanged"]) subscribe(ev, (e) => pushBalances(e.characterId));
 async function history3(characterId) {
   const a = await personal(characterId);
   return history(a.bank, 50);
@@ -1108,45 +1148,45 @@ async function withdraw(src, characterId, amount, requestId2) {
   return balances(characterId);
 }
 async function transfer(characterId, targetSrc, amount, requestId2) {
-  const target3 = characterOf2(targetSrc);
-  if (target3 === null) throw new RpcError("TARGET_OFFLINE");
-  if (target3 === characterId) throw new RpcError("CANNOT_TARGET_SELF");
+  const target4 = characterOf2(targetSrc);
+  if (target4 === null) throw new RpcError("TARGET_OFFLINE");
+  if (target4 === characterId) throw new RpcError("CANNOT_TARGET_SELF");
   const from = await personal(characterId);
-  const to = await personal(target3);
+  const to = await personal(target4);
   const r = expect(await post({
     idempotencyKey: `bank.transfer:${characterId}:${requestId2}`,
     reason: "p2p.transfer",
     origin: "fw-core:money",
     actorCharacterId: characterId,
     postings: [{ accountId: from.bank, amount: -amount }, { accountId: to.bank, amount }],
-    metadata: { to: target3 }
+    metadata: { to: target4 }
   }));
   if (!r.replayed) {
     emitNet("fw:notify", targetSrc, { kind: "money", key: "bank.received", amount });
-    pushBalances(target3);
+    pushBalances(target4);
   }
   pushBalances(characterId);
   return balances(characterId);
 }
 async function giveCash(src, characterId, targetSrc, amount, requestId2) {
-  const target3 = characterOf2(targetSrc);
-  if (target3 === null || target3 === characterId) throw new RpcError("INVALID_TARGET");
+  const target4 = characterOf2(targetSrc);
+  if (target4 === null || target4 === characterId) throw new RpcError("INVALID_TARGET");
   const a = serverPosition(src);
   const b = serverPosition(targetSrc);
   if (!a || !b || distance(a, b) > config.money.giveCashMaxDistance) throw new RpcError("TOO_FAR");
   const from = await personal(characterId);
-  const to = await personal(target3);
+  const to = await personal(target4);
   const r = expect(await post({
     idempotencyKey: `cash.give:${characterId}:${requestId2}`,
     reason: "p2p.cash",
     origin: "fw-core:money",
     actorCharacterId: characterId,
     postings: [{ accountId: from.cash, amount: -amount }, { accountId: to.cash, amount }],
-    metadata: { to: target3 }
+    metadata: { to: target4 }
   }));
   if (!r.replayed) {
     emitNet("fw:notify", targetSrc, { kind: "money", key: "cash.received", amount });
-    pushBalances(target3);
+    pushBalances(target4);
   }
   pushBalances(characterId);
   return balances(characterId);
@@ -1176,9 +1216,9 @@ async function charge(characterId, from, amount, reason, key, origin) {
 async function staffAdjust(characterId, account, amount, key, actorAccountId) {
   if (!Number.isSafeInteger(amount) || amount === 0) throw new RpcError("INVALID_AMOUNT");
   const a = await personal(characterId);
-  const target3 = a[account];
+  const target4 = a[account];
   const system = await systemAccount(amount > 0 ? "MINT" : "SINK");
-  const postings = amount > 0 ? [{ accountId: system, amount: -amount }, { accountId: target3, amount }] : [{ accountId: target3, amount }, { accountId: system, amount: -amount }];
+  const postings = amount > 0 ? [{ accountId: system, amount: -amount }, { accountId: target4, amount }] : [{ accountId: target4, amount }, { accountId: system, amount: -amount }];
   const r = expect(await post({
     idempotencyKey: key,
     reason: "staff_adjust",
@@ -1477,6 +1517,36 @@ function stashWeightOf(def2, c) {
 }
 
 // ../../../../packages/domain/src/missions/missions.ts
+var STEP_TYPES = [
+  { value: "goto", label: "Se rendre \xE0 un point" },
+  { value: "interact", label: "Rester sur place (pirater, percer, fouiller\u2026)" },
+  { value: "eliminate", label: "\xC9liminer des PNJ hostiles" },
+  { value: "vehicle", label: "Voler un v\xE9hicule et l\u2019amener au point" },
+  { value: "loot", label: "Ramasser le butin (sacs)" },
+  { value: "escape", label: "S\u2019enfuir : semer la police et quitter la zone" }
+];
+var INTERACT_KINDS = [
+  { value: "search", label: "Fouiller" },
+  { value: "hack", label: "Pirater (mini-jeu)" },
+  { value: "drill", label: "Percer" },
+  { value: "photo", label: "Photographier" },
+  { value: "plant", label: "Poser (explosif, mouchard\u2026)" },
+  { value: "grab", label: "Ramasser" },
+  { value: "talk", label: "Parler / n\xE9gocier" }
+];
+var MISSION_PORTRAITS = [
+  { value: "CHAR_MP_FM_CONTACT", label: "Contact (g\xE9n\xE9rique)" },
+  { value: "CHAR_LESTER", label: "Le cerveau (Lester)" },
+  { value: "CHAR_AGENT14", label: "L\u2019agent (Agent 14)" },
+  { value: "CHAR_MARTIN", label: "Le parrain (Martin)" },
+  { value: "CHAR_GERALD", label: "Le dealer (Gerald)" },
+  { value: "CHAR_SIMEON", label: "Le concessionnaire (Simeon)" },
+  { value: "CHAR_LAMAR", label: "Le pote du quartier (Lamar)" },
+  { value: "CHAR_RON", label: "Le parano\xEFaque (Ron)" },
+  { value: "CHAR_MP_MERRYWEATHER", label: "Mercenaires (Merryweather)" },
+  { value: "CHAR_MP_GERALD", label: "Le fournisseur" },
+  { value: "CHAR_BLOCKED", label: "Num\xE9ro masqu\xE9" }
+];
 var MISSION_BOARDS = [
   { value: "contact", label: "Contact PNJ" },
   { value: "apartment", label: "Ordinateur d\u2019appartement / maison" },
@@ -1523,7 +1593,12 @@ function start2(i) {
       step: 0,
       interacting: null,
       carrier: null,
-      status: "active"
+      status: "active",
+      loot: 0,
+      looted: [],
+      bags: {},
+      lootBy: [],
+      timeLimitMs: null
     }
   };
 }
@@ -1531,7 +1606,7 @@ function completeStep(run, def2, by) {
   const s = def2.steps[run.step];
   const carrier = s.carriesGoods ? run.carrier ?? by : run.carrier;
   const step = run.step + 1;
-  return { ...run, step, interacting: null, carrier, status: step >= def2.steps.length ? "success" : "active" };
+  return { ...run, step, interacting: null, carrier, looted: [], lootBy: [], status: step >= def2.steps.length ? "success" : "active" };
 }
 function arrive(run, def2, by, pos3) {
   if (run.status !== "active") return fail("NOT_ACTIVE");
@@ -1565,10 +1640,64 @@ function eliminateProgress(run, def2, spawned, alive) {
   if (spawned === 0 || alive > 0) return { ok: true, value: run };
   return { ok: true, value: completeStep(run, def2, run.leader) };
 }
+function vehicleProgress(run, def2, vehiclePos, wrecked) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  const s = def2.steps[run.step];
+  if (s.type !== "vehicle") return fail("WRONG_STEP");
+  if (wrecked || !vehiclePos) return fail("VEHICLE_LOST");
+  if (distance2(vehiclePos, s.position) > s.radius) return { ok: true, value: run };
+  return { ok: true, value: completeStep(run, def2, run.leader) };
+}
+var bagCapacityOf = (s) => Math.max(1, Math.min(20, Math.floor(s.bagCapacity ?? 4)));
+var lootPointsOf = (s) => (s.lootPoints ?? []).slice(0, 30);
+function lootDone(run, s) {
+  const cap = bagCapacityOf(s);
+  return run.looted.length >= lootPointsOf(s).length || run.participants.every((c) => (run.bags[c] ?? 0) >= cap);
+}
+function lootBegin(run, def2, by, pos3, point, now) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  if (!run.participants.includes(by)) return fail("NOT_PARTICIPANT");
+  const s = def2.steps[run.step];
+  if (s.type !== "loot") return fail("WRONG_STEP");
+  const pts = lootPointsOf(s);
+  if (!Number.isInteger(point) || point < 0 || point >= pts.length) return fail("NOT_FOUND");
+  if (run.looted.includes(point)) return fail("ALREADY_LOOTED");
+  if (run.lootBy.some((l) => l.point === point && l.by !== by)) return fail("BUSY");
+  if ((run.bags[by] ?? 0) >= bagCapacityOf(s)) return fail("BAG_FULL");
+  if (distance2(pos3, pts[point]) > 2.5) return fail("TOO_FAR");
+  return { ok: true, value: { ...run, lootBy: [...run.lootBy.filter((l) => l.by !== by), { by, point, since: now }] } };
+}
+function lootFinish(run, def2, by, pos3, point, now, bonusPercent = 0) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  const s = def2.steps[run.step];
+  if (s.type !== "loot") return fail("WRONG_STEP");
+  const cur = run.lootBy.find((l) => l.by === by && l.point === point);
+  if (!cur) return fail("NOT_LOOTING");
+  const pts = lootPointsOf(s);
+  if (distance2(pos3, pts[point]) > 2.5) return fail("TOO_FAR");
+  if (now - cur.since < Math.max(1, s.interactSeconds) * 1e3) return fail("TOO_SOON");
+  const value = Math.floor(Math.max(0, s.lootValue ?? 0) * (100 + Math.max(0, bonusPercent)) / 100);
+  const next = {
+    ...run,
+    loot: run.loot + value,
+    looted: [...run.looted, point],
+    bags: { ...run.bags, [by]: (run.bags[by] ?? 0) + 1 },
+    lootBy: run.lootBy.filter((l) => l.by !== by)
+  };
+  return { ok: true, value: lootDone(next, s) ? completeStep(next, def2, by) : next };
+}
+function escapeProgress(run, def2, states2) {
+  if (run.status !== "active") return fail("NOT_ACTIVE");
+  const s = def2.steps[run.step];
+  if (s.type !== "escape") return fail("WRONG_STEP");
+  if (states2.length === 0) return { ok: true, value: run };
+  const clear2 = states2.every((x) => x.wanted === 0 && !!x.pos && distance2(x.pos, s.position) > s.radius);
+  return { ok: true, value: clear2 ? completeStep(run, def2, run.leader) : run };
+}
 var enemyCountOf = (s) => Math.max(1, Math.min(12, Math.floor(s.enemyCount ?? 4)));
 function failureReason(run, def2, now, deadCharacters, onlineParticipants) {
   if (run.status !== "active") return null;
-  if (now - run.startedAt > def2.timeLimitMinutes * 6e4) return "TIMEOUT";
+  if (now - run.startedAt > (run.timeLimitMs ?? def2.timeLimitMinutes * 6e4)) return "TIMEOUT";
   if (run.carrier !== null && deadCharacters.includes(run.carrier)) return "GOODS_LOST";
   if (onlineParticipants.length === 0) return "ALL_LEFT";
   return null;
@@ -1585,6 +1714,178 @@ function splitMissionReward(total, crewShare2, hasCrew, participants, leader) {
   const players2 = new Map(participants.map((p) => [p, each]));
   players2.set(leader, (players2.get(leader) ?? 0) + (pool - each * participants.length));
   return { crew, players: players2 };
+}
+
+// ../../../../packages/domain/src/missions/heists.ts
+var APPROACHES = [
+  { value: "stealth", label: "Discr\xE8te" },
+  { value: "subterfuge", label: "Ruse" },
+  { value: "aggressive", label: "Force" }
+];
+var BONUS_KINDS = [
+  { value: "none", label: "Aucun" },
+  { value: "fewerEnemies", label: "Moins d\u2019ennemis (%)" },
+  { value: "moreTime", label: "Temps en plus (min)" },
+  { value: "lessWanted", label: "Moins d\u2019\xE9toiles de recherche" },
+  { value: "moreLoot", label: "Butin secondaire en plus (%)" },
+  { value: "armour", label: "Gilet pare-balles au d\xE9part (%)" }
+];
+var EMPTY_PROGRESS = { started: false, scoped: false, target: null, approach: null, prepsDone: [], cooldownUntil: 0 };
+function normalizeHeist(raw) {
+  const preps = (Array.isArray(raw.preps) ? raw.preps : []).map((p) => typeof p === "string" ? { missionId: p, required: true, approaches: [], bonus: "none", bonusValue: 0, description: "" } : {
+    missionId: String(p.missionId),
+    required: p.required !== false,
+    approaches: Array.isArray(p.approaches) ? p.approaches : typeof p.approach === "string" && p.approach !== "all" && p.approach !== "" ? [p.approach] : [],
+    bonus: p.bonus ?? "none",
+    bonusValue: Number(p.bonusValue) || 0,
+    description: String(p.description ?? "")
+  });
+  const approaches = Array.isArray(raw.approaches) && raw.approaches.length > 0 ? raw.approaches : raw.finale ? [{ id: "aggressive", enabled: true, finale: raw.finale, description: "" }] : [];
+  return {
+    id: String(raw.id),
+    label: String(raw.label ?? raw.id),
+    description: String(raw.description ?? ""),
+    enabled: raw.enabled !== false,
+    location: String(raw.location ?? ""),
+    setupCost: Math.max(0, Math.floor(raw.setupCost ?? 0)),
+    scope: String(raw.scope ?? ""),
+    preps,
+    approaches,
+    targets: Array.isArray(raw.targets) ? raw.targets : [],
+    minPlayers: Math.max(1, raw.minPlayers ?? 1),
+    minLevel: raw.minLevel ?? 0,
+    leaderMinCut: Math.min(100, Math.max(0, raw.leaderMinCut ?? 15)),
+    feesPercent: Math.min(90, Math.max(0, raw.feesPercent ?? 0)),
+    eliteMinutes: Math.max(0, raw.eliteMinutes ?? 0),
+    eliteBonus: Math.max(0, raw.eliteBonus ?? 0),
+    cooldownMinutes: Math.max(0, raw.cooldownMinutes ?? 0)
+  };
+}
+function readProgress(raw) {
+  if (Array.isArray(raw)) return { ...EMPTY_PROGRESS, started: true, scoped: true, prepsDone: raw.map(String) };
+  const o = raw && typeof raw === "object" ? raw : {};
+  return {
+    started: o.started === true,
+    scoped: o.scoped === true,
+    target: typeof o.target === "string" ? o.target : null,
+    approach: APPROACHES.some((a) => a.value === o.approach) ? o.approach : null,
+    prepsDone: Array.isArray(o.prepsDone) ? o.prepsDone.map(String) : [],
+    cooldownUntil: Number(o.cooldownUntil) || 0
+  };
+}
+var forApproach = (p, a) => p.approaches.length === 0 || a !== null && p.approaches.includes(a);
+var approachOf = (def2, a) => def2.approaches.find((x) => x.id === a && x.enabled) ?? null;
+var needsScope = (def2) => def2.scope !== "";
+function remainingPreps(def2, p) {
+  return def2.preps.filter((x) => x.required && forApproach(x, p.approach) && !p.prepsDone.includes(x.missionId)).map((x) => x.missionId);
+}
+function missionsOf(def2) {
+  return [def2.scope, ...def2.preps.map((p) => p.missionId), ...def2.approaches.map((a) => a.finale)].filter((x) => x !== "");
+}
+function heistsOfMission(defs3, missionId) {
+  return defs3.filter((h) => missionsOf(h).includes(missionId));
+}
+var isFinale = (def2, missionId) => def2.approaches.some((a) => a.finale === missionId);
+function canStart(def2, p, now) {
+  if (!def2.enabled) return "HEIST_DISABLED";
+  if (p.cooldownUntil > now) return "ON_COOLDOWN";
+  if (p.started) return "ALREADY_STARTED";
+  return null;
+}
+function canChooseApproach(def2, p, a) {
+  if (!p.started) return "NOT_STARTED";
+  if (needsScope(def2) && !p.scoped) return "SCOPE_FIRST";
+  if (!approachOf(def2, a)) return "APPROACH_UNAVAILABLE";
+  return null;
+}
+function canLaunch(def2, p, missionId, players2, now) {
+  if (!def2.enabled) return "HEIST_DISABLED";
+  if (p.cooldownUntil > now) return "ON_COOLDOWN";
+  if (!p.started) return "NOT_STARTED";
+  if (missionId === def2.scope && def2.scope !== "") return p.scoped ? "SCOPE_DONE" : null;
+  if (needsScope(def2) && !p.scoped) return "SCOPE_FIRST";
+  if (isFinale(def2, missionId)) {
+    const a = approachOf(def2, p.approach);
+    if (!a) return "NO_APPROACH";
+    if (a.finale !== missionId) return "APPROACH_UNAVAILABLE";
+    if (remainingPreps(def2, p).length > 0) return "PREPS_INCOMPLETE";
+    if (players2 < def2.minPlayers) return "NOT_ENOUGH_PLAYERS";
+    return null;
+  }
+  const prep2 = def2.preps.find((x) => x.missionId === missionId);
+  if (!prep2) return "NOT_IN_HEIST";
+  if (p.prepsDone.includes(missionId)) return "PREP_DONE";
+  if (prep2.approaches.length > 0 && p.approach !== null && !prep2.approaches.includes(p.approach)) return "PREP_NOT_FOR_APPROACH";
+  return null;
+}
+function drawTarget(def2, rng) {
+  const pool = def2.targets.filter((t) => t.weight > 0 && t.value > 0);
+  const total = pool.reduce((a, t) => a + t.weight, 0);
+  if (total <= 0) return null;
+  let x = Math.min(Math.max(rng, 0), 0.999999) * total;
+  for (const t of pool) {
+    if (x < t.weight) return t.id;
+    x -= t.weight;
+  }
+  return pool[pool.length - 1].id;
+}
+function recordSuccess(def2, p, missionId, now, rng) {
+  if (isFinale(def2, missionId)) return { ...EMPTY_PROGRESS, cooldownUntil: now + def2.cooldownMinutes * 6e4 };
+  if (missionId === def2.scope && def2.scope !== "" && !p.scoped) return { ...p, scoped: true, target: p.target ?? drawTarget(def2, rng) };
+  if (def2.preps.some((x) => x.missionId === missionId) && !p.prepsDone.includes(missionId)) return { ...p, prepsDone: [...p.prepsDone, missionId] };
+  return p;
+}
+var NO_MODIFIERS = { enemyFactor: 1, extraMinutes: 0, wantedReduction: 0, lootBonusPercent: 0, armour: 0 };
+function finaleModifiers(def2, p) {
+  const m = { ...NO_MODIFIERS };
+  for (const prep2 of def2.preps) {
+    if (prep2.required || !p.prepsDone.includes(prep2.missionId) || !forApproach(prep2, p.approach)) continue;
+    const v = Math.max(0, prep2.bonusValue);
+    if (prep2.bonus === "fewerEnemies") m.enemyFactor *= Math.max(0, 1 - Math.min(v, 90) / 100);
+    else if (prep2.bonus === "moreTime") m.extraMinutes += Math.min(v, 60);
+    else if (prep2.bonus === "lessWanted") m.wantedReduction += Math.min(v, 5);
+    else if (prep2.bonus === "moreLoot") m.lootBonusPercent += Math.min(v, 200);
+    else if (prep2.bonus === "armour") m.armour = Math.max(m.armour, Math.min(v, 100));
+  }
+  m.enemyFactor = Math.max(0.1, Math.round(m.enemyFactor * 100) / 100);
+  return m;
+}
+function defaultCuts(participants, leader, leaderMin) {
+  const others = participants.filter((c) => c !== leader);
+  const each = others.length === 0 ? 0 : Math.floor((100 - Math.max(leaderMin, 100 / participants.length)) / others.length / 5) * 5;
+  const cuts = {};
+  for (const c of others) cuts[c] = each;
+  cuts[leader] = 100 - each * others.length;
+  return cuts;
+}
+function validateCuts(cuts, participants, leader, leaderMin) {
+  const out = {};
+  let sum = 0;
+  for (const c of participants) {
+    const v = Number(cuts[String(c)] ?? 0);
+    if (!Number.isInteger(v) || v < 0 || v > 100 || v % 5 !== 0) return null;
+    out[c] = v;
+    sum += v;
+  }
+  for (const k of Object.keys(cuts)) if (!participants.includes(Number(k))) return null;
+  if (sum !== 100 || out[leader] < leaderMin) return null;
+  return out;
+}
+function finalePayout(def2, targetValue, loot, cuts, participants, leader, durationMs) {
+  const gross = Math.max(0, Math.floor(targetValue)) + Math.max(0, Math.floor(loot));
+  const fees = Math.floor(gross * def2.feesPercent / 100);
+  const net = gross - fees;
+  const elite = def2.eliteMinutes > 0 && durationMs <= def2.eliteMinutes * 6e4;
+  const players2 = /* @__PURE__ */ new Map();
+  let given = 0;
+  for (const c of participants) {
+    const share = Math.floor(net * (cuts[c] ?? 0) / 100);
+    players2.set(c, share);
+    given += share;
+  }
+  players2.set(leader, (players2.get(leader) ?? 0) + (net - given));
+  if (elite) for (const c of participants) players2.set(c, (players2.get(c) ?? 0) + def2.eliteBonus);
+  return { gross, fees, net, elite, players: players2 };
 }
 
 // ../../../../packages/domain/src/config/modules.ts
@@ -1708,6 +2009,8 @@ MODULES.push({
         description: { type: "text", label: "Briefing", max: 300, default: "", multiline: true },
         enabled: { type: "bool", label: "Active", default: false },
         contactModel: { type: "text", label: "Mod\xE8le du contact", min: 0, max: 40, default: "a_m_m_business_01" },
+        contactName: { type: "text", label: "Nom du contact (notifications)", min: 0, max: 40, default: "Contact" },
+        portrait: { type: "select", label: "Portrait du contact (notifications)", options: MISSION_PORTRAITS, default: "CHAR_MP_FM_CONTACT" },
         contact: { type: "position", label: "Position du contact", heading: true },
         instanced: { type: "bool", label: "Instance priv\xE9e (participants isol\xE9s des autres joueurs)", default: false },
         board: { type: "select", label: "Lancement", help: "Contact PNJ ou ordinateur d\u2019un bien (appartement / maison / planque, bunker, salle d\u2019arcade).", options: MISSION_BOARDS, default: "contact" },
@@ -1725,10 +2028,11 @@ MODULES.push({
           feminine: true,
           titleField: "label",
           fields: {
-            type: { type: "select", label: "Type", options: [{ value: "goto", label: "Se rendre \xE0 un point" }, { value: "interact", label: "Rester sur place (ramasser, livrer\u2026)" }, { value: "eliminate", label: "\xC9liminer des PNJ hostiles" }], default: "goto" },
+            type: { type: "select", label: "Type", options: STEP_TYPES, default: "goto" },
             label: { type: "text", label: "Objectif affich\xE9", min: 2, max: 80, default: "Rendez-vous au point" },
+            message: { type: "text", label: "Message du contact \xE0 cette \xE9tape", help: "Vide : l\u2019objectif est affich\xE9.", min: 0, max: 200, default: "", multiline: true },
             position: { type: "position", label: "Position" },
-            radius: { type: "number", label: "Rayon", min: 1, max: 50, step: 0.5, default: 5, unit: "m" },
+            radius: { type: "number", label: "Rayon (fuite : zone \xE0 quitter)", min: 1, max: 500, step: 0.5, default: 5, unit: "m" },
             interactSeconds: { type: "int", label: "Dur\xE9e sur place", min: 0, max: 300, default: 10, unit: "s" },
             carriesGoods: { type: "bool", label: "Le joueur transporte ensuite la marchandise (perdue \xE0 sa mort)", default: false },
             wantedLevel: { type: "int", label: "Niveau de recherche d\xE9clench\xE9", min: 0, max: 5, default: 0, unit: "\u2605" },
@@ -1736,7 +2040,14 @@ MODULES.push({
             enemyModel: { type: "text", label: "\xC9liminer : mod\xE8le des ennemis", min: 0, max: 40, default: "g_m_y_mexgoon_01" },
             enemyWeapon: { type: "text", label: "\xC9liminer : arme des ennemis", min: 0, max: 40, default: "WEAPON_PISTOL" },
             enemyArmour: { type: "int", label: "\xC9liminer : gilet", min: 0, max: 100, default: 0 },
-            enemyAccuracy: { type: "int", label: "\xC9liminer : pr\xE9cision", min: 0, max: 100, default: 30, unit: "%" }
+            enemyAccuracy: { type: "int", label: "\xC9liminer : pr\xE9cision", min: 0, max: 100, default: 30, unit: "%" },
+            interactKind: { type: "select", label: "Rester sur place : action", options: INTERACT_KINDS, default: "search" },
+            teleportTo: { type: "position", label: "\xC0 la fin de l\u2019\xE9tape : d\xE9placer les participants vers", heading: true, optional: true, help: "Entr\xE9e dans un b\xE2timent, travers\xE9e vers l\u2019\xEEle\u2026" },
+            vehicleModel: { type: "text", label: "V\xE9hicule : mod\xE8le \xE0 voler", min: 0, max: 30, default: "" },
+            vehicleSpawn: { type: "position", label: "V\xE9hicule : position de d\xE9part", heading: true, optional: true },
+            lootPoints: { type: "positionList", label: "Butin : points de ramassage", maxItems: 30 },
+            lootValue: { type: "int", label: "Butin : valeur d\u2019une prise", min: 0, max: 1e6, default: 1e4, unit: "$" },
+            bagCapacity: { type: "int", label: "Butin : prises max. par sac (par joueur)", min: 1, max: 20, default: 4 }
           }
         }
       }
@@ -1772,8 +2083,13 @@ MODULES.push({
 var VEHICLE_CATEGORIES = [
   { value: "compact", label: "Compactes" },
   { value: "sedan", label: "Berlines" },
+  { value: "coupe", label: "Coup\xE9s" },
   { value: "sport", label: "Sportives" },
+  { value: "classic", label: "Sportives classiques" },
+  { value: "super", label: "Supercars" },
+  { value: "muscle", label: "Muscle cars" },
   { value: "suv", label: "SUV" },
+  { value: "offroad", label: "Tout-terrain" },
   { value: "moto", label: "Motos" },
   { value: "utility", label: "Utilitaires" }
 ];
@@ -1787,7 +2103,11 @@ MODULES.push({
   label: "V\xE9hicules",
   description: "Concession (achat personnel ou sur la banque du crew), garages (sortie / rangement) et catalogue avec les prix.",
   fields: {
-    dealer: { type: "position", label: "Concession (point d\u2019achat)", heading: true, optional: true },
+    dealer: { type: "position", label: "Concession (point d\u2019achat)", heading: true, optional: true, help: "Vide : Premium Deluxe Motorsport." },
+    dealerPreview: { type: "position", label: "Concession : v\xE9hicule expos\xE9 (aper\xE7u)", heading: true, optional: true, help: "Vide : salle d\u2019exposition de Premium Deluxe." },
+    dealerSpawn: { type: "position", label: "Concession : sortie du v\xE9hicule achet\xE9", heading: true, optional: true, help: "Vide : parking de Premium Deluxe." },
+    dealerTry: { type: "position", label: "Concession : point d\u2019essai", heading: true, optional: true, help: "Vide : piste de l\u2019a\xE9roport." },
+    tryMinutes: { type: "int", label: "Concession : dur\xE9e de l\u2019essai", min: 0, max: 10, default: 2, unit: "min", help: "0 : essai d\xE9sactiv\xE9." },
     garages: {
       type: "list",
       label: "Garages",
@@ -1815,14 +2135,47 @@ MODULES.push({
       default: [
         car("blista", "Blista", 16e3, "compact"),
         car("issi2", "Issi", 18e3, "compact"),
+        car("panto", "Panto", 12e3, "compact"),
+        car("brioso", "Brioso R/A", 22e3, "compact"),
         car("asea", "Asea", 14e3, "sedan"),
         car("tailgater", "Tailgater", 55e3, "sedan"),
+        car("schafter2", "Schafter", 65e3, "sedan"),
+        car("fugitive", "Fugitive", 24e3, "sedan"),
+        car("oracle2", "Oracle XS", 82e3, "coupe"),
+        car("felon", "Felon", 9e4, "coupe"),
+        car("windsor", "Windsor", 16e4, "coupe"),
+        car("zion", "Zion", 6e4, "coupe"),
         car("buffalo", "Buffalo", 35e3, "sport"),
         car("sultan", "Sultan", 45e3, "sport"),
+        car("elegy2", "Elegy RH8", 95e3, "sport"),
+        car("jester", "Jester", 24e4, "sport"),
+        car("carbonizzare", "Carbonizzare", 195e3, "sport"),
+        car("comet2", "Comet", 1e5, "sport"),
+        car("btype", "Roosevelt", 35e4, "classic"),
+        car("monroe", "Monroe", 24e4, "classic"),
+        car("stinger", "Stinger", 28e4, "classic"),
+        car("adder", "Adder", 1e6, "super"),
+        car("zentorno", "Zentorno", 725e3, "super"),
+        car("t20", "T20", 22e5, "super"),
+        car("entityxf", "Entity XF", 795e3, "super"),
+        car("dominator", "Dominator", 35e3, "muscle"),
+        car("gauntlet", "Gauntlet", 32e3, "muscle"),
+        car("sabregt", "Sabre Turbo", 28e3, "muscle"),
+        car("dukes", "Dukes", 62e3, "muscle"),
         car("baller", "Baller", 9e4, "suv"),
+        car("granger", "Granger", 35e3, "suv"),
+        car("huntley", "Huntley S", 195e3, "suv"),
+        car("dubsta", "Dubsta", 11e4, "suv"),
+        car("sandking", "Sandking XL", 45e3, "offroad"),
+        car("mesa3", "Mesa", 87e3, "offroad"),
+        car("rebel2", "Rebel", 22e3, "offroad"),
         car("bati", "Bati 801", 15e3, "moto"),
         car("sanchez", "Sanchez", 8e3, "moto"),
-        car("speedo", "Speedo", 3e4, "utility")
+        car("akuma", "Akuma", 9e3, "moto"),
+        car("hakuchou", "Hakuchou", 82e3, "moto"),
+        car("speedo", "Speedo", 3e4, "utility"),
+        car("burrito3", "Burrito", 28e3, "utility"),
+        car("youga", "Youga", 16e3, "utility")
       ],
       fields: {
         id: { type: "text", label: "Mod\xE8le (nom de spawn)", help: "ex. sultan, buffalo", min: 2, max: 30, default: "blista" },
@@ -2086,6 +2439,9 @@ MODULES.push({
     }
   }
 });
+var prep = (missionId, required, approach, description, bonus = "none", bonusValue = 0) => ({ missionId, required, approach, bonus, bonusValue, description });
+var appr = (id2, finale, description) => ({ id: id2, enabled: true, finale, description });
+var target = (id2, label2, value, weight) => ({ id: id2, label: label2, value, weight });
 MODULES.push({
   key: "heists",
   page: 19,
@@ -2093,7 +2449,7 @@ MODULES.push({
   icon: "vault",
   public: true,
   label: "Gros braquages",
-  description: "Braquages en plusieurs temps : missions de pr\xE9paration puis finale (missions du module Missions marqu\xE9es \xAB braquage uniquement \xBB). Lancement depuis le tableau d\u2019une planque poss\xE9d\xE9e.",
+  description: "Grands braquages en plusieurs temps : mise en place, rep\xE9rage (cible principale), pr\xE9parations obligatoires et facultatives (bonus), choix de l\u2019approche (une finale chacune), parts, frais, d\xE9fi \xE9lite. Lancement depuis le tableau d\u2019une planque poss\xE9d\xE9e.",
   fields: {
     list: {
       type: "list",
@@ -2103,38 +2459,188 @@ MODULES.push({
       titleField: "label",
       default: [
         {
-          id: "depot-paleto",
-          label: "Le casse du d\xE9p\xF4t de Paleto",
-          description: "Un fourgon, du mat\xE9riel de per\xE7age, un rep\xE9rage : puis le d\xE9p\xF4t de Paleto Bay.",
-          preps: ["heist-paleto-fourgon", "heist-paleto-perceuse", "heist-paleto-reperage"],
-          finale: "heist-paleto-finale",
+          id: "grand-chelem",
+          label: "Op\xE9ration Grand Chelem",
+          location: "Casino de Vinewood",
+          enabled: true,
+          description: "Le casino de Vinewood dort sur une chambre forte que personne n\u2019a jamais touch\xE9e. Rep\xE9rez les lieux, montez l\u2019\xE9quipe, choisissez votre mani\xE8re d\u2019entrer \u2014 et sortez avec tout.",
+          setupCost: 5e4,
+          scope: "gc-reperage",
           minPlayers: 2,
-          minLevel: 5,
-          cooldownMinutes: 120,
-          enabled: true
+          minLevel: 15,
+          leaderMinCut: 15,
+          feesPercent: 10,
+          eliteMinutes: 25,
+          eliteBonus: 25e3,
+          cooldownMinutes: 360,
+          preps: [
+            prep("gc-badges", true, "all", "Sans cartes d\u2019acc\xE8s, aucune porte ne s\u2019ouvre."),
+            prep("gc-fuite", true, "all", "Des voitures propres attendent \xE0 la sortie."),
+            prep("gc-perceuse", true, "stealth", "La perceuse \xE0 plasma ouvre la porte du coffre en silence."),
+            prep("gc-uniformes", true, "subterfuge", "En techniciens, on entre par la grande porte."),
+            prep("gc-armement", true, "aggressive", "Fusils et gilets lourds pour un assaut frontal."),
+            prep("gc-brouilleur", false, "all", "Cam\xE9ras brouill\xE9es : moins de gardes sur votre route.", "fewerEnemies", 35),
+            prep("gc-reseau", false, "all", "Plans du r\xE9seau \xE9lectrique : plus de temps avant l\u2019alerte g\xE9n\xE9rale.", "moreTime", 8),
+            prep("gc-pot-de-vin", false, "all", "Le chef de la s\xE9curit\xE9 regarde ailleurs : la police arrive moins vite.", "lessWanted", 1),
+            prep("gc-sacs", false, "all", "Des sacs renforc\xE9s : plus de butin par prise.", "moreLoot", 25)
+          ],
+          approaches: [
+            appr("stealth", "gc-finale-discrete", "Par le parking de livraison, pirater, percer, ne laisser aucune trace."),
+            appr("subterfuge", "gc-finale-ruse", "Par la grande porte en techniciens, jusqu\u2019au coffre sans tirer\u2026 au d\xE9but."),
+            appr("aggressive", "gc-finale-force", "On d\xE9fonce le quai de chargement et on fait sauter la porte du coffre.")
+          ],
+          targets: [target("cash", "Liquide", 42e4, 40), target("gold", "Lingots d\u2019or", 52e4, 30), target("art", "\u0152uvres d\u2019art", 6e5, 20), target("diamonds", "Diamants", 8e5, 10)]
         },
         {
-          id: "grand-coffre",
-          label: "Le grand coffre de Vinewood",
-          description: "Badges, explosifs, v\xE9hicules de fuite : la chambre forte du centre de Vinewood.",
-          preps: ["heist-coffre-badges", "heist-coffre-explosifs", "heist-coffre-fuite"],
-          finale: "heist-coffre-finale",
-          minPlayers: 3,
+          id: "maree-noire",
+          label: "Op\xE9ration Mar\xE9e Noire",
+          location: "\xCEle de Cayo Perico",
+          enabled: true,
+          description: "Un baron de la drogue s\u2019est retranch\xE9 sur son \xEEle avec une milice priv\xE9e. Son coffre, sa villa, ses hangars : tout est \xE0 prendre si vous arrivez \xE0 entrer \u2014 et \xE0 repartir.",
+          setupCost: 75e3,
+          scope: "mn-reperage",
+          minPlayers: 1,
+          minLevel: 25,
+          leaderMinCut: 15,
+          feesPercent: 10,
+          eliteMinutes: 30,
+          eliteBonus: 5e4,
+          cooldownMinutes: 480,
+          preps: [
+            prep("mn-navigation", true, "all", "Les codes de navigation pour approcher l\u2019\xEEle sans \xEAtre d\xE9tect\xE9."),
+            prep("mn-coupe-boulons", true, "all", "Coupe-boulons et chalumeau pour les grilles du domaine."),
+            prep("mn-plongee", true, "stealth", "\xC9quipement de plong\xE9e : arriv\xE9e de nuit par la plage nord."),
+            prep("mn-tenues", true, "subterfuge", "Tenues de la milice : d\xE9barquer avec la livraison du jour."),
+            prep("mn-blinde", true, "aggressive", "Un blind\xE9 et de quoi raser l\u2019a\xE9rodrome."),
+            prep("mn-radios", false, "all", "Radios de la milice brouill\xE9es : moins de gardes au domaine.", "fewerEnemies", 40),
+            prep("mn-pilote", false, "all", "Un pilote achet\xE9 : la fen\xEAtre d\u2019extraction reste ouverte plus longtemps.", "moreTime", 10),
+            prep("mn-sacs", false, "all", "Sacs \xE9tanches : plus de butin secondaire.", "moreLoot", 30),
+            prep("mn-gilets", false, "aggressive", "Gilets lourds distribu\xE9s au d\xE9part.", "armour", 100)
+          ],
+          approaches: [
+            appr("stealth", "mn-finale-discrete", "D\xE9barquement de nuit par la plage nord, coupure de l\u2019alarme, coffre, et on repart \xE0 l\u2019a\xE9rodrome."),
+            appr("subterfuge", "mn-finale-ruse", "En miliciens avec la livraison : le quai principal, puis la villa."),
+            appr("aggressive", "mn-finale-force", "Atterrissage en force sur l\u2019a\xE9rodrome et assaut du domaine.")
+          ],
+          targets: [target("files", "Dossiers compromettants", 45e4, 35), target("bonds", "Bons au porteur", 5e5, 30), target("jewels", "Collier de diamants", 6e5, 25), target("statue", "Statue pr\xE9cieuse", 75e4, 10)]
+        },
+        {
+          id: "fleeca-route68",
+          label: "Le casse de la Route 68",
+          location: "Agence Fleeca de la Route 68 (Harmony)",
+          enabled: true,
+          description: "Une petite agence au milieu du d\xE9sert, un coffre plein et une police loin. Le coup id\xE9al pour se faire la main.",
+          setupCost: 1e4,
+          scope: "r68-reperage",
+          minPlayers: 1,
+          minLevel: 5,
+          leaderMinCut: 15,
+          feesPercent: 5,
+          eliteMinutes: 15,
+          eliteBonus: 5e3,
+          cooldownMinutes: 120,
+          preps: [
+            prep("r68-fourgon", true, "all", "Le fourgon blind\xE9 pour approcher sans \xE9veiller les soup\xE7ons."),
+            prep("r68-perceuse", true, "stealth", "La perceuse thermique pour la serrure du coffre."),
+            prep("r68-explosifs", true, "aggressive", "Les charges pour faire sauter la porte."),
+            prep("r68-fuite", false, "all", "Une voiture rapide : plus de temps pour la finale.", "moreTime", 5),
+            prep("r68-alarme", false, "all", "Le relais de l\u2019alarme pirat\xE9 : moins de gardes.", "fewerEnemies", 30)
+          ],
+          approaches: [
+            appr("stealth", "r68-finale-discrete", "Neutraliser le guichetier, pirater la porte, percer le coffre."),
+            appr("aggressive", "r68-finale-force", "Entrer fort, faire sauter le coffre, filer.")
+          ],
+          targets: [target("cash", "Liquide de l\u2019agence", 12e4, 3), target("bonds", "Bons du Tr\xE9sor", 16e4, 1)]
+        },
+        {
+          id: "coffre-hawick",
+          label: "Le grand coffre de Hawick",
+          location: "Agence Fleeca de Hawick (Vinewood)",
+          enabled: true,
+          description: "L\u2019agence de Hawick garde les recettes de la moiti\xE9 de Vinewood. Badges, perceuse ou explosifs : \xE0 vous de choisir.",
+          setupCost: 25e3,
+          scope: "hk-reperage",
+          minPlayers: 2,
           minLevel: 12,
+          leaderMinCut: 15,
+          feesPercent: 5,
+          eliteMinutes: 20,
+          eliteBonus: 1e4,
           cooldownMinutes: 240,
-          enabled: true
+          preps: [
+            prep("hk-badges", true, "all", "Les badges du personnel."),
+            prep("hk-fuite", true, "all", "Les v\xE9hicules de fuite."),
+            prep("hk-perceuse", true, "stealth", "La perceuse pour la serrure du coffre."),
+            prep("hk-explosifs", true, "aggressive", "Le camion d\u2019explosifs."),
+            prep("hk-relais", false, "all", "Cam\xE9ras du quartier brouill\xE9es : moins de gardes.", "fewerEnemies", 35),
+            prep("hk-pot-de-vin", false, "all", "Un sergent achet\xE9 : moins d\u2019\xE9toiles.", "lessWanted", 1)
+          ],
+          approaches: [
+            appr("stealth", "hk-finale-discrete", "Badges, piratage, per\xE7age, sans un coup de feu."),
+            appr("aggressive", "hk-finale-force", "Entrer fort et faire sauter le coffre.")
+          ],
+          targets: [target("cash", "Recettes de Vinewood", 3e5, 3), target("gold", "Lingots", 36e4, 1)]
         }
       ],
       fields: {
         id: { type: "text", label: "Identifiant", min: 3, max: 40, default: "nouveau-braquage" },
         label: { type: "text", label: "Nom", min: 2, max: 60, default: "Nouveau braquage" },
-        description: { type: "text", label: "Pr\xE9sentation", max: 300, default: "", multiline: true },
-        preps: { type: "textList", label: "Pr\xE9parations (identifiants de missions, dans l\u2019ordre)", maxItems: 10, maxLength: 40, default: [] },
-        finale: { type: "text", label: "Finale (identifiant de mission)", min: 3, max: 40, default: "finale" },
+        location: { type: "text", label: "Lieu (affich\xE9)", min: 0, max: 60, default: "" },
+        description: { type: "text", label: "Pr\xE9sentation", max: 400, default: "", multiline: true },
+        enabled: { type: "bool", label: "Actif", default: true },
+        setupCost: { type: "int", label: "Co\xFBt de mise en place (pay\xE9 par le meneur)", min: 0, max: 1e7, default: 25e3, unit: "$" },
+        scope: { type: "text", label: "Mission de rep\xE9rage (r\xE9v\xE8le la cible ; vide = aucune)", min: 0, max: 40, default: "" },
+        preps: {
+          type: "list",
+          label: "Pr\xE9parations",
+          maxItems: 15,
+          itemLabel: "pr\xE9paration",
+          feminine: true,
+          titleField: "missionId",
+          fields: {
+            missionId: { type: "text", label: "Mission (identifiant)", min: 3, max: 40, default: "preparation" },
+            required: { type: "bool", label: "Obligatoire", default: true },
+            approach: { type: "select", label: "Approche concern\xE9e", options: [{ value: "all", label: "Toutes" }, ...APPROACHES], default: "all" },
+            bonus: { type: "select", label: "Bonus (pr\xE9paration facultative)", options: BONUS_KINDS, default: "none" },
+            bonusValue: { type: "int", label: "Valeur du bonus", min: 0, max: 200, default: 0 },
+            description: { type: "text", label: "Description", max: 200, default: "" }
+          }
+        },
+        approaches: {
+          type: "list",
+          label: "Approches (une finale chacune)",
+          maxItems: 3,
+          itemLabel: "approche",
+          feminine: true,
+          titleField: "id",
+          fields: {
+            id: { type: "select", label: "Approche", options: APPROACHES, default: "stealth" },
+            enabled: { type: "bool", label: "Disponible", default: true },
+            finale: { type: "text", label: "Finale (identifiant de mission)", min: 3, max: 40, default: "finale" },
+            description: { type: "text", label: "Description", max: 200, default: "" }
+          }
+        },
+        targets: {
+          type: "list",
+          label: "Cibles principales (tir\xE9es au rep\xE9rage)",
+          maxItems: 10,
+          itemLabel: "cible",
+          feminine: true,
+          titleField: "label",
+          fields: {
+            id: { type: "text", label: "Identifiant", min: 2, max: 30, default: "cible" },
+            label: { type: "text", label: "Nom", min: 2, max: 50, default: "Cible" },
+            value: { type: "int", label: "Valeur", min: 0, max: 5e7, default: 1e5, unit: "$" },
+            weight: { type: "int", label: "Probabilit\xE9 (poids)", min: 0, max: 1e3, default: 10 }
+          }
+        },
         minPlayers: { type: "int", label: "Joueurs minimum pour la finale", min: 1, max: 8, default: 2 },
         minLevel: { type: "int", label: "Niveau du meneur requis", min: 0, max: 500, default: 0 },
-        cooldownMinutes: { type: "int", label: "Recharge apr\xE8s la finale", min: 0, max: 10080, default: 120, unit: "min" },
-        enabled: { type: "bool", label: "Actif", default: true }
+        leaderMinCut: { type: "int", label: "Part minimum du meneur", min: 0, max: 100, default: 15, unit: "%" },
+        feesPercent: { type: "int", label: "Frais d\u2019organisation retir\xE9s du total", min: 0, max: 90, default: 10, unit: "%" },
+        eliteMinutes: { type: "int", label: "D\xE9fi \xE9lite : finale en moins de (0 = aucun)", min: 0, max: 120, default: 0, unit: "min" },
+        eliteBonus: { type: "int", label: "D\xE9fi \xE9lite : prime par participant", min: 0, max: 1e7, default: 0, unit: "$" },
+        cooldownMinutes: { type: "int", label: "Recharge apr\xE8s la finale", min: 0, max: 10080, default: 120, unit: "min" }
       }
     }
   }
@@ -2164,6 +2670,55 @@ MODULES.push({
     crewLevelReward: { type: "int", label: "Prime \xE0 la banque du crew par niveau (\xD7 niveau atteint)", min: 0, max: 1e7, default: 1e4, unit: "$" }
   }
 });
+var lsc = (id2, label2, x, y, z) => ({ id: id2, label: label2, position: { x, y, z }, radius: 8 });
+MODULES.push({
+  key: "customs",
+  page: 21,
+  category: "gameplay",
+  icon: "wrench",
+  public: true,
+  label: "Atelier et assurance",
+  description: "Ateliers de personnalisation (performances, carrosserie, jantes, peinture, vitres), r\xE9paration, et franchise d\u2019assurance pour r\xE9cup\xE9rer un v\xE9hicule d\xE9truit.",
+  fields: {
+    enabled: { type: "bool", label: "Ateliers ouverts", default: true },
+    shops: {
+      type: "list",
+      label: "Ateliers",
+      maxItems: 20,
+      itemLabel: "atelier",
+      titleField: "label",
+      default: [
+        lsc("burton", "Los Santos Customs \u2014 Burton", -337.4, -136.9, 39),
+        lsc("lsia", "Los Santos Customs \u2014 A\xE9roport", -1155, -2006, 13.2),
+        lsc("lamesa", "Los Santos Customs \u2014 La Mesa", 731.8, -1088.9, 22.2),
+        lsc("route68", "Los Santos Customs \u2014 Route 68", 1175, 2640, 37.8),
+        lsc("paleto", "Garage de Beeker \u2014 Paleto Bay", 110.8, 6626, 31.8)
+      ],
+      fields: {
+        id: { type: "text", label: "Identifiant", min: 2, max: 30, default: "atelier" },
+        label: { type: "text", label: "Nom", min: 2, max: 60, default: "Nouvel atelier" },
+        position: { type: "position", label: "Entr\xE9e de l\u2019atelier (en v\xE9hicule)" },
+        radius: { type: "number", label: "Rayon", min: 3, max: 25, step: 0.5, default: 8, unit: "m" }
+      }
+    },
+    performancePercent: { type: "number", label: "Performances : % du prix du v\xE9hicule par niveau", min: 0, max: 50, step: 0.5, default: 5, unit: "%" },
+    performanceMin: { type: "int", label: "Performances : minimum par niveau", min: 0, max: 1e6, default: 2e3, unit: "$" },
+    bodyBase: { type: "int", label: "Carrosserie / jantes : prix de base", min: 0, max: 1e6, default: 600, unit: "$" },
+    bodyStep: { type: "int", label: "Carrosserie / jantes : en plus par rang", min: 0, max: 1e5, default: 150, unit: "$" },
+    turboPercent: { type: "number", label: "Turbo : % du prix du v\xE9hicule", min: 0, max: 50, step: 0.5, default: 10, unit: "%" },
+    turboMin: { type: "int", label: "Turbo : minimum", min: 0, max: 1e6, default: 5e3, unit: "$" },
+    xenon: { type: "int", label: "Phares x\xE9non", min: 0, max: 1e6, default: 1500, unit: "$" },
+    paint: { type: "int", label: "Peinture : par couleur chang\xE9e", min: 0, max: 1e6, default: 400, unit: "$" },
+    tint: { type: "int", label: "Vitres teint\xE9es", min: 0, max: 1e6, default: 300, unit: "$" },
+    repairPerPoint: { type: "number", label: "R\xE9paration : $ par point de d\xE9g\xE2ts (sur 3 000)", min: 0, max: 100, step: 0.1, default: 1.5, unit: "$" },
+    repairMin: { type: "int", label: "R\xE9paration : minimum", min: 0, max: 1e5, default: 150, unit: "$" },
+    claimPercent: { type: "number", label: "Assurance : franchise en % du prix du v\xE9hicule", min: 0, max: 100, step: 0.5, default: 5, unit: "%" },
+    claimMin: { type: "int", label: "Assurance : franchise minimum", min: 0, max: 1e6, default: 1e3, unit: "$" },
+    claimMax: { type: "int", label: "Assurance : franchise maximum", min: 0, max: 1e7, default: 25e3, unit: "$" },
+    deliveryFee: { type: "int", label: "M\xE9cano (t\xE9l\xE9phone) : prix d\u2019une livraison", min: 0, max: 1e6, default: 500, unit: "$" },
+    deliveryCooldown: { type: "int", label: "M\xE9cano (t\xE9l\xE9phone) : d\xE9lai entre deux livraisons", min: 0, max: 3600, default: 60, unit: "s" }
+  }
+});
 var CONFIG_MODULES = MODULES;
 function moduleByKey(key) {
   return CONFIG_MODULES.find((m) => m.key === key);
@@ -2187,6 +2742,10 @@ function validateModule(m, value) {
       if (!/^[a-z0-9-]{3,40}$/.test(String(ms.id))) return { ok: false, error: `missions.${ms.id}: identifiant (a-z, 0-9, -)` };
       if (ms.enabled && ms.steps.length === 0) return { ok: false, error: `missions.${ms.id}: une mission active doit avoir au moins une \xE9tape` };
     }
+  }
+  if (m.key === "customs") {
+    for (const sh of v.shops) if (!/^[a-z0-9-]{2,30}$/.test(String(sh.id))) return { ok: false, error: `customs.shops.${sh.id}: identifiant (a-z, 0-9, -)` };
+    if (v.claimMin > v.claimMax) return { ok: false, error: "customs: franchise minimum > maximum" };
   }
   if (m.key === "vehicles") {
     for (const c of v.catalogue) if (!/^[a-z0-9_]{2,30}$/.test(String(c.id))) return { ok: false, error: `vehicles.catalogue.${c.id}: mod\xE8le (a-z, 0-9, _)` };
@@ -2396,6 +2955,8 @@ var STAFF_PERMISSIONS = [
   // blips des joueurs sur la carte
   "tools.noclip",
   "tools.gamertags",
+  "tools.heistbypass",
+  // /braquagesolo : lancer les gros braquages seul, sans niveau ni recharge (tests)
   "announce",
   "staff.manage",
   // attribuer des grades staff (rang inférieur au sien uniquement)
@@ -2537,7 +3098,7 @@ function stopSpectate(src) {
 function has(src, perm) {
   return hasPermission2(roleOf(src), perm);
 }
-function target(src, targetSrc) {
+function target2(src, targetSrc) {
   const t = get(targetSrc);
   if (!t) throw new RpcError("TARGET_OFFLINE");
   if (targetSrc !== src && !canActOn(rankOf(src), rankOf(targetSrc))) throw new RpcError("TARGET_PROTECTED");
@@ -2581,7 +3142,7 @@ function pedCoords(src) {
 var lastPositions = /* @__PURE__ */ new Map();
 function goto(src, targetSrc) {
   const acc = requirePerm(src, "players.teleport");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   SetPlayerRoutingBucket(String(src), GetPlayerRoutingBucket(String(targetSrc)));
   const p = pedCoords(targetSrc);
   SetEntityCoords(GetPlayerPed(String(src)), p.x, p.y, p.z + 1, false, false, false, false);
@@ -2590,7 +3151,7 @@ function goto(src, targetSrc) {
 }
 function bring(src, targetSrc) {
   const acc = requirePerm(src, "players.teleport");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   lastPositions.set(targetSrc, pedCoords(targetSrc));
   SetPlayerRoutingBucket(String(targetSrc), GetPlayerRoutingBucket(String(src)));
   const p = pedCoords(src);
@@ -2600,28 +3161,28 @@ function bring(src, targetSrc) {
 }
 function freeze(src, targetSrc, frozen) {
   const acc = requirePerm(src, "players.freeze");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   FreezeEntityPosition(GetPlayerPed(String(targetSrc)), frozen);
   act(src, acc, frozen ? "freeze" : "unfreeze", targetSrc);
   return { ok: true };
 }
 function heal(src, targetSrc) {
   const acc = requirePerm(src, "players.heal");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   emitNet("fw:staff:heal", targetSrc);
   act(src, acc, "heal", targetSrc);
   return { ok: true };
 }
 function spectate(src, targetSrc) {
   const acc = requirePerm(src, "players.spectate");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   SetPlayerRoutingBucket(String(src), GetPlayerRoutingBucket(String(targetSrc)));
   act(src, acc, "spectate", targetSrc);
   return { coords: pedCoords(targetSrc), bucket: GetPlayerRoutingBucket(String(targetSrc)) };
 }
 async function kick2(src, targetSrc, reason) {
   const acc = requirePerm(src, "players.kick");
-  const t = target(src, targetSrc);
+  const t = target2(src, targetSrc);
   await db.insert("INSERT INTO sanctions (account_id, kind, reason, issued_by) VALUES (?, ?, ?, ?)", [t.accountId, "kick", reason, acc]);
   act(src, acc, "kick", targetSrc, { reason });
   DropPlayer(String(targetSrc), `Expuls\xE9 par le staff : ${reason}`);
@@ -2629,7 +3190,7 @@ async function kick2(src, targetSrc, reason) {
 }
 async function warn(src, targetSrc, reason) {
   const acc = requirePerm(src, "sanctions.warn");
-  const t = target(src, targetSrc);
+  const t = target2(src, targetSrc);
   await db.insert("INSERT INTO sanctions (account_id, kind, reason, issued_by) VALUES (?, ?, ?, ?)", [t.accountId, "warn", reason, acc]);
   act(src, acc, "warn", targetSrc, { reason });
   emitNet("fw:notify", targetSrc, { kind: "police", key: "staff.warned", reason });
@@ -2666,7 +3227,7 @@ async function unban(src, sanctionId) {
 }
 async function adjustMoney(src, targetSrc, account, amount, requestId2) {
   const acc = requirePerm(src, "money.give");
-  const t = target(src, targetSrc);
+  const t = target2(src, targetSrc);
   if (!t.characterId) throw new RpcError("NO_CHARACTER");
   const r = await staffAdjust(t.characterId, account, amount, `staff:${acc}:${requestId2}`, acc);
   act(src, acc, "money", targetSrc, { account, amount, txId: r.txId, replayed: r.replayed });
@@ -2685,8 +3246,8 @@ function notifyStaff(event, payload) {
 async function createReport(src, message2) {
   const s = get(src);
   if (!s) throw new RpcError("NO_SESSION");
-  const open2 = await db.scalar("SELECT COUNT(*) FROM staff_reports WHERE reporter_account = ? AND status <> 'closed'", [s.accountId]);
-  if ((open2 ?? 0) >= 1) throw new RpcError("REPORT_ALREADY_OPEN");
+  const open3 = await db.scalar("SELECT COUNT(*) FROM staff_reports WHERE reporter_account = ? AND status <> 'closed'", [s.accountId]);
+  if ((open3 ?? 0) >= 1) throw new RpcError("REPORT_ALREADY_OPEN");
   const id2 = await db.insert("INSERT INTO staff_reports (reporter_account, reporter_character, message) VALUES (?, ?, ?)", [s.accountId, s.characterId, message2]);
   notifyStaff("fw:staff:report", { id: id2, src, name: GetPlayerName(String(src)), message: message2 });
   return { id: id2 };
@@ -2891,11 +3452,11 @@ function dist2(a, b) {
 }
 function clusterSuspects(suspects, cfg = DEFAULT_DISPATCH) {
   const r2 = cfg.clusterRadius * cfg.clusterRadius;
-  const pending = suspects.filter((s) => s.level > 0).sort((a, b) => b.level - a.level || a.playerId - b.playerId);
+  const pending2 = suspects.filter((s) => s.level > 0).sort((a, b) => b.level - a.level || a.playerId - b.playerId);
   const clusters = [];
-  for (const s of pending) {
-    const target3 = clusters.find((c) => dist2(c[0], s) <= r2);
-    if (target3) target3.push(s);
+  for (const s of pending2) {
+    const target4 = clusters.find((c) => dist2(c[0], s) <= r2);
+    if (target4) target4.push(s);
     else clusters.push([s]);
   }
   return clusters;
@@ -2970,6 +3531,7 @@ function isSighted(suspect, units, radius) {
 var log10 = logger("police");
 var states = /* @__PURE__ */ new Map();
 var incidents = /* @__PURE__ */ new Map();
+var crimeCooldowns = /* @__PURE__ */ new Map();
 var unitOwner = /* @__PURE__ */ new Map();
 function settings2() {
   const v = get2("police");
@@ -3013,6 +3575,7 @@ function clear(src, reason) {
   if (!states.has(src)) return;
   states.delete(src);
   Player(src).state.set("fw:wanted", 0, true);
+  emitNet("fw:police:radar", src, null);
   log10.info("wanted cleared", { src, reason });
 }
 function levelOf(src) {
@@ -3037,6 +3600,7 @@ function nearestUnitDistance(src) {
 }
 function forget3(src) {
   states.delete(src);
+  crimeCooldowns.delete(src);
 }
 function unitPositions(inc) {
   const out = [];
@@ -3047,6 +3611,7 @@ function unitPositions(inc) {
       unitOwner.delete(netId);
       continue;
     }
+    if (GetEntityType(ent) !== 1 || GetEntityHealth(ent) <= 0) continue;
     const [x, y] = GetEntityCoords(ent);
     out.push({ x, y });
   }
@@ -3067,8 +3632,12 @@ function release(id2) {
 function registerUnits(src, incidentId, netIds) {
   const inc = incidents.get(incidentId);
   if (!inc || inc.host !== src) throw new RpcError("NOT_HOST");
+  for (const old of inc.units) if (!netIds.includes(old)) {
+    inc.units.delete(old);
+    unitOwner.delete(old);
+  }
   for (const netId of netIds) {
-    if (inc.units.size >= inc.allocated + 6) break;
+    if (inc.units.size >= inc.allocated + Math.ceil(inc.allocated / 2)) break;
     const ent = NetworkGetEntityFromNetworkId(netId);
     if (!ent || !DoesEntityExist(ent)) continue;
     inc.units.add(netId);
@@ -3106,6 +3675,12 @@ function tick(now) {
     }
     states.set(src, next);
     publishLevel(src, next);
+    emitNet("fw:police:radar", src, {
+      center: next.lastKnown,
+      radius: wcfg.searchRadius[next.level],
+      searching: next.lastSeenAt !== now,
+      units: inc ? [...inc.units] : []
+    });
   }
   const suspects = [...states].map(([src, st2]) => ({ playerId: src, level: st2.level, ...st2.lastKnown ?? pos2(src) ?? { x: 0, y: 0 } }));
   const plan = planDispatch(suspects, dispatchConfigOf(s));
@@ -3123,31 +3698,184 @@ function tick(now) {
       agents: i.allocatedUnits,
       allowHeli: i.allowHeli,
       suspects: i.suspects,
+      suspectLevels: Object.fromEntries(i.suspects.map((src) => [src, levelOf(src)])),
       center: i.center,
       units: [...live.units]
     });
   }
   for (const id2 of [...incidents.keys()]) if (!wanted.has(id2)) release(id2);
 }
+function recordCrime(src, key, target4, now = Date.now()) {
+  let recent = crimeCooldowns.get(src);
+  if (!recent) {
+    recent = /* @__PURE__ */ new Map();
+    crimeCooldowns.set(src, recent);
+  }
+  for (const [id3, until] of recent) if (until <= now) recent.delete(id3);
+  const id2 = `${key}:${target4}`;
+  if ((recent.get(id2) ?? 0) > now) return;
+  recent.set(id2, now + (key.startsWith("kill_") || key === "vehicle_theft" ? 6e4 : 5e3));
+  offense(src, key);
+}
+function damageCrime(src, netId, killed) {
+  const ent = NetworkGetEntityFromNetworkId(netId);
+  if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1 || IsPedAPlayer(ent)) return;
+  const cop = unitOwner.has(netId);
+  recordCrime(src, cop ? killed ? "kill_police" : "attack_police" : killed ? "kill_civilian" : "assault_civilian", netId);
+}
+function reportCrime(src, kind, netId) {
+  var _a;
+  const ped = GetPlayerPed(src);
+  const pos3 = serverPosition(src);
+  if (!ped || !pos3 || !((_a = get(src)) == null ? void 0 : _a.characterId)) return { accepted: false };
+  if (kind === "shots_fired") {
+    recordCrime(src, "shots_fired", 0);
+    return { accepted: true };
+  }
+  const ent = NetworkGetEntityFromNetworkId(netId);
+  if (!ent || !DoesEntityExist(ent)) return { accepted: false };
+  const [x, y, z] = GetEntityCoords(ent);
+  if (Math.hypot(x - pos3.x, y - pos3.y, z - pos3.z) > (kind === "vehicle_theft" ? 12 : 300)) return { accepted: false };
+  if (kind === "vehicle_theft") {
+    if (GetEntityType(ent) !== 2 || GetVehiclePedIsIn(ped, false) !== ent || GetPedInVehicleSeat(ent, -1) !== ped || Entity(ent).state["fw:veh"]) return { accepted: false };
+    recordCrime(src, "vehicle_theft", netId);
+  } else if (kind === "damage") {
+    damageCrime(src, netId, GetEntityHealth(ent) <= 0);
+  } else return { accepted: false };
+  return { accepted: true };
+}
 on("weaponDamageEvent", (sender, data) => {
   var _a, _b;
   const src = Number(sender);
   if (!((_a = get(src)) == null ? void 0 : _a.characterId)) return;
   const targets = ((_b = data.hitGlobalIds) == null ? void 0 : _b.length) ? data.hitGlobalIds : data.hitGlobalId ? [data.hitGlobalId] : [];
-  for (const netId of targets) {
-    const ent = NetworkGetEntityFromNetworkId(netId);
-    if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1) continue;
-    if (unitOwner.has(netId)) {
-      offense(src, data.willKill ? "kill_police" : "attack_police");
-      continue;
-    }
-    if (IsPedAPlayer(ent)) continue;
-    offense(src, data.willKill ? "kill_civilian" : "assault_civilian");
-  }
+  for (const netId of targets) damageCrime(src, netId, data.willKill === true);
 });
+
+// ../../../../packages/domain/src/vehicles/customs.ts
+var MOD_SLOTS = [
+  { slot: 11, key: "engine", label: "Moteur", kind: "performance" },
+  { slot: 12, key: "brakes", label: "Freins", kind: "performance" },
+  { slot: 13, key: "transmission", label: "Transmission", kind: "performance" },
+  { slot: 15, key: "suspension", label: "Suspension", kind: "performance" },
+  { slot: 16, key: "armour", label: "Blindage", kind: "performance" },
+  { slot: 0, key: "spoiler", label: "Aileron", kind: "body" },
+  { slot: 1, key: "frontBumper", label: "Pare-chocs avant", kind: "body" },
+  { slot: 2, key: "rearBumper", label: "Pare-chocs arri\xE8re", kind: "body" },
+  { slot: 3, key: "skirts", label: "Bas de caisse", kind: "body" },
+  { slot: 4, key: "exhaust", label: "\xC9chappement", kind: "body" },
+  { slot: 6, key: "grille", label: "Calandre", kind: "body" },
+  { slot: 7, key: "hood", label: "Capot", kind: "body" },
+  { slot: 8, key: "fenders", label: "Ailes", kind: "body" },
+  { slot: 10, key: "roof", label: "Toit", kind: "body" },
+  { slot: 14, key: "horn", label: "Klaxon", kind: "body" },
+  { slot: 23, key: "wheels", label: "Jantes", kind: "wheels" }
+];
+var SLOT_BY_KEY = new Map(MOD_SLOTS.map((s) => [s.key, s]));
+var MAX_MOD_INDEX = 60;
+var MAX_COLOR = 160;
+var MAX_TINT = 6;
+var int = (v, min, max) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null;
+function readProps(raw) {
+  const o = raw && typeof raw === "object" ? raw : {};
+  const mods = {};
+  const m = o.mods && typeof o.mods === "object" ? o.mods : {};
+  for (const [k, v] of Object.entries(m)) {
+    const i = int(v, -1, MAX_MOD_INDEX);
+    if (SLOT_BY_KEY.has(k) && i !== null && i >= 0) mods[k] = i;
+  }
+  const c = o.colors;
+  const colors = c && typeof c === "object" ? { primary: int(c.primary, 0, MAX_COLOR) ?? 0, secondary: int(c.secondary, 0, MAX_COLOR) ?? 0, pearl: int(c.pearl, 0, MAX_COLOR) ?? 0, wheel: int(c.wheel, 0, MAX_COLOR) ?? 0 } : null;
+  const h = o.health;
+  const num3 = (v) => typeof v === "number" && Number.isFinite(v) ? Math.max(-4e3, Math.min(1e3, Math.round(v))) : 1e3;
+  const health = h && typeof h === "object" ? { engine: num3(h.engine), body: num3(h.body), tank: num3(h.tank) } : null;
+  return { mods, turbo: o.turbo === true, xenon: o.xenon === true, colors, tint: int(o.tint, 0, MAX_TINT) ?? 0, health };
+}
+function validateRequested(raw) {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "INVALID_PROPS" };
+  const o = raw;
+  const mods = {};
+  if (o.mods !== void 0) {
+    if (!o.mods || typeof o.mods !== "object") return { ok: false, error: "INVALID_PROPS" };
+    for (const [k, v] of Object.entries(o.mods)) {
+      if (!SLOT_BY_KEY.has(k)) return { ok: false, error: "UNKNOWN_MOD" };
+      const i = int(v, -1, MAX_MOD_INDEX);
+      if (i === null) return { ok: false, error: "INVALID_PROPS" };
+      if (i >= 0) mods[k] = i;
+    }
+  }
+  if (o.turbo !== void 0 && typeof o.turbo !== "boolean") return { ok: false, error: "INVALID_PROPS" };
+  if (o.xenon !== void 0 && typeof o.xenon !== "boolean") return { ok: false, error: "INVALID_PROPS" };
+  let colors = null;
+  if (o.colors !== void 0 && o.colors !== null) {
+    const c = o.colors;
+    const p = int(c.primary, 0, MAX_COLOR), s = int(c.secondary, 0, MAX_COLOR), pe = int(c.pearl, 0, MAX_COLOR), w = int(c.wheel, 0, MAX_COLOR);
+    if (p === null || s === null || pe === null || w === null) return { ok: false, error: "INVALID_PROPS" };
+    colors = { primary: p, secondary: s, pearl: pe, wheel: w };
+  }
+  const tint = o.tint === void 0 ? 0 : int(o.tint, 0, MAX_TINT);
+  if (tint === null) return { ok: false, error: "INVALID_PROPS" };
+  return { ok: true, value: { mods, turbo: o.turbo === true, xenon: o.xenon === true, colors, tint } };
+}
+var pct = (price2, percent, min) => Math.max(min, Math.round(price2 * percent / 100));
+function optionPrice(slotKey, index, vehiclePrice2, p) {
+  const s = SLOT_BY_KEY.get(slotKey);
+  if (!s || index < 0) return 0;
+  if (s.kind === "performance") return pct(vehiclePrice2, p.performancePercent, p.performanceMin) * (index + 1);
+  return p.bodyBase + p.bodyStep * index;
+}
+function quote(current2, wanted, vehiclePrice2, p) {
+  const lines = [];
+  for (const s of MOD_SLOTS) {
+    const before = current2.mods[s.key] ?? -1;
+    const after = wanted.mods[s.key] ?? -1;
+    if (before !== after && after >= 0) lines.push({ key: s.key, label: `${s.label} ${after + 1}`, price: optionPrice(s.key, after, vehiclePrice2, p) });
+  }
+  if (wanted.turbo && !current2.turbo) lines.push({ key: "turbo", label: "Turbo", price: pct(vehiclePrice2, p.turboPercent, p.turboMin) });
+  if (wanted.xenon && !current2.xenon) lines.push({ key: "xenon", label: "Phares x\xE9non", price: p.xenon });
+  const cb = current2.colors, ca = wanted.colors;
+  if (ca) {
+    for (const k of ["primary", "secondary", "pearl", "wheel"]) {
+      if (!cb || cb[k] !== ca[k]) lines.push({ key: `color.${k}`, label: { primary: "Couleur principale", secondary: "Couleur secondaire", pearl: "Nacr\xE9", wheel: "Couleur des jantes" }[k], price: p.paint });
+    }
+  }
+  if (wanted.tint !== current2.tint && wanted.tint > 0) lines.push({ key: "tint", label: "Vitres teint\xE9es", price: p.tint });
+  const cost = lines.reduce((a, l) => a + l.price, 0);
+  return { cost, lines, next: { ...wanted, mods: { ...wanted.mods }, health: current2.health } };
+}
+function repairCost(h, p) {
+  if (!h) return 0;
+  const damage = [h.engine, h.body, h.tank].reduce((a, v) => a + (1e3 - Math.max(0, Math.min(1e3, v))), 0);
+  if (damage < 15) return 0;
+  return Math.max(p.repairMin, Math.round(damage * p.repairPerPoint));
+}
+function isWrecked(h) {
+  return h.engine <= -3900 || h.tank <= -999;
+}
+function insuranceFee(vehiclePrice2, r) {
+  return Math.min(r.claimMax, Math.max(r.claimMin, Math.round(vehiclePrice2 * r.claimPercent / 100)));
+}
 
 // src/server/services/missions.ts
 var log11 = logger("missions");
+var runOptions = /* @__PURE__ */ new Map();
+var optionsOf = (runId) => runOptions.get(runId) ?? { enemyFactor: 1, wantedReduction: 0, lootBonusPercent: 0, extraMinutes: 0, armour: 0 };
+var payoutHandler = null;
+function setPayoutHandler(fn) {
+  payoutHandler = fn;
+}
+var VEHICLE_SPAWN_DISTANCE = 400;
+var missionVehicles = /* @__PURE__ */ new Map();
+function clearVehicle(runId, delayMs = 0) {
+  const v = missionVehicles.get(runId);
+  missionVehicles.delete(runId);
+  if (!v) return;
+  const del = () => {
+    if (DoesEntityExist(v.ent)) DeleteEntity(v.ent);
+  };
+  if (delayMs > 0) setTimeout(del, delayMs);
+  else del();
+}
 var runs = /* @__PURE__ */ new Map();
 var byCharacter = /* @__PURE__ */ new Map();
 var MISSION_BUCKET_BASE = 2e5;
@@ -3161,7 +3889,7 @@ function clearEnemies(runId) {
   for (const ent of (e == null ? void 0 : e.ents) ?? []) if (DoesEntityExist(ent)) DeleteEntity(ent);
 }
 function spawnEnemies(run, s) {
-  const n = enemyCountOf(s);
+  const n = Math.max(1, Math.round(enemyCountOf(s) * optionsOf(run.runId).enemyFactor));
   const model = GetHashKey(s.enemyModel || "g_m_y_mexgoon_01");
   const weapon = GetHashKey(s.enemyWeapon || "WEAPON_PISTOL");
   const ents = [];
@@ -3208,13 +3936,7 @@ async function tickEnemies(run, d, now) {
   const r = eliminateProgress(run, d, e.ents.length, alive);
   if (r.ok && r.value.step !== run.step) {
     clearEnemies(run.runId);
-    const leaderSrc = srcOf(run.leader);
-    if (leaderSrc !== null) await afterStep(leaderSrc, run, r.value, d, now);
-    else {
-      runs.set(r.value.runId, r.value);
-      if (r.value.status === "success") await finish(r.value, "success", null, now);
-      else push(r.value);
-    }
+    await advance(run, r.value, d, now);
   }
 }
 function defs() {
@@ -3240,8 +3962,32 @@ function push(run) {
     label: d.label,
     stepIndex: run.step,
     stepCount: d.steps.length,
-    step: step ? { type: step.type, label: step.label, position: step.position, radius: step.radius, interactSeconds: step.interactSeconds } : null,
-    endsAt: run.startedAt + d.timeLimitMinutes * 6e4,
+    step: step ? {
+      type: step.type,
+      label: step.label,
+      message: step.message ?? "",
+      position: step.position,
+      radius: step.radius,
+      interactSeconds: step.interactSeconds,
+      interactKind: step.interactKind ?? "search",
+      lootPoints: step.type === "loot" ? step.lootPoints ?? [] : void 0,
+      bagCapacity: step.type === "loot" ? bagCapacityOf(step) : void 0,
+      lootValue: step.type === "loot" ? step.lootValue ?? 0 : void 0
+    } : null,
+    looted: run.looted,
+    bags: run.bags,
+    loot: run.loot,
+    vehicle: (() => {
+      const v = missionVehicles.get(run.runId);
+      return v && v.step === run.step && DoesEntityExist(v.ent) ? NetworkGetNetworkIdFromEntity(v.ent) : null;
+    })(),
+    steps: d.steps.map((x) => ({ type: x.type, label: x.label, carriesGoods: x.carriesGoods })),
+    contactName: d.contactName || "Contact",
+    portrait: d.portrait || "CHAR_MP_FM_CONTACT",
+    board: d.board ?? "contact",
+    heist: d.heistOnly === true,
+    endsAt: run.startedAt + (run.timeLimitMs ?? d.timeLimitMinutes * 6e4),
+    durationMs: run.timeLimitMs ?? d.timeLimitMinutes * 6e4,
     carrier: run.carrier !== null ? srcOf(run.carrier) : null,
     enemies: (() => {
       const e = enemies.get(run.runId);
@@ -3251,16 +3997,24 @@ function push(run) {
   };
   for (const c of run.participants) {
     const src = srcOf(c);
-    if (src !== null) emitNet("fw:mission:update", src, payload);
+    if (src !== null) emitNet("fw:mission:update", src, { ...payload, myBag: run.bags[c] ?? 0 });
   }
 }
 async function finish(run, status, reason, now) {
   runs.delete(run.runId);
   clearEnemies(run.runId);
+  clearVehicle(run.runId);
   const d = defs().find((x) => x.id === run.missionId);
   let total = 0;
   const payouts = {};
-  if (status === "success" && d) {
+  const custom = status === "success" && d && payoutHandler ? await payoutHandler(run, d, now).catch((e) => {
+    log11.error("payout handler failed", String(e));
+    return null;
+  }) : null;
+  if (custom) {
+    total = custom.total;
+    Object.assign(payouts, custom.payouts);
+  } else if (status === "success" && d) {
     const recent = await db.scalar(
       "SELECT COUNT(*) FROM mission_runs WHERE leader_character = ? AND mission_id = ? AND status = 'success' AND ended_at > ?",
       [run.leader, run.missionId, sqlTime(now - MISSION_RULES.repeatWindowMs)]
@@ -3283,6 +4037,7 @@ async function finish(run, status, reason, now) {
     "UPDATE mission_runs SET status = ?, fail_reason = ?, reward_total = ?, ended_at = ? WHERE id = ?",
     [status, reason, status === "success" ? total : null, sqlTime(now), run.runId]
   );
+  runOptions.delete(run.runId);
   for (const fn of finishListeners) {
     try {
       await fn(run, status);
@@ -3298,12 +4053,26 @@ async function finish(run, status, reason, now) {
     const src = srcOf(c);
     if (src === null) continue;
     if (bucket !== void 0) SetPlayerRoutingBucket(String(src), 0);
-    emitNet("fw:mission:end", src, { runId: run.runId, status, reason, reward: payouts[c] ?? 0, crewShare: payouts.crew ?? 0 });
+    emitNet("fw:mission:end", src, { runId: run.runId, status, reason, reward: payouts[c] ?? 0, crewShare: payouts.crew ?? 0, loot: run.loot, label: (d == null ? void 0 : d.label) ?? "", contactName: (d == null ? void 0 : d.contactName) || "Contact", portrait: (d == null ? void 0 : d.portrait) || "CHAR_MP_FM_CONTACT" });
   }
 }
 var finishListeners = [];
 function onFinish(fn) {
   finishListeners.push(fn);
+}
+function nearbyCrew(src, crewId) {
+  var _a;
+  const me2 = (_a = get(src)) == null ? void 0 : _a.characterId;
+  if (!me2) return [];
+  const p = serverPosition(src);
+  const out = [me2];
+  if (!p || crewId === null) return out;
+  for (const s of all()) {
+    if (s.src === src || s.crewId !== crewId || !s.characterId || byCharacter.has(s.characterId)) continue;
+    const q = serverPosition(s.src);
+    if (q && distance2(p, q) <= MISSION_RULES.joinRadius) out.push(s.characterId);
+  }
+  return out;
 }
 function countNearbyCrew(src, crewId) {
   const p = serverPosition(src);
@@ -3316,7 +4085,7 @@ function countNearbyCrew(src, crewId) {
   }
   return n;
 }
-async function startMission(src, characterId, missionId, now, fromBoard = false) {
+async function startMission(src, characterId, missionId, now, fromBoard = false, options) {
   const base = def(missionId);
   if (base.heistOnly && !fromBoard) throw new RpcError("HEIST_ONLY");
   if (base.board && base.board !== "contact" && !fromBoard) throw new RpcError("BOARD_ONLY");
@@ -3340,6 +4109,13 @@ async function startMission(src, characterId, missionId, now, fromBoard = false)
   const r = start2({ def: d, runId: ulid(now), leader: characterId, leaderPos, crewId, nearbyCrewMates: mates, leaderBusy: byCharacter.has(characterId), cooldownUntil, now });
   if (!r.ok) throw new RpcError(r.error);
   const run = r.value;
+  const opts = { ...optionsOf(""), ...options ?? {} };
+  if (opts.extraMinutes > 0) run.timeLimitMs = (d.timeLimitMinutes + opts.extraMinutes) * 6e4;
+  runOptions.set(run.runId, opts);
+  if (opts.armour > 0) for (const c of run.participants) {
+    const s = srcOf(c);
+    if (s !== null) SetPedArmour(GetPlayerPed(String(s)), Math.min(100, opts.armour));
+  }
   await db.insert(
     "INSERT INTO mission_runs (id, mission_id, leader_character, crew_id, participants, started_at) VALUES (?, ?, ?, ?, ?, ?)",
     [run.runId, run.missionId, run.leader, run.crewId, JSON.stringify(run.participants), sqlTime(now)]
@@ -3366,9 +4142,51 @@ function runOf(characterId, runId) {
 async function afterStep(src, prev, next, d, now) {
   runs.set(next.runId, next);
   const done = d.steps[prev.step];
-  if (done) raise(src, done.wantedLevel);
+  if (done) {
+    const level = Math.max(0, done.wantedLevel - optionsOf(prev.runId).wantedReduction);
+    if (level > 0) for (const c of next.participants) {
+      const s = srcOf(c);
+      if (s !== null) raise(s, level);
+    }
+    if (done.teleportTo) teleportParticipants(next, done.teleportTo);
+  }
   if (next.status === "success") await finish(next, "success", null, now);
   else push(next);
+}
+function teleportParticipants(run, to) {
+  run.participants.forEach((c, i) => {
+    const s = srcOf(c);
+    if (s === null) return;
+    const ped = GetPlayerPed(String(s));
+    const a = i / Math.max(1, run.participants.length) * Math.PI * 2;
+    const r = i === 0 ? 0 : 1.2;
+    SetEntityCoords(ped, to.x + Math.cos(a) * r, to.y + Math.sin(a) * r, to.z, false, false, false, false);
+    if (typeof to.w === "number") SetEntityHeading(ped, to.w);
+    emitNet("fw:mission:teleported", s, { x: to.x, y: to.y, z: to.z });
+  });
+}
+function stepLootBegin(src, characterId, runId, point, now) {
+  const { run, d } = runOf(characterId, runId);
+  const r = lootBegin(run, d, characterId, posOf(src), point, now);
+  if (!r.ok) throw new RpcError(r.error);
+  runs.set(runId, r.value);
+  return { seconds: Math.max(1, d.steps[run.step].interactSeconds) };
+}
+async function stepLootFinish(src, characterId, runId, point, now) {
+  const { run, d } = runOf(characterId, runId);
+  const r = lootFinish(run, d, characterId, posOf(src), point, now, optionsOf(runId).lootBonusPercent);
+  if (!r.ok) throw new RpcError(r.error);
+  if (r.value.step !== run.step) await afterStep(src, run, r.value, d, now);
+  else {
+    runs.set(runId, r.value);
+    push(r.value);
+  }
+  return { loot: r.value.loot, bag: r.value.bags[characterId] ?? 0 };
+}
+function stepAlarm(src, characterId, runId) {
+  runOf(characterId, runId);
+  raise(src, 2);
+  return { ok: true };
 }
 async function stepArrive(src, characterId, runId, now) {
   const { run, d } = runOf(characterId, runId);
@@ -3419,7 +4237,64 @@ async function tick2(now) {
       continue;
     }
     await tickEnemies(run, d, now).catch((e) => log11.error("enemies tick failed", String(e)));
+    await tickVehicle(run, d, now).catch((e) => log11.error("vehicle tick failed", String(e)));
+    await tickEscape(run, d, now).catch((e) => log11.error("escape tick failed", String(e)));
   }
+}
+async function advance(run, next, d, now) {
+  const leaderSrc = srcOf(run.leader) ?? run.participants.map((c) => srcOf(c)).find((x) => x !== null) ?? null;
+  if (leaderSrc !== null) await afterStep(leaderSrc, run, next, d, now);
+  else {
+    runs.set(next.runId, next);
+    if (next.status === "success") await finish(next, "success", null, now);
+    else push(next);
+  }
+}
+async function tickVehicle(run, d, now) {
+  const s = d.steps[run.step];
+  const cur = missionVehicles.get(run.runId);
+  if (cur && cur.step !== run.step) clearVehicle(run.runId, 8e3);
+  if (!s || s.type !== "vehicle") return;
+  let v = missionVehicles.get(run.runId);
+  if (!v) {
+    const sp = s.vehicleSpawn ?? s.position;
+    const near = run.participants.some((c) => {
+      const src = srcOf(c);
+      const p = src !== null ? serverPosition(src) : null;
+      return !!p && distance2(p, sp) <= VEHICLE_SPAWN_DISTANCE;
+    });
+    if (!near) return;
+    const ent = CreateVehicleServerSetter(GetHashKey(s.vehicleModel || "kuruma"), "automobile", sp.x, sp.y, sp.z, sp.w ?? 0);
+    if (!ent) return;
+    SetEntityOrphanMode(ent, 2);
+    Entity(ent).state.set("fw:missionveh", { runId: run.runId }, true);
+    missionVehicles.set(run.runId, { step: run.step, ent });
+    push(run);
+    return;
+  }
+  const exists = DoesEntityExist(v.ent);
+  const wrecked = !exists || isWrecked({ engine: GetVehicleEngineHealth(v.ent), body: GetVehicleBodyHealth(v.ent), tank: GetVehiclePetrolTankHealth(v.ent) });
+  let pos3 = null;
+  if (exists) {
+    const [x, y, z] = GetEntityCoords(v.ent);
+    pos3 = { x, y, z };
+  }
+  const r = vehicleProgress(run, d, pos3, wrecked);
+  if (!r.ok) {
+    if (r.error === "VEHICLE_LOST") await finish(run, "failed", "VEHICLE_LOST", now);
+    return;
+  }
+  if (r.value.step !== run.step) {
+    clearVehicle(run.runId, 8e3);
+    await advance(run, r.value, d, now);
+  }
+}
+async function tickEscape(run, d, now) {
+  const s = d.steps[run.step];
+  if (!s || s.type !== "escape") return;
+  const states2 = run.participants.map((c) => srcOf(c)).filter((x) => x !== null).map((src) => ({ pos: serverPosition(src), wanted: levelOf(src) }));
+  const r = escapeProgress(run, d, states2);
+  if (r.ok && r.value.step !== run.step) await advance(run, r.value, d, now);
 }
 async function failForArrest(characterId, now) {
   const runId = byCharacter.get(characterId);
@@ -3463,32 +4338,6 @@ function missionXp(reward2, kind, r) {
 }
 function crewShare(xp, r) {
   return Math.floor(Math.max(0, xp) * Math.max(0, Math.min(100, r.crewSharePercent)) / 100);
-}
-
-// ../../../../packages/domain/src/missions/heists.ts
-var EMPTY_PROGRESS = { prepsDone: [], cooldownUntil: 0 };
-function remainingPreps(def2, p) {
-  return def2.preps.filter((m) => !p.prepsDone.includes(m));
-}
-function canLaunch(def2, p, missionId, players2, now) {
-  if (!def2.enabled) return "HEIST_DISABLED";
-  if (p.cooldownUntil > now) return "ON_COOLDOWN";
-  if (missionId === def2.finale) {
-    if (remainingPreps(def2, p).length > 0) return "PREPS_INCOMPLETE";
-    if (players2 < def2.minPlayers) return "NOT_ENOUGH_PLAYERS";
-    return null;
-  }
-  if (!def2.preps.includes(missionId)) return "NOT_IN_HEIST";
-  if (p.prepsDone.includes(missionId)) return "PREP_DONE";
-  return null;
-}
-function recordSuccess(def2, p, missionId, now) {
-  if (missionId === def2.finale) return { prepsDone: [], cooldownUntil: now + def2.cooldownMinutes * 6e4 };
-  if (def2.preps.includes(missionId) && !p.prepsDone.includes(missionId)) return { ...p, prepsDone: [...p.prepsDone, missionId] };
-  return p;
-}
-function heistsOfMission(defs3, missionId) {
-  return defs3.filter((h) => h.finale === missionId || h.preps.includes(missionId));
 }
 
 // src/server/services/progression.ts
@@ -3566,8 +4415,8 @@ function start3() {
     const { rules, s } = settings3();
     if (!s.enabled) return;
     const def2 = (get2("missions").list ?? []).find((m) => m.id === run.missionId);
-    const hs = heistsOfMission(get2("heists").list ?? [], run.missionId);
-    const kind = hs.some((h) => h.finale === run.missionId) ? "finale" : hs.length > 0 ? "prep" : "mission";
+    const hs = heistsOfMission((get2("heists").list ?? []).map(normalizeHeist), run.missionId);
+    const kind = hs.some((h) => isFinale(h, run.missionId)) ? "finale" : hs.length > 0 ? "prep" : "mission";
     const xp = missionXp((def2 == null ? void 0 : def2.reward) ?? 0, kind, rules);
     for (const c of run.participants) await grant(c, xp, kind === "mission" ? "mission" : kind === "prep" ? "heist.prep" : "heist.finale");
   });
@@ -3716,7 +4565,7 @@ function startRobbery(src, characterId, siteId, now) {
   broadcast(siteId);
   return { runId: r.value.runId, points: r.value.points.map((x) => ({ kind: x.kind, pos: x.pos })), lootSeconds: s.durationSeconds };
 }
-function lootBegin(src, characterId, siteId, point, now) {
+function lootBegin2(src, characterId, siteId, point, now) {
   const run = runs2.get(siteId);
   if (!run) throw new RpcError("NOT_ACTIVE");
   const r = beginLoot(run, point, characterId, pos(src), now);
@@ -3724,7 +4573,7 @@ function lootBegin(src, characterId, siteId, point, now) {
   runs2.set(siteId, r.value);
   return { lootSeconds: site(siteId).durationSeconds };
 }
-async function lootFinish(src, characterId, siteId, point, now) {
+async function lootFinish2(src, characterId, siteId, point, now) {
   const run = runs2.get(siteId);
   if (!run) throw new RpcError("NOT_ACTIVE");
   const s = site(siteId);
@@ -3779,6 +4628,12 @@ var VEHICLE_RULES = {
   dealerRadius: 8,
   plateLength: 7
 };
+var DEALER_DEFAULTS = {
+  entrance: { x: -56.7, y: -1096.6, z: 26.4, w: 25 },
+  preview: { x: -45.65, y: -1093.66, z: 26.4, w: 69.5 },
+  spawn: { x: -56.79, y: -1109.85, z: 26.43, w: 75.5 },
+  test: { x: -1657.47, y: -2958.14, z: 13.94, w: 238.29 }
+};
 var LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ";
 var DIGITS = "0123456789";
 function generatePlate(rng) {
@@ -3787,18 +4642,18 @@ function generatePlate(rng) {
 }
 var dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 var no = (error) => ({ ok: false, error });
-function canTakeOut(status, entityStillExists, playerPos, garage) {
+function canTakeOut(status, entityStillExists, playerPos, garage2) {
   if (status === "destroyed") return no("VEHICLE_DESTROYED");
   if (status === "impounded") return no("VEHICLE_IMPOUNDED");
   if (status === "delivering") return no("VEHICLE_BUSY");
   if (status === "out" && entityStillExists) return no("ALREADY_OUT");
-  if (dist(playerPos, garage.access) > Math.max(garage.radius, VEHICLE_RULES.garageRadius)) return no("NOT_AT_GARAGE");
+  if (dist(playerPos, garage2.access) > Math.max(garage2.radius, VEHICLE_RULES.garageRadius)) return no("NOT_AT_GARAGE");
   return { ok: true };
 }
-function canStore(status, plateOnEntity, plateOnRecord, vehiclePos, garage) {
+function canStore(status, plateOnEntity, plateOnRecord, vehiclePos, garage2) {
   if (status !== "out") return no("NOT_OUT");
   if (plateOnEntity.trim().toUpperCase() !== plateOnRecord) return no("PLATE_MISMATCH");
-  if (dist(vehiclePos, garage.access) > VEHICLE_RULES.storeRadius) return no("NOT_AT_GARAGE");
+  if (dist(vehiclePos, garage2.access) > VEHICLE_RULES.storeRadius) return no("NOT_AT_GARAGE");
   return { ok: true };
 }
 function nearestGarage(garages, pos3, radius = VEHICLE_RULES.storeRadius) {
@@ -3819,6 +4674,26 @@ var log14 = logger("vehicles");
 var DAY2 = 24 * 36e5;
 var outEntities = /* @__PURE__ */ new Map();
 var settings4 = () => get2("vehicles");
+var dealerPos = () => settings4().dealer ?? DEALER_DEFAULTS.entrance;
+var insurance = () => get2("customs");
+var DEFAULT_VEHICLE_PRICE = 1e4;
+var propsVersion = 0;
+function vehiclePrice(model) {
+  var _a;
+  return ((_a = settings4().catalogue.find((c) => c.id === model)) == null ? void 0 : _a.price) ?? DEFAULT_VEHICLE_PRICE;
+}
+function healthOf(ent) {
+  return { engine: GetVehicleEngineHealth(ent), body: GetVehicleBodyHealth(ent), tank: GetVehiclePetrolTankHealth(ent) };
+}
+function publishProps(ent, props, fix = false) {
+  Entity(ent).state.set("fw:vehprops", { ...props, v: ++propsVersion, fix }, true);
+}
+async function saveProps(vehicleId, props) {
+  const row = await db.single("SELECT props FROM vehicles WHERE id = ?", [vehicleId]);
+  const raw = row ? typeof row.props === "string" ? JSON.parse(row.props) : row.props : {};
+  await db.update("UPDATE vehicles SET props = ? WHERE id = ?", [JSON.stringify({ ...raw, ...props }), vehicleId]);
+}
+var parseProps = (raw) => readProps(typeof raw === "string" ? JSON.parse(raw) : raw);
 function posOf2(src) {
   const p = serverPosition(src);
   if (!p) throw new RpcError("NO_POSITION");
@@ -3835,6 +4710,18 @@ async function loadOwned(characterId, vehicleId) {
   if (!canUseAsset(owner, await actorOf(characterId), "garage.access")) throw new RpcError("NO_PERMISSION");
   return v;
 }
+async function drivenOwned(src, characterId) {
+  const ped = GetPlayerPed(String(src));
+  const ent = GetVehiclePedIsIn(ped, false);
+  if (!ent || !DoesEntityExist(ent)) throw new RpcError("NOT_IN_VEHICLE");
+  if (GetPedInVehicleSeat(ent, -1) !== ped) throw new RpcError("NOT_DRIVER");
+  const tag = Entity(ent).state["fw:veh"];
+  if (!(tag == null ? void 0 : tag.id) || outEntities.get(tag.id) !== ent) throw new RpcError("NOT_OWNED");
+  const v = await loadOwned(characterId, tag.id);
+  if (v.status !== "out") throw new RpcError("NOT_OWNED");
+  const [x, y, z] = GetEntityCoords(ent);
+  return { ent, row: v, props: parseProps(v.props), pos: { x, y, z } };
+}
 async function requireAccess(characterId, vehicleId) {
   await loadOwned(characterId, vehicleId);
 }
@@ -3846,11 +4733,25 @@ async function list2(characterId) {
   const ctx = await loadMemberContext(characterId);
   const crewVisible = ctx && ctx.can("garage.access") ? ctx.crewId : null;
   const rows = await db.query(
-    "SELECT id, owner_type, owner_id, model, plate, status, props FROM vehicles WHERE status <> 'destroyed' AND ((owner_type = 'PLAYER' AND owner_id = ?) OR (owner_type = 'CREW' AND owner_id = ?)) ORDER BY owner_type, id",
+    "SELECT id, owner_type, owner_id, model, plate, status, props FROM vehicles WHERE ((owner_type = 'PLAYER' AND owner_id = ?) OR (owner_type = 'CREW' AND owner_id = ?)) ORDER BY owner_type, id",
     [characterId, crewVisible ?? 0]
   );
   const labels = new Map(settings4().catalogue.map((c) => [c.id, c.label]));
-  return rows.map((r) => ({ id: r.id, owner: r.owner_type, model: r.model, label: labels.get(r.model) ?? r.model, plate: r.plate, status: r.status === "out" && !entityAlive(r.id) ? "stored" : r.status }));
+  const ins = insurance();
+  return rows.map((r) => {
+    const props = parseProps(r.props);
+    const mods = Object.keys(props.mods).length + (props.turbo ? 1 : 0) + (props.xenon ? 1 : 0);
+    return {
+      id: r.id,
+      owner: r.owner_type,
+      model: r.model,
+      label: labels.get(r.model) ?? r.model,
+      plate: r.plate,
+      status: r.status === "out" && !entityAlive(r.id) ? "stored" : r.status,
+      mods,
+      claimFee: r.status === "destroyed" ? insuranceFee(vehiclePrice(r.model), ins) : null
+    };
+  });
 }
 function catalogue() {
   return settings4().catalogue.filter((c) => c.enabled);
@@ -3878,9 +4779,9 @@ async function staffGive(characterId, model, actorAccountId) {
 async function alreadyBought(purchaseKey) {
   return db.single("SELECT id, plate FROM vehicles WHERE JSON_VALUE(props, '$.purchaseKey') = ?", [purchaseKey]);
 }
-async function buy(src, characterId, model, payWith, requestId2, now) {
+async function buy(src, characterId, model, payWith, requestId2, now, deliver2 = false) {
   const s = settings4();
-  if (!s.dealer || dist(posOf2(src), s.dealer) > VEHICLE_RULES.dealerRadius) throw new RpcError("NOT_AT_DEALER");
+  if (dist(posOf2(src), dealerPos()) > VEHICLE_RULES.dealerRadius) throw new RpcError("NOT_AT_DEALER");
   const item = s.catalogue.find((c) => c.id === model && c.enabled);
   if (!item) throw new RpcError("NOT_FOR_SALE");
   const key = `vehicle.buy:${characterId}:${requestId2}`;
@@ -3901,6 +4802,15 @@ async function buy(src, characterId, model, payWith, requestId2, now) {
     const v = await insertVehicle({ type: "PLAYER", id: characterId }, model, characterId, key);
     pushBalances(characterId);
     audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.buy", targetType: "VEHICLE", targetId: v.id, details: { model, price: item.price, owner: "PLAYER" } });
+    if (deliver2) {
+      const sp = s.dealerSpawn ?? DEALER_DEFAULTS.spawn;
+      try {
+        return { ...v, ...await spawnOwned(src, characterId, v.id, sp, "dealer") };
+      } catch (e) {
+        log14.warn("dealer delivery failed, vehicle stays in garage", { vehicleId: v.id, error: String(e) });
+        return { ...v, delivered: false };
+      }
+    }
     return v;
   }
   return withCrewLock(characterId, async (ctx) => {
@@ -3925,16 +4835,19 @@ async function buy(src, characterId, model, payWith, requestId2, now) {
 }
 async function takeOut(src, characterId, vehicleId, garageId) {
   const v = await loadOwned(characterId, vehicleId);
-  const garage = settings4().garages.find((g) => g.id === garageId);
-  if (!garage) throw new RpcError("NOT_FOUND");
-  const d = canTakeOut(v.status, entityAlive(v.id), posOf2(src), garage);
+  const garage2 = settings4().garages.find((g) => g.id === garageId);
+  if (!garage2) throw new RpcError("NOT_FOUND");
+  const d = canTakeOut(v.status, entityAlive(v.id), posOf2(src), garage2);
   if (!d.ok) throw new RpcError(d.error);
+  return spawnOwned(src, characterId, v.id, garage2.spawn, garageId);
+}
+async function spawnOwned(src, characterId, vehicleId, sp, where, seat = true) {
+  const v = await loadOwned(characterId, vehicleId);
   const session = get(src);
   const n = await db.update("UPDATE vehicles SET status = 'out', out_session_id = ? WHERE id = ? AND status IN ('stored', 'out')", [(session == null ? void 0 : session.sessionId) ?? null, v.id]);
   if (n === 0) throw new RpcError("CONFLICT_RETRY");
   const item = settings4().catalogue.find((c) => c.id === v.model);
   const type = (item == null ? void 0 : item.category) === "moto" ? "bike" : "automobile";
-  const sp = garage.spawn;
   const ent = CreateVehicleServerSetter(GetHashKey(v.model), type, sp.x, sp.y, sp.z, sp.w ?? 0);
   const deadline = Date.now() + 3e3;
   while ((!ent || !DoesEntityExist(ent)) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
@@ -3944,9 +4857,10 @@ async function takeOut(src, characterId, vehicleId, garageId) {
   }
   SetVehicleNumberPlateText(ent, v.plate);
   Entity(ent).state.set("fw:veh", { id: v.id, plate: v.plate, owner: v.owner_type }, true);
+  publishProps(ent, parseProps(v.props));
   outEntities.set(v.id, ent);
-  SetPedIntoVehicle(GetPlayerPed(String(src)), ent, -1);
-  audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.out", targetType: "VEHICLE", targetId: v.id, details: { garageId } });
+  if (seat) SetPedIntoVehicle(GetPlayerPed(String(src)), ent, -1);
+  audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.out", targetType: "VEHICLE", targetId: v.id, details: { from: where } });
   return { netId: NetworkGetNetworkIdFromEntity(ent), plate: v.plate };
 }
 async function store(src, characterId) {
@@ -3957,16 +4871,18 @@ async function store(src, characterId) {
   if (!(tag == null ? void 0 : tag.id)) throw new RpcError("NOT_OWNED");
   const v = await loadOwned(characterId, tag.id);
   const [x, y, z] = GetEntityCoords(ent);
-  const garage = nearestGarage(settings4().garages, { x, y, z });
-  if (!garage) throw new RpcError("NOT_AT_GARAGE");
-  const d = canStore(v.status, GetVehicleNumberPlateText(ent), v.plate, { x, y, z }, garage);
+  const garage2 = nearestGarage(settings4().garages, { x, y, z });
+  if (!garage2) throw new RpcError("NOT_AT_GARAGE");
+  const d = canStore(v.status, GetVehicleNumberPlateText(ent), v.plate, { x, y, z }, garage2);
   if (!d.ok) throw new RpcError(d.error);
+  const health = healthOf(ent);
   const n = await db.update("UPDATE vehicles SET status = 'stored', out_session_id = NULL WHERE id = ? AND status = 'out'", [v.id]);
   if (n === 0) throw new RpcError("CONFLICT_RETRY");
   outEntities.delete(v.id);
   DeleteEntity(ent);
-  audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.store", targetType: "VEHICLE", targetId: v.id, details: { garageId: garage.id } });
-  return { ok: true, garage: garage.label };
+  await saveProps(v.id, { ...parseProps(v.props), health });
+  audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.store", targetType: "VEHICLE", targetId: v.id, details: { garageId: garage2.id } });
+  return { ok: true, garage: garage2.label };
 }
 async function toggleLock(src, characterId, netId) {
   const ent = NetworkGetEntityFromNetworkId(netId);
@@ -3991,6 +4907,85 @@ on("entityRemoved", (ent) => {
     db.update("UPDATE vehicles SET status = 'stored', out_session_id = NULL WHERE id = ? AND status = 'out'", [vehicleId]).catch((err) => log14.error("entityRemoved update failed", String(err)));
   }
 });
+setInterval(() => {
+  for (const [vehicleId, ent] of outEntities) {
+    if (!DoesEntityExist(ent)) continue;
+    const h = healthOf(ent);
+    if (!isWrecked(h)) continue;
+    outEntities.delete(vehicleId);
+    db.update("UPDATE vehicles SET status = 'destroyed', out_session_id = NULL WHERE id = ? AND status = 'out'", [vehicleId]).then((n) => {
+      if (n > 0) audit({ actorType: "SYSTEM", action: "vehicle.destroyed", targetType: "VEHICLE", targetId: vehicleId, details: { engine: h.engine, tank: h.tank } });
+    }).catch((err) => log14.error("destroyed update failed", String(err)));
+  }
+}, 2e3);
+async function claimInsurance(characterId, vehicleId, requestId2) {
+  const v = await loadOwned(characterId, vehicleId);
+  const key = `vehicle.insurance:${characterId}:${requestId2}`;
+  if (v.status !== "destroyed") throw new RpcError("NOT_DESTROYED");
+  const fee = insuranceFee(vehiclePrice(v.model), insurance());
+  if (fee > 0) {
+    const acc = await ensureAccount("PLAYER", characterId, "bank");
+    const sink = await systemAccount("SINK");
+    const r = await post({
+      idempotencyKey: key,
+      reason: "vehicle.insurance",
+      origin: "fw-core:vehicles",
+      actorCharacterId: characterId,
+      postings: [{ accountId: acc, amount: -fee }, { accountId: sink, amount: fee }],
+      metadata: { vehicleId, model: v.model }
+    });
+    if (!r.ok) throw new RpcError(r.error === "DB_ERROR" ? "INTERNAL_ERROR" : r.error);
+    pushBalances(characterId);
+  }
+  const n = await db.update("UPDATE vehicles SET status = 'stored', out_session_id = NULL WHERE id = ? AND status = 'destroyed'", [v.id]);
+  if (n > 0) await saveProps(v.id, { ...parseProps(v.props), health: null });
+  audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.insurance", targetType: "VEHICLE", targetId: v.id, details: { fee } });
+  return { fee, plate: v.plate };
+}
+function tryCheck(src, wantedLevel, inMission) {
+  const s = settings4();
+  if (s.tryMinutes <= 0) throw new RpcError("TRY_DISABLED");
+  if (dist(posOf2(src), dealerPos()) > VEHICLE_RULES.dealerRadius * 2) throw new RpcError("NOT_AT_DEALER");
+  if (wantedLevel > 0) throw new RpcError("WANTED");
+  if (inMission) throw new RpcError("IN_MISSION");
+  return { seconds: s.tryMinutes * 60, position: s.dealerTry ?? DEALER_DEFAULTS.test };
+}
+var lastDelivery = /* @__PURE__ */ new Map();
+async function deliver(src, characterId, vehicleId, at2, requestId2, now) {
+  const c = insurance();
+  const last = lastDelivery.get(characterId) ?? 0;
+  if (now - last < c.deliveryCooldown * 1e3) throw new RpcError("DELIVERY_COOLDOWN");
+  const me2 = posOf2(src);
+  const d = dist(me2, at2);
+  if (d > 150 || d < 4) throw new RpcError("BAD_SPOT");
+  const v = await loadOwned(characterId, vehicleId);
+  if (v.status === "destroyed") throw new RpcError("VEHICLE_DESTROYED");
+  if (v.status === "impounded") throw new RpcError("VEHICLE_IMPOUNDED");
+  if (v.status === "out" && entityAlive(v.id)) throw new RpcError("ALREADY_OUT");
+  if (c.deliveryFee > 0) {
+    const acc = await ensureAccount("PLAYER", characterId, "bank");
+    const r = await post({
+      idempotencyKey: `vehicle.delivery:${characterId}:${requestId2}`,
+      reason: "vehicle.delivery",
+      origin: "fw-core:vehicles",
+      actorCharacterId: characterId,
+      postings: [{ accountId: acc, amount: -c.deliveryFee }, { accountId: await systemAccount("SINK"), amount: c.deliveryFee }],
+      metadata: { vehicleId }
+    });
+    if (!r.ok) throw new RpcError(r.error === "DB_ERROR" ? "INTERNAL_ERROR" : r.error);
+    pushBalances(characterId);
+  }
+  lastDelivery.set(characterId, now);
+  const out = await spawnOwned(src, characterId, v.id, at2, "mechanic", false);
+  return { ...out, fee: c.deliveryFee };
+}
+async function locate(characterId, vehicleId) {
+  const v = await loadOwned(characterId, vehicleId);
+  const ent = outEntities.get(v.id);
+  if (!ent || !DoesEntityExist(ent)) throw new RpcError("NOT_OUT");
+  const [x, y, z] = GetEntityCoords(ent);
+  return { x, y, z };
+}
 
 // src/server/services/items.ts
 var log15 = logger("items");
@@ -4162,7 +5157,7 @@ function str(opts) {
     }
   };
 }
-function int(opts) {
+function int2(opts) {
   return {
     parse(v, path = "") {
       if (typeof v !== "number" || !Number.isSafeInteger(v)) return fail4(path, "integer expected");
@@ -4238,7 +5233,7 @@ function obj(shape) {
   };
 }
 var requestId = () => str({ min: 8, max: 64, pattern: /^[A-Za-z0-9_-]+$/ });
-var money = (max = 1e9) => int({ min: 1, max });
+var money = (max = 1e9) => int2({ min: 1, max });
 
 // ../../../../packages/domain/src/character/appearance.ts
 var FACE_FEATURES = 20;
@@ -4250,30 +5245,30 @@ var appearanceSchema = obj({
   v: literal("1"),
   model: literal("m", "f"),
   heritage: obj({
-    mother: int({ min: 0, max: HEAD_COUNT - 1 }),
-    father: int({ min: 0, max: HEAD_COUNT - 1 }),
+    mother: int2({ min: 0, max: HEAD_COUNT - 1 }),
+    father: int2({ min: 0, max: HEAD_COUNT - 1 }),
     shapeMix: unit(),
     skinMix: unit()
   }),
   face: array(num({ min: -1, max: 1 }), { max: FACE_FEATURES }),
-  eyeColor: int({ min: 0, max: 31 }),
-  hair: obj({ style: int({ min: 0, max: 255 }), color: int({ min: 0, max: COLORS - 1 }), highlight: int({ min: 0, max: COLORS - 1 }) }),
+  eyeColor: int2({ min: 0, max: 31 }),
+  hair: obj({ style: int2({ min: 0, max: 255 }), color: int2({ min: 0, max: COLORS - 1 }), highlight: int2({ min: 0, max: COLORS - 1 }) }),
   overlays: array(obj({
-    id: int({ min: 0, max: OVERLAYS - 1 }),
-    style: int({ min: 0, max: 255 }),
+    id: int2({ min: 0, max: OVERLAYS - 1 }),
+    style: int2({ min: 0, max: 255 }),
     opacity: unit(),
-    color: int({ min: 0, max: COLORS - 1 })
+    color: int2({ min: 0, max: COLORS - 1 })
   }), { max: OVERLAYS }),
   clothes: array(obj({
-    component: int({ min: 0, max: 11 }),
-    drawable: int({ min: 0, max: 1023 }),
-    texture: int({ min: 0, max: 63 })
+    component: int2({ min: 0, max: 11 }),
+    drawable: int2({ min: 0, max: 1023 }),
+    texture: int2({ min: 0, max: 63 })
   }), { max: 12 }),
   props: array(obj({
-    prop: int({ min: 0, max: 7 }),
-    drawable: int({ min: -1, max: 1023 }),
+    prop: int2({ min: 0, max: 7 }),
+    drawable: int2({ min: -1, max: 1023 }),
     // -1 = aucun accessoire
-    texture: int({ min: 0, max: 63 })
+    texture: int2({ min: 0, max: 63 })
   }), { max: 8 })
 });
 function validateAppearance(input) {
@@ -4710,16 +5705,16 @@ async function sell(characterId, ownedId) {
   for (const [, i] of inside) if (i.ownedId === ownedId) throw new RpcError("OCCUPIED");
   const stash = await db.single("SELECT slots FROM inventories WHERE owner_type = 'STASH' AND owner_id = ?", [ownedId]);
   if (stash && JSON.parse(stash.slots).length > 0) throw new RpcError("STASH_NOT_EMPTY");
-  const refund = resaleValue(Number(r.purchase_price), settings6().resalePercent);
+  const refund2 = resaleValue(Number(r.purchase_price), settings6().resalePercent);
   const n = await db.update("DELETE FROM owned_properties WHERE id = ?", [ownedId]);
   if (n === 0) throw new RpcError("CONFLICT_RETRY");
   const key = `property.sell:${ownedId}`;
-  if (refund > 0) {
-    const pr = r.owner_type === "PLAYER" ? await reward(Number(r.owner_id), refund, "property.sell", key, "fw-core:properties") : await rewardCrew(Number(r.owner_id), refund, "property.sell", key, "fw-core:properties");
-    if (!pr.ok) log18.error("resale payout failed", { ownedId, refund });
+  if (refund2 > 0) {
+    const pr = r.owner_type === "PLAYER" ? await reward(Number(r.owner_id), refund2, "property.sell", key, "fw-core:properties") : await rewardCrew(Number(r.owner_id), refund2, "property.sell", key, "fw-core:properties");
+    if (!pr.ok) log18.error("resale payout failed", { ownedId, refund: refund2 });
   }
-  audit({ actorType: "PLAYER", actorId: characterId, action: "property.sell", targetType: "PROPERTY", targetId: ownedId, details: { catalogKey: r.catalog_key, refund, owner: r.owner_type } });
-  return { ok: true, refund };
+  audit({ actorType: "PLAYER", actorId: characterId, action: "property.sell", targetType: "PROPERTY", targetId: ownedId, details: { catalogKey: r.catalog_key, refund: refund2, owner: r.owner_type } });
+  return { ok: true, refund: refund2 };
 }
 function teleport(src, p) {
   SetEntityCoords(GetPlayerPed(String(src)), p.x, p.y, p.z, false, false, false, false);
@@ -4889,10 +5884,10 @@ async function persist2(m) {
 async function payFine(characterId, amount, key) {
   if (amount <= 0) return 0;
   const bal = await balances(characterId);
-  const pay2 = splitPayment(amount, bal.cash, bal.bank);
-  if (pay2.cash > 0) await charge(characterId, "cash", pay2.cash, "police.fine", `${key}:cash`, "fw-core:jail");
-  if (pay2.bank > 0) await charge(characterId, "bank", pay2.bank, "police.fine", `${key}:bank`, "fw-core:jail");
-  return pay2.cash + pay2.bank;
+  const pay3 = splitPayment(amount, bal.cash, bal.bank);
+  if (pay3.cash > 0) await charge(characterId, "cash", pay3.cash, "police.fine", `${key}:cash`, "fw-core:jail");
+  if (pay3.bank > 0) await charge(characterId, "bank", pay3.bank, "police.fine", `${key}:bank`, "fw-core:jail");
+  return pay3.cash + pay3.bank;
 }
 var disarm = () => void 0;
 function setDisarm(fn) {
@@ -5094,7 +6089,7 @@ function escapeCancel(src) {
 }
 async function staffJail(src, targetSrc, minutes, reason) {
   const acc = requirePerm(src, "players.jail");
-  const t = target(src, targetSrc);
+  const t = target2(src, targetSrc);
   if (!t.characterId) throw new RpcError("NO_CHARACTER");
   await imprison(targetSrc, t.characterId, minutes * 6e4, `staff:${reason}`, 0, acc);
   act(src, acc, "jail", targetSrc, { minutes, reason });
@@ -5103,7 +6098,7 @@ async function staffJail(src, targetSrc, minutes, reason) {
 }
 async function staffUnjail(src, targetSrc) {
   const acc = requirePerm(src, "players.jail");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   if (!inmates.has(targetSrc)) throw new RpcError("NOT_JAILED");
   await release2(targetSrc, "staff");
   act(src, acc, "unjail", targetSrc);
@@ -5700,26 +6695,26 @@ async function screen(characterId, now) {
   };
 }
 async function transferIban(characterId, iban, amount, requestId2) {
-  const target3 = parseIban(iban);
-  if (target3 === null) throw new RpcError("INVALID_IBAN");
-  if (target3 === characterId) throw new RpcError("CANNOT_TARGET_SELF");
-  const exists = await db.single("SELECT id FROM characters WHERE id = ? AND deleted_at IS NULL", [target3]);
+  const target4 = parseIban(iban);
+  if (target4 === null) throw new RpcError("INVALID_IBAN");
+  if (target4 === characterId) throw new RpcError("CANNOT_TARGET_SELF");
+  const exists = await db.single("SELECT id FROM characters WHERE id = ? AND deleted_at IS NULL", [target4]);
   if (!exists) throw new RpcError("UNKNOWN_IBAN");
   const from = await ensureAccount("PLAYER", characterId, "bank");
-  const to = await ensureAccount("PLAYER", target3, "bank");
+  const to = await ensureAccount("PLAYER", target4, "bank");
   const r = await post({
     idempotencyKey: `bank.transfer:${characterId}:${requestId2}`,
     reason: "p2p.transfer",
     origin: "fw-core:bank",
     actorCharacterId: characterId,
     postings: [{ accountId: from, amount: -amount }, { accountId: to, amount }],
-    metadata: { to: target3 }
+    metadata: { to: target4 }
   });
   if (!r.ok) throw new RpcError(r.error === "DB_ERROR" ? "INTERNAL_ERROR" : r.error);
   if (!r.replayed) {
-    const src = srcOf(target3);
+    const src = srcOf(target4);
     if (src !== null) emitNet("fw:notify", src, { kind: "money", key: "bank.received", amount });
-    pushBalances(target3);
+    pushBalances(target4);
   }
   pushBalances(characterId);
   return { ok: true };
@@ -5728,7 +6723,7 @@ async function transferIban(characterId, iban, amount, requestId2) {
 // src/server/services/staffTools.ts
 async function playerDetails(src, targetSrc) {
   requirePerm(src, "players.view");
-  const t = target(src, targetSrc);
+  const t = target2(src, targetSrc);
   const discord = GetPlayerIdentifierByType(String(targetSrc), "discord");
   const p = pedCoords(targetSrc);
   const ch = t.characterId ? await db.single("SELECT first_name, last_name, created_at FROM characters WHERE id = ?", [t.characterId]) : null;
@@ -5744,14 +6739,14 @@ async function playerDetails(src, targetSrc) {
 }
 function message(src, targetSrc, text) {
   const acc = requirePerm(src, "players.message");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   emitNet("fw:announce", targetSrc, { message: text, by: `Message staff (${GetPlayerName(String(src))})` });
   act(src, acc, "message", targetSrc, { text });
   return { ok: true };
 }
 function returnPlayer(src, targetSrc) {
   const acc = requirePerm(src, "players.teleport");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   const p = lastPositions.get(targetSrc);
   if (!p) throw new RpcError("NOT_FOUND");
   SetEntityCoords(GetPlayerPed(String(targetSrc)), p.x, p.y, p.z, false, false, false, false);
@@ -5761,7 +6756,7 @@ function returnPlayer(src, targetSrc) {
 }
 function slay(src, targetSrc) {
   const acc = requirePerm(src, "players.slay");
-  target(src, targetSrc);
+  target2(src, targetSrc);
   emitNet("fw:staff:slay", targetSrc);
   act(src, acc, "slay", targetSrc);
   return { ok: true };
@@ -5929,13 +6924,13 @@ async function list3(src) {
   requirePerm(src, "gestion.logs");
   const rows = await db.query("SELECT id, at, actor_type, actor_id, action, target_type, target_id, details FROM audit_logs ORDER BY id DESC LIMIT 500");
   const ids = [...new Set(rows.filter((r) => r.actor_type === "PLAYER" && r.actor_id).map((r) => Number(r.actor_id)))].filter(Number.isInteger);
-  const names = /* @__PURE__ */ new Map();
+  const names2 = /* @__PURE__ */ new Map();
   if (ids.length) {
     const chars = await db.query(
       `SELECT id, first_name, last_name FROM characters WHERE id IN (${ids.map(() => "?").join(",")})`,
       ids
     );
-    for (const c of chars) names.set(c.id, `${c.first_name} ${c.last_name}`);
+    for (const c of chars) names2.set(c.id, `${c.first_name} ${c.last_name}`);
   }
   return rows.map((r) => {
     let details = {};
@@ -5946,7 +6941,7 @@ async function list3(src) {
     const metadata = {};
     for (const [k, v] of Object.entries(details)) if (k !== "slots") metadata[k] = typeof v === "string" ? v : JSON.stringify(v);
     if (r.target_type) metadata.cible = `${r.target_type} ${r.target_id ?? ""}`.trim();
-    const actorName = r.actor_type === "PLAYER" ? names.get(Number(r.actor_id)) ?? `Personnage #${r.actor_id}` : r.actor_type === "ADMIN" ? `Staff (compte #${r.actor_id})` : r.actor_type === "SYSTEM" ? "Syst\xE8me" : "Service";
+    const actorName = r.actor_type === "PLAYER" ? names2.get(Number(r.actor_id)) ?? `Personnage #${r.actor_id}` : r.actor_type === "ADMIN" ? `Staff (compte #${r.actor_id})` : r.actor_type === "SYSTEM" ? "Syst\xE8me" : "Service";
     const at2 = r.at instanceof Date ? r.at.toISOString() : `${String(r.at).replace(" ", "T")}Z`;
     return {
       id: String(r.id),
@@ -6112,9 +7107,9 @@ function saveRolePermissions(characterId, roleName, perms, rename) {
 async function moveMember(characterId, targetId, up2) {
   const ctx = await context(characterId);
   const list6 = (await rolesOf(ctx.crewId)).filter((r) => !r.isFounder).sort((a, b) => a.rankOrder - b.rankOrder);
-  const target3 = await db.single("SELECT role_id FROM crew_members WHERE character_id = ? AND crew_id = ?", [targetId, ctx.crewId]);
-  if (!target3) throw new RpcError("NOT_FOUND");
-  const i = list6.findIndex((r) => r.id === Number(target3.role_id));
+  const target4 = await db.single("SELECT role_id FROM crew_members WHERE character_id = ? AND crew_id = ?", [targetId, ctx.crewId]);
+  if (!target4) throw new RpcError("NOT_FOUND");
+  const i = list6.findIndex((r) => r.id === Number(target4.role_id));
   if (i < 0) throw new RpcError("TARGET_PROTECTED");
   const next = list6[up2 ? i - 1 : i + 1];
   if (!next) throw new RpcError(up2 ? "ALREADY_TOP" : "ALREADY_BOTTOM");
@@ -6387,11 +7382,11 @@ async function respawn(src, characterId) {
   dead.delete(src);
   const bal = await balances(characterId);
   const fee = medicalFee(bal.cash, s);
-  const pay2 = splitPayment(fee, bal.cash, bal.bank);
+  const pay3 = splitPayment(fee, bal.cash, bal.bank);
   const key = `death:${characterId}:${d.seq}`;
   try {
-    if (pay2.cash > 0) await charge(characterId, "cash", pay2.cash, "medical.fee", `${key}:cash`, "fw-core:death");
-    if (pay2.bank > 0) await charge(characterId, "bank", pay2.bank, "medical.fee", `${key}:bank`, "fw-core:death");
+    if (pay3.cash > 0) await charge(characterId, "cash", pay3.cash, "medical.fee", `${key}:cash`, "fw-core:death");
+    if (pay3.bank > 0) await charge(characterId, "bank", pay3.bank, "medical.fee", `${key}:bank`, "fw-core:death");
   } catch (e) {
     log21.warn("medical fee failed", { characterId, err: String(e) });
   }
@@ -6400,10 +7395,10 @@ async function respawn(src, characterId) {
   const h = nearestHospital(pos3, s.hospitals);
   const p = (h == null ? void 0 : h.position) ?? { x: 298.6, y: -584.5, z: 43.3, w: 70 };
   SetEntityCoords(GetPlayerPed(String(src)), p.x, p.y, p.z, false, false, false, false);
-  audit({ actorType: "SYSTEM", action: "player.respawn", targetType: "CHARACTER", targetId: characterId, details: { hospital: h == null ? void 0 : h.id, fee, paid: pay2.cash + pay2.bank } });
+  audit({ actorType: "SYSTEM", action: "player.respawn", targetType: "CHARACTER", targetId: characterId, details: { hospital: h == null ? void 0 : h.id, fee, paid: pay3.cash + pay3.bank } });
   emitNet("fw:death:state", src, { dead: false });
-  emitNet("fw:death:respawn", src, { x: p.x, y: p.y, z: p.z, w: p.w ?? 0, protection: s.protectionSeconds, fee: pay2.cash + pay2.bank, hospital: (h == null ? void 0 : h.label) ?? "H\xF4pital" });
-  return { ok: true, fee: pay2.cash + pay2.bank };
+  emitNet("fw:death:respawn", src, { x: p.x, y: p.y, z: p.z, w: p.w ?? 0, protection: s.protectionSeconds, fee: pay3.cash + pay3.bank, hospital: (h == null ? void 0 : h.label) ?? "H\xF4pital" });
+  return { ok: true, fee: pay3.cash + pay3.bank };
 }
 function state3(src) {
   const d = dead.get(src);
@@ -6415,22 +7410,23 @@ function forget6(src) {
 
 // src/server/services/heists.ts
 var log22 = logger("heists");
-var heists = () => get2("heists").list ?? [];
+var heists = () => (get2("heists").list ?? []).map(normalizeHeist);
 var missionDefs = () => get2("missions").list ?? [];
 async function load4(leader, heistId) {
   const r = await db.single(
-    "SELECT preps_done, cooldown_until FROM heist_progress WHERE leader_character = ? AND heist_id = ?",
+    "SELECT preps_done, setup, cooldown_until FROM heist_progress WHERE leader_character = ? AND heist_id = ?",
     [leader, heistId]
   );
   if (!r) return EMPTY_PROGRESS;
   const until = r.cooldown_until ? r.cooldown_until instanceof Date ? r.cooldown_until.getTime() : Date.parse(`${String(r.cooldown_until).replace(" ", "T")}Z`) : 0;
-  return { prepsDone: JSON.parse(r.preps_done), cooldownUntil: until };
+  const raw = r.setup !== null && r.setup !== void 0 ? typeof r.setup === "string" ? JSON.parse(r.setup) : r.setup : JSON.parse(String(r.preps_done));
+  return { ...readProgress(raw), cooldownUntil: until };
 }
 async function save5(leader, heistId, p) {
   await db.update(
-    `INSERT INTO heist_progress (leader_character, heist_id, preps_done, cooldown_until) VALUES (?, ?, ?, ?)
-    ON DUPLICATE KEY UPDATE preps_done = VALUES(preps_done), cooldown_until = VALUES(cooldown_until), updated_at = UTC_TIMESTAMP(3)`,
-    [leader, heistId, JSON.stringify(p.prepsDone), p.cooldownUntil > 0 ? sqlTime(p.cooldownUntil) : null]
+    `INSERT INTO heist_progress (leader_character, heist_id, preps_done, setup, cooldown_until) VALUES (?, ?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE preps_done = VALUES(preps_done), setup = VALUES(setup), cooldown_until = VALUES(cooldown_until), updated_at = UTC_TIMESTAMP(3)`,
+    [leader, heistId, JSON.stringify(p.prepsDone), JSON.stringify({ ...p, cooldownUntil: void 0 }), p.cooldownUntil > 0 ? sqlTime(p.cooldownUntil) : null]
   );
 }
 function requireHideout(src) {
@@ -6439,56 +7435,260 @@ function requireHideout(src) {
   if (!i || ((_a = i.def) == null ? void 0 : _a.type) !== "hideout") throw new RpcError("NOT_IN_HIDEOUT");
   return i;
 }
-async function board(src, characterId, now) {
-  var _a, _b, _c;
-  requireHideout(src);
+function heistOf(id2) {
+  const h = heists().find((x) => x.id === id2 && x.enabled);
+  if (!h) throw new RpcError("NOT_FOUND");
+  return h;
+}
+async function names(ids) {
+  if (ids.length === 0) return /* @__PURE__ */ new Map();
+  const rows = await db.query(
+    `SELECT id, first_name, last_name FROM characters WHERE id IN (${ids.map(() => "?").join(",")})`,
+    ids
+  );
+  return new Map(rows.map((r) => [Number(r.id), `${r.first_name} ${r.last_name}`]));
+}
+async function phoneStatus(src, characterId, now) {
+  var _a, _b;
   const mdefs = new Map(missionDefs().map((m) => [m.id, m]));
   const out = [];
-  for (const h of heists().filter((x) => x.enabled)) {
+  for (const h of heists()) {
     const p = await load4(characterId, h.id);
+    const target4 = h.targets.find((t) => t.id === p.target) ?? null;
+    const relevant = h.preps.filter((x) => x.approaches.length === 0 || p.approach !== null && x.approaches.includes(p.approach));
+    const approach = approachOf(h, p.approach);
     const remaining = remainingPreps(h, p);
+    const cooldown = Math.max(0, Math.ceil((p.cooldownUntil - now) / 1e3));
+    const next = cooldown > 0 ? "En recharge" : !p.started ? "Mise en place \xE0 payer au tableau de la planque" : needsScope(h) && !p.scoped ? `Rep\xE9rage : ${((_a = mdefs.get(h.scope)) == null ? void 0 : _a.label) ?? h.scope}` : !approach ? "Choisir une approche au tableau" : remaining.length > 0 ? `Pr\xE9paration : ${((_b = mdefs.get(remaining[0])) == null ? void 0 : _b.label) ?? remaining[0]}` : "Pr\xEAt pour la finale";
     out.push({
       id: h.id,
       label: h.label,
+      location: h.location,
+      started: p.started,
+      scoped: p.scoped || !needsScope(h),
+      approach: p.approach,
+      target: target4 ? { label: target4.label, value: target4.value } : null,
+      cooldownSeconds: cooldown,
+      next,
+      preps: relevant.map((x) => {
+        var _a2;
+        return { label: ((_a2 = mdefs.get(x.missionId)) == null ? void 0 : _a2.label) ?? x.missionId, required: x.required, done: p.prepsDone.includes(x.missionId) };
+      }),
+      ready: !!approach && remaining.length === 0 && (p.scoped || !needsScope(h)) && cooldown === 0
+    });
+  }
+  const hideouts = (await mine(characterId)).filter((o) => o.type === "hideout" && o.entrance).map((o) => ({ label: o.label, entrance: o.entrance }));
+  return { heists: out, hideouts };
+}
+var bypass = /* @__PURE__ */ new Set();
+function toggleBypass(src) {
+  var _a;
+  if (bypass.delete(src)) return false;
+  bypass.add(src);
+  audit({ actorType: "ADMIN", actorId: ((_a = get(src)) == null ? void 0 : _a.accountId) ?? null, action: "heist.bypass", targetType: "PLAYER", targetId: src, details: { on: true } });
+  return true;
+}
+var bypassing = (src) => bypass.has(src) && has(src, "tools.heistbypass");
+on("playerDropped", () => {
+  bypass.delete(Number(source));
+});
+async function board(src, characterId, now) {
+  var _a;
+  requireHideout(src);
+  const mdefs = new Map(missionDefs().map((m) => [m.id, m]));
+  const mission = (id2) => {
+    var _a2;
+    const m = mdefs.get(id2);
+    return {
+      id: id2,
+      label: (m == null ? void 0 : m.label) ?? id2,
+      description: (m == null ? void 0 : m.description) ?? "",
+      reward: (m == null ? void 0 : m.reward) ?? 0,
+      minutes: (m == null ? void 0 : m.timeLimitMinutes) ?? 0,
+      steps: ((_a2 = m == null ? void 0 : m.steps) == null ? void 0 : _a2.length) ?? 0,
+      exists: !!m,
+      hostile: ((m == null ? void 0 : m.steps) ?? []).some((s) => s.type === "eliminate"),
+      // Pour la photo du tableau : lieu de la première étape (ou du véhicule à voler) ; objectifs du dossier.
+      position: (() => {
+        var _a3;
+        const f = (_a3 = m == null ? void 0 : m.steps) == null ? void 0 : _a3[0];
+        const p = (f == null ? void 0 : f.type) === "vehicle" && f.vehicleSpawn ? f.vehicleSpawn : f == null ? void 0 : f.position;
+        return p ? { x: p.x, y: p.y } : null;
+      })(),
+      objectives: ((m == null ? void 0 : m.steps) ?? []).map((s) => s.label).slice(0, 10)
+    };
+  };
+  const crew = nearbyCrew(src, ((_a = get(src)) == null ? void 0 : _a.crewId) ?? null);
+  const crewNames = await names(crew);
+  const level = await levelOf2(characterId);
+  const out = [];
+  for (const h of heists()) {
+    const p = await load4(characterId, h.id);
+    const target4 = h.targets.find((t) => t.id === p.target) ?? null;
+    out.push({
+      id: h.id,
+      label: h.label,
+      location: h.location,
       description: h.description,
       minPlayers: h.minPlayers,
       minLevel: h.minLevel ?? 0,
+      setupCost: h.setupCost,
+      leaderMinCut: h.leaderMinCut,
+      feesPercent: h.feesPercent,
+      eliteMinutes: h.eliteMinutes,
+      eliteBonus: h.eliteBonus,
       cooldownSeconds: Math.max(0, Math.ceil((p.cooldownUntil - now) / 1e3)),
-      preps: h.preps.map((m) => {
-        var _a2;
-        return { id: m, label: ((_a2 = mdefs.get(m)) == null ? void 0 : _a2.label) ?? m, done: p.prepsDone.includes(m), exists: mdefs.has(m) };
+      started: p.started,
+      scoped: p.scoped || !needsScope(h),
+      approach: p.approach,
+      target: target4 ? { label: target4.label, value: target4.value } : null,
+      targets: h.targets.map((t) => ({ label: t.label })),
+      scope: h.scope ? { ...mission(h.scope), done: p.scoped } : null,
+      preps: h.preps.map((x) => ({
+        ...mission(x.missionId),
+        required: x.required,
+        approaches: x.approaches,
+        bonus: x.bonus,
+        bonusValue: x.bonusValue,
+        note: x.description,
+        done: p.prepsDone.includes(x.missionId)
+      })),
+      approaches: APPROACHES.map((a) => {
+        const d = h.approaches.find((x) => x.id === a.value);
+        return { id: a.value, label: a.label, available: !!(d == null ? void 0 : d.enabled), description: (d == null ? void 0 : d.description) ?? "", finale: d ? mission(d.finale) : null };
       }),
-      finale: { id: h.finale, label: ((_a = mdefs.get(h.finale)) == null ? void 0 : _a.label) ?? h.finale, reward: ((_b = mdefs.get(h.finale)) == null ? void 0 : _b.reward) ?? 0, ready: remaining.length === 0, exists: mdefs.has(h.finale) }
+      remaining: remainingPreps(h, p),
+      modifiers: finaleModifiers(h, p)
     });
   }
-  return { heists: out, players: countNearbyCrew(src, ((_c = get(src)) == null ? void 0 : _c.crewId) ?? null) };
+  return {
+    heists: out.map((x) => bypassing(src) ? { ...x, cooldownSeconds: 0, minPlayers: 1, minLevel: 0 } : x),
+    level,
+    bypass: bypassing(src),
+    crew: crew.map((id2) => ({ id: id2, name: crewNames.get(id2) ?? `#${id2}`, leader: id2 === characterId })),
+    defaultCuts: defaultCuts(crew, characterId, 15)
+  };
 }
-async function launch(src, characterId, heistId, missionId, now) {
-  var _a;
-  const i = requireHideout(src);
-  const h = heists().find((x) => x.id === heistId);
-  if (!h) throw new RpcError("NOT_FOUND");
-  if ((h.minLevel ?? 0) > 0 && await levelOf2(characterId) < (h.minLevel ?? 0)) throw new RpcError("LEVEL_TOO_LOW");
-  const players2 = countNearbyCrew(src, ((_a = get(src)) == null ? void 0 : _a.crewId) ?? null);
-  const err = canLaunch(h, await load4(characterId, h.id), missionId, players2, now);
+async function setup(src, characterId, heistId, requestId2, now) {
+  requireHideout(src);
+  const h = heistOf(heistId);
+  const free = bypassing(src);
+  if (!free && (h.minLevel ?? 0) > 0 && await levelOf2(characterId) < (h.minLevel ?? 0)) throw new RpcError("LEVEL_TOO_LOW");
+  const stored = await load4(characterId, h.id);
+  const p = free ? { ...stored, cooldownUntil: 0 } : stored;
+  const err = canStart(h, p, now);
   if (err) throw new RpcError(err);
+  if (h.setupCost > 0) {
+    const acc = await ensureAccount("PLAYER", characterId, "bank");
+    const r = await post({
+      idempotencyKey: `heist.setup:${characterId}:${requestId2}`,
+      reason: "heist.setup",
+      origin: "fw-core:heists",
+      actorCharacterId: characterId,
+      postings: [{ accountId: acc, amount: -h.setupCost }, { accountId: await systemAccount("SINK"), amount: h.setupCost }],
+      metadata: { heistId }
+    });
+    if (!r.ok) throw new RpcError(r.error === "DB_ERROR" ? "INTERNAL_ERROR" : r.error);
+    pushBalances(characterId);
+  }
+  await save5(characterId, h.id, { ...p, started: true });
+  audit({ actorType: "PLAYER", actorId: characterId, action: "heist.setup", targetType: "HEIST", targetId: h.id, details: { cost: h.setupCost } });
+  return { ok: true };
+}
+async function chooseApproach(src, characterId, heistId, approach) {
+  requireHideout(src);
+  const h = heistOf(heistId);
+  const p = await load4(characterId, h.id);
+  const err = canChooseApproach(h, p, approach);
+  if (err) throw new RpcError(err);
+  await save5(characterId, h.id, { ...p, approach });
+  return { approach, remaining: remainingPreps(h, { ...p, approach }) };
+}
+var finales = /* @__PURE__ */ new Map();
+async function launch(src, characterId, heistId, missionId, now, cuts) {
+  var _a, _b;
+  const i = requireHideout(src);
+  const h = heistOf(heistId);
+  const free = bypassing(src);
+  if (!free && (h.minLevel ?? 0) > 0 && await levelOf2(characterId) < (h.minLevel ?? 0)) throw new RpcError("LEVEL_TOO_LOW");
+  const crew = nearbyCrew(src, ((_a = get(src)) == null ? void 0 : _a.crewId) ?? null);
+  const stored = await load4(characterId, h.id);
+  const p = free ? { ...stored, cooldownUntil: 0 } : stored;
+  const err = canLaunch(h, p, missionId, free ? Math.max(crew.length, h.minPlayers) : crew.length, now);
+  if (free) audit({ actorType: "ADMIN", actorId: ((_b = get(src)) == null ? void 0 : _b.accountId) ?? null, action: "heist.bypass.launch", targetType: "HEIST", targetId: h.id, details: { missionId, players: crew.length } });
+  if (err) throw new RpcError(err);
+  const finale = isFinale(h, missionId);
+  if (finale && cuts && !validateCuts(cuts, crew, characterId, h.leaderMinCut)) throw new RpcError("INVALID_CUTS");
   for (const o of occupants(i.ownedId)) exit(o, true);
-  const r = await startMission(src, characterId, missionId, now, true);
-  audit({ actorType: "PLAYER", actorId: characterId, action: "heist.launch", targetType: "HEIST", targetId: h.id, details: { missionId, runId: r.runId } });
+  const r = await startMission(src, characterId, missionId, now, true, finale ? finaleModifiers(h, p) : void 0);
+  if (finale) {
+    const t = h.targets.find((x) => x.id === p.target) ?? h.targets[0];
+    finales.set(r.runId, { heistId: h.id, leader: characterId, cuts: cuts ?? {}, targetValue: (t == null ? void 0 : t.value) ?? 0, targetLabel: (t == null ? void 0 : t.label) ?? "" });
+  }
+  audit({ actorType: "PLAYER", actorId: characterId, action: "heist.launch", targetType: "HEIST", targetId: h.id, details: { missionId, runId: r.runId, approach: p.approach, cuts } });
   return r;
 }
 function start8() {
+  setPayoutHandler(async (run, _d, now) => {
+    const f = finales.get(run.runId);
+    if (!f) return null;
+    finales.delete(run.runId);
+    const h = heists().find((x) => x.id === f.heistId);
+    if (!h) return null;
+    const cuts = validateCuts(f.cuts, run.participants, run.leader, h.leaderMinCut) ?? defaultCuts(run.participants, run.leader, h.leaderMinCut);
+    const r = finalePayout(h, f.targetValue, run.loot, cuts, run.participants, run.leader, now - run.startedAt);
+    const payouts = {};
+    for (const [c, amount] of r.players) {
+      if (amount <= 0) continue;
+      const res = await reward(c, amount, "heist_finale", `mission:${run.runId}:${c}`, "fw-core:heists");
+      if (res.ok) payouts[c] = amount;
+      else log22.error("heist payout failed", { runId: run.runId, character: c, error: res.error });
+    }
+    const n = await names(run.participants);
+    const summary2 = {
+      label: h.label,
+      target: f.targetLabel,
+      targetValue: f.targetValue,
+      loot: run.loot,
+      gross: r.gross,
+      fees: r.fees,
+      feesPercent: h.feesPercent,
+      elite: r.elite,
+      eliteBonus: h.eliteBonus,
+      minutes: Math.round((now - run.startedAt) / 6e4),
+      players: run.participants.map((c) => ({ name: n.get(c) ?? `#${c}`, cut: cuts[c] ?? 0, amount: payouts[c] ?? 0, leader: c === run.leader }))
+    };
+    for (const c of run.participants) {
+      const s = srcOf(c);
+      if (s !== null) emitNet("fw:heist:summary", s, summary2);
+    }
+    audit({ actorType: "SYSTEM", action: "heist.payout", targetType: "HEIST", targetId: h.id, details: { runId: run.runId, gross: r.gross, fees: r.fees, elite: r.elite, payouts } });
+    return { total: r.gross, payouts };
+  });
   onFinish(async (run, status) => {
-    if (status !== "success") return;
+    if (status !== "success") {
+      finales.delete(run.runId);
+      return;
+    }
     for (const h of heistsOfMission(heists(), run.missionId)) {
       const before = await load4(run.leader, h.id);
-      const next = recordSuccess(h, before, run.missionId, Date.now());
+      const next = recordSuccess(h, before, run.missionId, Date.now(), Math.random());
       if (next === before) continue;
       await save5(run.leader, h.id, next);
       const src = srcOf(run.leader);
-      const finale = run.missionId === h.finale;
-      if (src !== null) emitNet("fw:notify", src, { kind: "crew", key: finale ? "heist.done" : "heist.prep", label: h.label, left: finale ? 0 : remainingPreps(h, next).length });
-      audit({ actorType: "SYSTEM", action: finale ? "heist.finale" : "heist.prep", targetType: "HEIST", targetId: h.id, details: { leader: run.leader, missionId: run.missionId } });
+      const finale = isFinale(h, run.missionId);
+      const scoped = !before.scoped && next.scoped;
+      const target4 = h.targets.find((t) => t.id === next.target);
+      if (src !== null) emitNet("fw:notify", src, {
+        kind: "crew",
+        key: finale ? "heist.done" : scoped ? "heist.scoped" : "heist.prep",
+        label: h.label,
+        left: finale ? 0 : remainingPreps(h, next).length,
+        target: (target4 == null ? void 0 : target4.label) ?? "",
+        value: (target4 == null ? void 0 : target4.value) ?? 0,
+        needApproach: !approachOf(h, next.approach)
+      });
+      audit({ actorType: "SYSTEM", action: finale ? "heist.finale" : scoped ? "heist.scope" : "heist.prep", targetType: "HEIST", targetId: h.id, details: { leader: run.leader, missionId: run.missionId, target: next.target } });
       log22.info("heist progress", { heist: h.id, leader: run.leader, mission: run.missionId });
     }
   });
@@ -6544,8 +7744,219 @@ async function launch2(src, characterId, missionId, now) {
   return r;
 }
 
+// src/server/services/customs.ts
+var settings9 = () => get2("customs");
+var lock = new KeyedMutex();
+function shopAt(pos3) {
+  const s = settings9();
+  if (!s.enabled) throw new RpcError("CUSTOMS_CLOSED");
+  const shop2 = s.shops.find((x) => dist(pos3, x.position) <= Math.max(3, x.radius));
+  if (!shop2) throw new RpcError("NOT_AT_SHOP");
+  return shop2;
+}
+function pricesOf(s) {
+  const { performancePercent, performanceMin, bodyBase, bodyStep, turboPercent, turboMin, xenon, paint, tint, repairPerPoint, repairMin } = s;
+  return { performancePercent, performanceMin, bodyBase, bodyStep, turboPercent, turboMin, xenon, paint, tint, repairPerPoint, repairMin };
+}
+async function pay2(characterId, amount, key, reason, metadata) {
+  if (amount <= 0) return;
+  const acc = await ensureAccount("PLAYER", characterId, "bank");
+  const sink = await systemAccount("SINK");
+  const r = await post({
+    idempotencyKey: key,
+    reason,
+    origin: "fw-core:customs",
+    actorCharacterId: characterId,
+    postings: [{ accountId: acc, amount: -amount }, { accountId: sink, amount }],
+    metadata
+  });
+  if (!r.ok) throw new RpcError(r.error === "DB_ERROR" ? "INTERNAL_ERROR" : r.error);
+  pushBalances(characterId);
+}
+async function open2(src, characterId) {
+  const d = await drivenOwned(src, characterId);
+  const shop2 = shopAt(d.pos);
+  const s = settings9();
+  const price2 = vehiclePrice(d.row.model);
+  const balances2 = await balances(characterId);
+  return {
+    shop: shop2.label,
+    vehicleId: d.row.id,
+    model: d.row.model,
+    plate: d.row.plate,
+    vehiclePrice: price2,
+    props: d.props,
+    prices: pricesOf(s),
+    slots: MOD_SLOTS,
+    repair: repairCost(healthOf(d.ent), pricesOf(s)),
+    bank: balances2.bank
+  };
+}
+async function buy4(src, characterId, requested, requestId2) {
+  const w = validateRequested(requested);
+  if (!w.ok) throw new RpcError(w.error);
+  const first = await drivenOwned(src, characterId);
+  return lock.run(`veh:${first.row.id}`, async () => {
+    const d = await drivenOwned(src, characterId);
+    const shop2 = shopAt(d.pos);
+    const q = quote(d.props, w.value, vehiclePrice(d.row.model), pricesOf(settings9()));
+    await pay2(characterId, q.cost, `customs.buy:${characterId}:${requestId2}`, "vehicle.customs", { vehicleId: d.row.id, lines: q.lines.length });
+    await saveProps(d.row.id, q.next);
+    publishProps(d.ent, q.next);
+    audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.customs", targetType: "VEHICLE", targetId: d.row.id, details: { shop: shop2.id, cost: q.cost, lines: q.lines.map((l) => l.key) } });
+    return { cost: q.cost, lines: q.lines };
+  });
+}
+async function repair2(src, characterId, requestId2) {
+  const first = await drivenOwned(src, characterId);
+  return lock.run(`veh:${first.row.id}`, async () => {
+    const d = await drivenOwned(src, characterId);
+    const shop2 = shopAt(d.pos);
+    const cost = repairCost(healthOf(d.ent), pricesOf(settings9()));
+    if (cost === 0) throw new RpcError("NOTHING_TO_REPAIR");
+    await pay2(characterId, cost, `customs.repair:${characterId}:${requestId2}`, "vehicle.repair", { vehicleId: d.row.id });
+    const next = { ...d.props, health: null };
+    await saveProps(d.row.id, next);
+    publishProps(d.ent, next, true);
+    audit({ actorType: "PLAYER", actorId: characterId, action: "vehicle.repair", targetType: "VEHICLE", targetId: d.row.id, details: { shop: shop2.id, cost } });
+    return { cost };
+  });
+}
+
+// src/server/services/phone.ts
+var log23 = logger("phone");
+var TRANSIT_TTL = 2e4;
+var MAX_TRANSFER = 5e4;
+var pending = [];
+var transit = () => ensureAccount("ESCROW", 0, "phone_transfer");
+async function bankOf(characterId) {
+  return ensureAccount("PLAYER", characterId, "bank");
+}
+async function refund(p) {
+  const i = pending.indexOf(p);
+  if (i < 0) return;
+  pending.splice(i, 1);
+  const r = await post({
+    idempotencyKey: `phone.refund:${p.id}`,
+    reason: "phone.transfer.refund",
+    origin: "fw-core:phone",
+    actorCharacterId: p.from,
+    postings: [{ accountId: await transit(), amount: -p.amount }, { accountId: await bankOf(p.from), amount: p.amount }]
+  });
+  if (!r.ok) log23.error("phone refund failed", { id: p.id, error: r.error });
+  pushBalances(p.from);
+}
+async function debit(src, amount) {
+  const from = characterOf2(src);
+  if (!from || !Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_TRANSFER) return false;
+  const p = { id: ulid(Date.now()), from, amount, at: Date.now() };
+  const r = await post({
+    idempotencyKey: `phone.debit:${p.id}`,
+    reason: "phone.transfer.out",
+    origin: "fw-core:phone",
+    actorCharacterId: from,
+    postings: [{ accountId: await bankOf(from), amount: -amount }, { accountId: await transit(), amount }]
+  });
+  if (!r.ok) return false;
+  pending.push(p);
+  pushBalances(from);
+  setTimeout(() => {
+    void refund(p);
+  }, TRANSIT_TTL);
+  return true;
+}
+async function credit(to, amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+  const now = Date.now();
+  const p = pending.find((x) => x.amount === amount && x.from !== to && now - x.at < TRANSIT_TTL);
+  if (!p) {
+    log23.warn("phone credit refused (no matching debit)", { to, amount });
+    return false;
+  }
+  pending.splice(pending.indexOf(p), 1);
+  const r = await post({
+    idempotencyKey: `phone.credit:${p.id}`,
+    reason: "phone.transfer.in",
+    origin: "fw-core:phone",
+    actorCharacterId: p.from,
+    postings: [{ accountId: await transit(), amount: -amount }, { accountId: await bankOf(to), amount }],
+    metadata: { from: p.from }
+  });
+  if (!r.ok) {
+    pending.push(p);
+    return false;
+  }
+  pushBalances(to);
+  audit({ actorType: "PLAYER", actorId: p.from, action: "phone.transfer", targetType: "CHARACTER", targetId: to, details: { amount } });
+  return true;
+}
+var LOCATION = { stored: "Au garage", out: "Sorti", destroyed: "D\xE9truit (assurance)", impounded: "Fourri\xE8re", delivering: "En livraison" };
+async function garage(src) {
+  const characterId = characterOf2(src);
+  if (!characterId) return [];
+  const list6 = await list2(characterId);
+  return list6.map((v) => ({ plate: v.plate, type: "car", model: v.model, location: LOCATION[v.status] ?? v.status, impounded: v.status === "impounded" || v.status === "destroyed" }));
+}
+async function crewPhone(characterId) {
+  const i = await info(characterId);
+  if (!i) return null;
+  const ctx = await loadMemberContext(characterId);
+  const crew = i.crew;
+  const xpRow = await db.single("SELECT xp FROM crews WHERE id = ?", [crew.id]);
+  const prog = progressOf(Number((xpRow == null ? void 0 : xpRow.xp) ?? 0), crewCurve());
+  const roleName = new Map(i.roles.map((r) => [r.id, r.name]));
+  const canView = !!(ctx == null ? void 0 : ctx.can("bank.view"));
+  return {
+    name: crew.name,
+    tag: crew.tag,
+    color: crew.colorPrimary,
+    level: prog.level,
+    percent: prog.percent,
+    activeNow: i.activeNow,
+    bank: canView ? await balance(await crewAccount(crew.id)) : null,
+    canDeposit: !!(ctx == null ? void 0 : ctx.can("bank.deposit")),
+    canWithdraw: !!(ctx == null ? void 0 : ctx.can("bank.withdraw")),
+    members: i.members.map((m) => ({ id: m.characterId, name: `${m.firstName} ${m.lastName}`, role: roleName.get(m.roleId) ?? "", online: m.online, me: m.characterId === characterId })).sort((a, b) => Number(b.online) - Number(a.online))
+  };
+}
+on("fw:phone:op", (op, a, b, cb) => {
+  const reply2 = (v) => {
+    try {
+      cb(v);
+    } catch (e) {
+      log23.error("phone callback failed", String(e));
+    }
+  };
+  const run = async () => {
+    switch (op) {
+      case "balance": {
+        const c = characterOf2(Number(a));
+        return c ? balance(await bankOf(c)) : 0;
+      }
+      case "debit":
+        return debit(Number(a), Math.floor(Number(b)));
+      case "credit": {
+        const c = characterOf2(Number(a));
+        return c ? credit(c, Math.floor(Number(b))) : false;
+      }
+      case "creditOffline": {
+        const m = /^char:(\d+)$/.exec(String(a));
+        return m ? credit(Number(m[1]), Math.floor(Number(b))) : false;
+      }
+      case "vehicles":
+        return garage(Number(a));
+      default:
+        throw new RpcError("UNKNOWN_OP");
+    }
+  };
+  run().then(reply2).catch((e) => {
+    log23.error("phone op failed", { op, err: String(e) });
+    reply2(op === "vehicles" ? [] : false);
+  });
+});
+
 // src/server/services/staffCommands.ts
-var log23 = logger("staff-cmd");
+var log24 = logger("staff-cmd");
 var reply = (src, ok2, text) => emitNet("fw:staff:reply", src, { ok: ok2, text });
 var ERRORS = {
   NO_PERMISSION: "Permission insuffisante.",
@@ -6559,18 +7970,19 @@ var ERRORS = {
   NOT_FOUND: "Aucune position enregistr\xE9e.",
   TOO_HEAVY: "Inventaire trop lourd."
 };
-var int2 = (v) => {
+var int3 = (v) => {
   const n = Number(v);
   return Number.isInteger(n) ? n : NaN;
 };
 var num2 = (v) => Number(String(v ?? "").replace(",", "."));
 function who(src, v) {
   if (v === void 0 || v === "me") return src;
-  const n = int2(v);
+  const n = int3(v);
   if (!Number.isInteger(n) || !get(n)) throw new RpcError("TARGET_OFFLINE");
   return n;
 }
 var COMMANDS = {
+  braquagesolo: { perm: "tools.heistbypass", usage: "/braquagesolo", help: "Gros braquages : seul, sans niveau ni recharge (tests)", run: (src) => toggleBypass(src) ? "Mode test des braquages ACTIV\xC9 : joueurs minimum, niveau et recharge ignor\xE9s pour vous." : "Mode test des braquages d\xE9sactiv\xE9." },
   car: { perm: "vehicles.spawn", usage: "/car <mod\xE8le>", help: "V\xE9hicule temporaire", run: async (src, a) => {
     if (!a[0] || !/^[a-z0-9_]{2,30}$/i.test(a[0])) return "Utilisation : /car <mod\xE8le>";
     await spawnCar(src, a[0].toLowerCase());
@@ -6647,7 +8059,7 @@ var COMMANDS = {
     return "Message envoy\xE9.";
   } },
   jail: { perm: "players.jail", usage: "/jail <id> <minutes> <raison>", help: "Mettre en prison", run: async (src, a) => {
-    const minutes = int2(a[1]);
+    const minutes = int3(a[1]);
     const reason = a.slice(2).join(" ");
     if (!(minutes >= 1 && minutes <= 600) || reason.length < 3) return "Utilisation : /jail <id> <minutes> <raison>";
     await staffJail(src, who(src, a[0]), minutes, reason);
@@ -6660,7 +8072,7 @@ var COMMANDS = {
   giveitem: { perm: "items.give", usage: "/giveitem <id> <item> [quantit\xE9]", help: "Donner un item", run: async (src, a) => {
     var _a;
     const t = who(src, a[0]);
-    const count = Math.min(1e3, Math.max(1, int2(a[2]) || 1));
+    const count = Math.min(1e3, Math.max(1, int3(a[2]) || 1));
     if (!a[1]) return "Utilisation : /giveitem <id> <item> [quantit\xE9]";
     const c = (_a = get(t)) == null ? void 0 : _a.characterId;
     if (!c) throw new RpcError("NO_CHARACTER");
@@ -6670,14 +8082,14 @@ var COMMANDS = {
   clearinventory: { perm: "players.inventory", usage: "/clearinventory <id>", help: "Vider l\u2019inventaire (contenu gard\xE9 dans les logs)", run: async (src, a) => {
     var _a;
     const t = who(src, a[0]);
-    target(src, t);
+    target2(src, t);
     const c = (_a = get(t)) == null ? void 0 : _a.characterId;
     if (!c) throw new RpcError("NO_CHARACTER");
     return `Inventaire vid\xE9 (${(await clearInventory(src, c)).removed} cases).`;
   } },
   givemoney: { perm: "money.give", usage: "/givemoney <id> <cash|bank> <montant>", help: "Cr\xE9diter / d\xE9biter", run: async (src, a) => {
     const account = a[1] === "bank" ? "bank" : a[1] === "cash" ? "cash" : null;
-    const amount = int2(a[2]);
+    const amount = int3(a[2]);
     if (!account || !Number.isInteger(amount) || amount === 0) return "Utilisation : /givemoney <id> <cash|bank> <montant>";
     await adjustMoney(src, who(src, a[0]), account, amount, `cmd:${src}:${Date.now()}`);
     return `Ajustement de ${amount} $ (${account}).`;
@@ -6694,8 +8106,8 @@ var COMMANDS = {
     return `M\xE9t\xE9o : ${a[0].toUpperCase()}.`;
   } },
   time: { perm: "world.control", usage: "/time <heure> [minute]", help: "Heure du jeu", run: async (src, a) => {
-    const h = int2(a[0]);
-    const m = a[1] === void 0 ? 0 : int2(a[1]);
+    const h = int3(a[0]);
+    const m = a[1] === void 0 ? 0 : int3(a[1]);
     if (!(h >= 0 && h <= 23) || !(m >= 0 && m <= 59)) return "Utilisation : /time <0-23> [0-59]";
     await setTime(src, h, m);
     return `Heure : ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}.`;
@@ -6713,12 +8125,12 @@ function register2() {
       if (!has(src, c.perm)) return reply(src, false, ERRORS.NO_PERMISSION);
       Promise.resolve().then(() => c.run(src, args)).then((text) => reply(src, true, text)).catch((e) => {
         const code = e instanceof RpcError ? e.code : "INTERNAL_ERROR";
-        if (!(e instanceof RpcError)) log23.error("command failed", { name, err: String(e) });
+        if (!(e instanceof RpcError)) log24.error("command failed", { name, err: String(e) });
         reply(src, false, ERRORS[code] ?? `Erreur : ${code}`);
       });
     }, false);
   }
-  log23.info("staff commands registered", { count: Object.keys(COMMANDS).length });
+  log24.info("staff commands registered", { count: Object.keys(COMMANDS).length });
 }
 
 // src/server/services/identity.ts
@@ -6786,7 +8198,7 @@ var identity_default = {
 };
 
 // src/server/main.ts
-var log24 = logger("main");
+var log25 = logger("main");
 var pendingByLicense = /* @__PURE__ */ new Map();
 var PENDING_TTL_MS = 5 * 6e4;
 var PRIVATE_BUCKET_BASE = 1e5;
@@ -6812,7 +8224,7 @@ on("playerConnecting", (_name, _setKick, deferrals) => {
     deferrals.handover({ fw: { displayName: identity_default.displayName, tagline: screen3.tagline || identity_default.tagline, shortName: identity_default.shortName, screen: screen3 } });
     deferrals.done();
   })().catch((e) => {
-    log24.error("connecting failed", e);
+    log25.error("connecting failed", e);
     deferrals.done("Erreur serveur temporaire, r\xE9essayez.");
   });
 });
@@ -6820,14 +8232,14 @@ on("playerJoining", async () => {
   const src = Number(source);
   const ids = readIdentifiers(String(src));
   const lic = ids.license2 ?? ids.license;
-  const pending = lic ? pendingByLicense.get(lic) : void 0;
-  if (!lic || !pending) return DropPlayer(String(src), "Session invalide, reconnectez-vous.");
+  const pending2 = lic ? pendingByLicense.get(lic) : void 0;
+  if (!lic || !pending2) return DropPlayer(String(src), "Session invalide, reconnectez-vous.");
   pendingByLicense.delete(lic);
-  for (const s of all()) if (s.accountId === pending.accountId && s.src !== src) DropPlayer(String(s.src), "Connexion depuis un autre client.");
-  const sessionId = await db.insert("INSERT INTO game_sessions (account_id, ip_hash) VALUES (?, ?)", [pending.accountId, config.ipSalt ? ipHash(String(src), config.ipSalt) : null]);
-  await db.query("UPDATE user_accounts SET last_seen_at = UTC_TIMESTAMP(3) WHERE id = ?", [pending.accountId]);
-  open(src, pending.accountId, sessionId);
-  await load(src).catch((e) => log24.warn("staff load failed", String(e)));
+  for (const s of all()) if (s.accountId === pending2.accountId && s.src !== src) DropPlayer(String(s.src), "Connexion depuis un autre client.");
+  const sessionId = await db.insert("INSERT INTO game_sessions (account_id, ip_hash) VALUES (?, ?)", [pending2.accountId, config.ipSalt ? ipHash(String(src), config.ipSalt) : null]);
+  await db.query("UPDATE user_accounts SET last_seen_at = UTC_TIMESTAMP(3) WHERE id = ?", [pending2.accountId]);
+  open(src, pending2.accountId, sessionId);
+  await load(src).catch((e) => log25.warn("staff load failed", String(e)));
   SetPlayerRoutingBucket(String(src), PRIVATE_BUCKET_BASE + src);
 });
 on("playerDropped", async (reason) => {
@@ -6850,8 +8262,8 @@ on("playerDropped", async (reason) => {
   }
 });
 var NAME = str({ min: 2, max: 32, trim: true, pattern: /^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/ });
-var id = () => int({ min: 1, max: Number.MAX_SAFE_INTEGER });
-var serverId = () => int({ min: 1, max: 65535 });
+var id = () => int2({ min: 1, max: Number.MAX_SAFE_INTEGER });
+var serverId = () => int2({ min: 1, max: 65535 });
 var empty = obj({});
 var slow = { capacity: 3, refillPerSec: 0.2 };
 var money_ = { capacity: 5, refillPerSec: 0.5 };
@@ -6931,7 +8343,7 @@ register("crew.radial", { schema: empty }, (ctx) => radial(ctx.characterId));
 register("crew.screen", { schema: empty, rate: slow }, (ctx) => screen2(ctx.characterId));
 register(
   "crew.settings",
-  { schema: obj({ color: int({ min: 0, max: 50 }), devise: str({ min: 0, max: 200, trim: true }) }), rate: slow },
+  { schema: obj({ color: int2({ min: 0, max: 50 }), devise: str({ min: 0, max: 200, trim: true }) }), rate: slow },
   (ctx, p) => updateSettings(ctx.characterId, p.color, p.devise)
 );
 register(
@@ -6946,6 +8358,7 @@ register(
   (ctx, p) => createFromScreen(ctx.characterId, p.name, p.label, p.color, p.devise, p.requestId, ctx.now)
 );
 register("crew.inviteNearest", { schema: obj({ target: serverId() }), rate: slow }, (ctx, p) => inviteNearest(ctx.src, ctx.characterId, p.target, ctx.now));
+register("crew.phone", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => crewPhone(ctx.characterId));
 register("crew.bank", { schema: empty }, (ctx) => crewBalance(ctx.characterId));
 register(
   "crew.deposit",
@@ -6965,27 +8378,27 @@ register(
 );
 var REASON = str({ min: 3, max: 200, trim: true });
 var staffRate = { capacity: 10, refillPerSec: 1 };
-var target2 = obj({ target: serverId() });
+var target3 = obj({ target: serverId() });
 register("staff.me", { schema: empty, requireCharacter: false }, (ctx) => me(ctx.src));
 register("staff.players", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => players(ctx.src));
 register("staff.sanctions", { schema: obj({ accountId: id() }), requireCharacter: false, rate: staffRate }, (ctx, p) => sanctionsOf(ctx.src, p.accountId));
-register("staff.goto", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => goto(ctx.src, p.target));
-register("staff.bring", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => bring(ctx.src, p.target));
+register("staff.goto", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => goto(ctx.src, p.target));
+register("staff.bring", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => bring(ctx.src, p.target));
 register("staff.freeze", { schema: obj({ target: serverId(), frozen: bool() }), requireCharacter: false, rate: staffRate }, (ctx, p) => freeze(ctx.src, p.target, p.frozen));
-register("staff.heal", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => heal(ctx.src, p.target));
-register("staff.spectate", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => spectate(ctx.src, p.target));
+register("staff.heal", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => heal(ctx.src, p.target));
+register("staff.spectate", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => spectate(ctx.src, p.target));
 register("staff.stopSpectate", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => stopSpectate(ctx.src));
 register("staff.kick", { schema: obj({ target: serverId(), reason: REASON }), requireCharacter: false, rate: staffRate }, (ctx, p) => kick2(ctx.src, p.target, p.reason));
 register("staff.warn", { schema: obj({ target: serverId(), reason: REASON }), requireCharacter: false, rate: staffRate }, (ctx, p) => warn(ctx.src, p.target, p.reason));
 register(
   "staff.ban",
-  { schema: obj({ accountId: id(), reason: REASON, hours: optional(int({ min: 1, max: 87600 })) }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ accountId: id(), reason: REASON, hours: optional(int2({ min: 1, max: 87600 })) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => ban(ctx.src, p.accountId, p.reason, p.hours ?? null, ctx.now)
 );
 register("staff.unban", { schema: obj({ sanctionId: id() }), requireCharacter: false, rate: staffRate }, (ctx, p) => unban(ctx.src, p.sanctionId));
 register(
   "staff.money",
-  { schema: obj({ target: serverId(), account: literal("cash", "bank"), amount: int({ min: -1e7, max: 1e7 }), requestId: requestId() }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ target: serverId(), account: literal("cash", "bank"), amount: int2({ min: -1e7, max: 1e7 }), requestId: requestId() }), requireCharacter: false, rate: staffRate },
   (ctx, p) => adjustMoney(ctx.src, p.target, p.account, p.amount, p.requestId)
 );
 register("staff.announce", { schema: obj({ message: str({ min: 3, max: 300, trim: true }) }), requireCharacter: false, rate: { capacity: 2, refillPerSec: 0.05 } }, (ctx, p) => announce(ctx.src, p.message));
@@ -6999,7 +8412,7 @@ var KEY = str({ min: 2, max: 40, pattern: /^[a-zA-Z]+$/ });
 register("gestion.modules", { schema: empty, requireCharacter: false, rate: gRate }, (ctx) => forStaff(ctx.src));
 register(
   "gestion.save",
-  { schema: obj({ key: KEY, value: json({ maxBytes: 2e5 }), version: int({ min: 0, max: 1e9 }) }), requireCharacter: false, rate: { capacity: 5, refillPerSec: 0.5 } },
+  { schema: obj({ key: KEY, value: json({ maxBytes: 2e5 }), version: int2({ min: 0, max: 1e9 }) }), requireCharacter: false, rate: { capacity: 5, refillPerSec: 0.5 } },
   (ctx, p) => save(ctx.src, p.key, p.value, p.version)
 );
 register("gestion.history", { schema: obj({ key: KEY }), requireCharacter: false, rate: gRate }, (ctx, p) => history4(ctx.src, p.key));
@@ -7008,7 +8421,7 @@ register("gestion.roleSave", {
   schema: obj({
     id: optional(id()),
     name: str({ min: 2, max: 32, trim: true }),
-    rank: int({ min: 1, max: 999 }),
+    rank: int2({ min: 1, max: 999 }),
     color: str({ min: 7, max: 7, pattern: /^#[0-9a-fA-F]{6}$/ }),
     discordRoleId: optional(str({ min: 17, max: 20, pattern: /^\d+$/ })),
     permissions: array(str({ min: 1, max: 40 }), { max: 64 })
@@ -7025,7 +8438,7 @@ register(
 );
 register(
   "gestion.scheduleRestart",
-  { schema: obj({ minutes: optional(int({ min: 1, max: 120 })) }), requireCharacter: false, rate: { capacity: 2, refillPerSec: 0.05 } },
+  { schema: obj({ minutes: optional(int2({ min: 1, max: 120 })) }), requireCharacter: false, rate: { capacity: 2, refillPerSec: 0.05 } },
   (ctx, p) => scheduleRestart(ctx.src, p.minutes ?? null)
 );
 var SITE = str({ min: 3, max: 40, pattern: /^[a-z0-9-]+$/ });
@@ -7033,13 +8446,13 @@ var robRate = { capacity: 6, refillPerSec: 0.5 };
 register("robbery.start", { schema: obj({ siteId: SITE }), rate: robRate }, (ctx, p) => startRobbery(ctx.src, ctx.characterId, p.siteId, ctx.now));
 register(
   "robbery.lootBegin",
-  { schema: obj({ siteId: SITE, point: int({ min: 0, max: 8 }) }), rate: robRate },
-  (ctx, p) => lootBegin(ctx.src, ctx.characterId, p.siteId, p.point, ctx.now)
+  { schema: obj({ siteId: SITE, point: int2({ min: 0, max: 8 }) }), rate: robRate },
+  (ctx, p) => lootBegin2(ctx.src, ctx.characterId, p.siteId, p.point, ctx.now)
 );
 register(
   "robbery.lootFinish",
-  { schema: obj({ siteId: SITE, point: int({ min: 0, max: 8 }) }), rate: robRate },
-  (ctx, p) => lootFinish(ctx.src, ctx.characterId, p.siteId, p.point, ctx.now)
+  { schema: obj({ siteId: SITE, point: int2({ min: 0, max: 8 }) }), rate: robRate },
+  (ctx, p) => lootFinish2(ctx.src, ctx.characterId, p.siteId, p.point, ctx.now)
 );
 var RUN = str({ min: 26, max: 26, pattern: /^[0-9A-HJKMNP-TV-Z]{26}$/ });
 var misRate = { capacity: 8, refillPerSec: 0.5 };
@@ -7047,6 +8460,9 @@ register("mission.start", { schema: obj({ missionId: SITE }), rate: misRate }, (
 register("mission.arrive", { schema: obj({ runId: RUN }), rate: misRate }, (ctx, p) => stepArrive(ctx.src, ctx.characterId, p.runId, ctx.now));
 register("mission.interactBegin", { schema: obj({ runId: RUN }), rate: misRate }, (ctx, p) => stepInteractBegin(ctx.src, ctx.characterId, p.runId, ctx.now));
 register("mission.interactFinish", { schema: obj({ runId: RUN }), rate: misRate }, (ctx, p) => stepInteractFinish(ctx.src, ctx.characterId, p.runId, ctx.now));
+register("mission.lootBegin", { schema: obj({ runId: RUN, point: int2({ min: 0, max: 29 }) }), rate: misRate }, (ctx, p) => stepLootBegin(ctx.src, ctx.characterId, p.runId, p.point, ctx.now));
+register("mission.lootFinish", { schema: obj({ runId: RUN, point: int2({ min: 0, max: 29 }) }), rate: misRate }, (ctx, p) => stepLootFinish(ctx.src, ctx.characterId, p.runId, p.point, ctx.now));
+register("mission.alarm", { schema: obj({ runId: RUN }), rate: { capacity: 2, refillPerSec: 0.1 } }, (ctx, p) => stepAlarm(ctx.src, ctx.characterId, p.runId));
 register("mission.abandon", { schema: obj({ runId: RUN }), rate: misRate }, (ctx, p) => abandon(ctx.characterId, p.runId, ctx.now));
 register("mission.current", { schema: empty, rate: misRate }, (ctx) => myRun(ctx.characterId));
 var vehRate = { capacity: 8, refillPerSec: 0.5 };
@@ -7054,8 +8470,13 @@ register("vehicle.list", { schema: empty, rate: vehRate }, (ctx) => list2(ctx.ch
 register("vehicle.catalogue", { schema: empty, rate: vehRate }, () => catalogue());
 register(
   "vehicle.buy",
-  { schema: obj({ model: str({ min: 2, max: 30, pattern: /^[a-z0-9_]+$/ }), payWith: literal("bank", "crew"), requestId: requestId() }), rate: { capacity: 3, refillPerSec: 0.1 } },
-  (ctx, p) => buy(ctx.src, ctx.characterId, p.model, p.payWith, p.requestId, ctx.now)
+  { schema: obj({ model: str({ min: 2, max: 30, pattern: /^[a-z0-9_]+$/ }), payWith: literal("bank", "crew"), requestId: requestId(), deliver: optional(bool()) }), rate: { capacity: 3, refillPerSec: 0.1 } },
+  (ctx, p) => buy(ctx.src, ctx.characterId, p.model, p.payWith, p.requestId, ctx.now, p.deliver === true)
+);
+register(
+  "vehicle.tryCheck",
+  { schema: empty, rate: vehRate },
+  (ctx) => tryCheck(ctx.src, levelOf(ctx.src), myRun(ctx.characterId) !== null)
 );
 register(
   "vehicle.takeOut",
@@ -7065,48 +8486,71 @@ register(
 register("vehicle.store", { schema: empty, rate: vehRate }, (ctx) => store(ctx.src, ctx.characterId));
 register(
   "vehicle.lock",
-  { schema: obj({ netId: int({ min: 1, max: 65535 }) }), rate: { capacity: 6, refillPerSec: 1 } },
+  { schema: obj({ netId: int2({ min: 1, max: 65535 }) }), rate: { capacity: 6, refillPerSec: 1 } },
   (ctx, p) => toggleLock(ctx.src, ctx.characterId, p.netId)
 );
+var V3 = obj({ x: num({ min: -1e4, max: 1e4 }), y: num({ min: -1e4, max: 1e4 }), z: num({ min: -500, max: 3e3 }), w: optional(num({ min: -720, max: 720 })) });
+register(
+  "vehicle.deliver",
+  { schema: obj({ vehicleId: id(), at: V3, requestId: requestId() }), rate: { capacity: 2, refillPerSec: 0.1 } },
+  (ctx, p) => deliver(ctx.src, ctx.characterId, p.vehicleId, p.at, p.requestId, ctx.now)
+);
+register("vehicle.locate", { schema: obj({ vehicleId: id() }), rate: vehRate }, (ctx, p) => locate(ctx.characterId, p.vehicleId));
+register(
+  "vehicle.insurance",
+  { schema: obj({ vehicleId: id(), requestId: requestId() }), rate: { capacity: 3, refillPerSec: 0.2 } },
+  (ctx, p) => claimInsurance(ctx.characterId, p.vehicleId, p.requestId)
+);
+register("customs.open", { schema: empty, rate: vehRate }, (ctx) => open2(ctx.src, ctx.characterId));
+register(
+  "customs.buy",
+  { schema: obj({ props: json({ maxBytes: 2e3 }), requestId: requestId() }), rate: { capacity: 4, refillPerSec: 0.3 } },
+  (ctx, p) => buy4(ctx.src, ctx.characterId, p.props, p.requestId)
+);
+register(
+  "customs.repair",
+  { schema: obj({ requestId: requestId() }), rate: { capacity: 3, refillPerSec: 0.2 } },
+  (ctx, p) => repair2(ctx.src, ctx.characterId, p.requestId)
+);
 var CAT = literal("items", "weapons", "clothes", "keys");
-var POS = obj({ x: int({ min: 0, max: 3 }), y: int({ min: 0, max: 500 }) });
+var POS = obj({ x: int2({ min: 0, max: 3 }), y: int2({ min: 0, max: 500 }) });
 var invRate = { capacity: 20, refillPerSec: 4 };
 register("inventory.get", { schema: empty, rate: invRate }, (ctx) => view(ctx.characterId));
 register("inventory.move", { schema: obj({ category: CAT, from: POS, to: POS }), rate: invRate }, (ctx, p) => moveItem(ctx.characterId, p.category, p.from, p.to));
 register(
   "inventory.split",
-  { schema: obj({ category: CAT, from: POS, count: int({ min: 1, max: 1e5 }) }), rate: invRate },
+  { schema: obj({ category: CAT, from: POS, count: int2({ min: 1, max: 1e5 }) }), rate: invRate },
   (ctx, p) => splitItem(ctx.characterId, p.category, p.from, p.count)
 );
 register("inventory.use", { schema: obj({ category: CAT, at: POS }), rate: { capacity: 4, refillPerSec: 1 } }, (ctx, p) => useItem(ctx.src, ctx.characterId, p.category, p.at));
 register(
   "inventory.give",
-  { schema: obj({ target: serverId(), category: CAT, at: POS, count: int({ min: 1, max: 1e5 }) }), rate: { capacity: 4, refillPerSec: 0.5 } },
+  { schema: obj({ target: serverId(), category: CAT, at: POS, count: int2({ min: 1, max: 1e5 }) }), rate: { capacity: 4, refillPerSec: 0.5 } },
   (ctx, p) => give(ctx.src, ctx.characterId, p.target, p.category, p.at, p.count)
 );
-register("inventory.syncAmmo", { schema: obj({ ammo: int({ min: 0, max: 9999 }) }), rate: { capacity: 4, refillPerSec: 1 } }, (ctx, p) => syncAmmo(ctx.src, ctx.characterId, p.ammo));
-register("inventory.trunk", { schema: obj({ netId: int({ min: 1, max: 2e9 }) }), rate: invRate }, (ctx, p) => openTrunk(ctx.src, ctx.characterId, p.netId));
+register("inventory.syncAmmo", { schema: obj({ ammo: int2({ min: 0, max: 9999 }) }), rate: { capacity: 4, refillPerSec: 1 } }, (ctx, p) => syncAmmo(ctx.src, ctx.characterId, p.ammo));
+register("inventory.trunk", { schema: obj({ netId: int2({ min: 1, max: 2e9 }) }), rate: invRate }, (ctx, p) => openTrunk(ctx.src, ctx.characterId, p.netId));
 register("inventory.closeTarget", { schema: empty, rate: invRate }, (ctx) => closeTarget(ctx.src));
 register(
   "inventory.transfer",
-  { schema: obj({ from: literal("inventory", "target"), category: CAT, at: POS, count: int({ min: 1, max: 1e5 }) }), rate: invRate },
+  { schema: obj({ from: literal("inventory", "target"), category: CAT, at: POS, count: int2({ min: 1, max: 1e5 }) }), rate: invRate },
   (ctx, p) => transfer2(ctx.src, ctx.characterId, p.from, p.category, p.at, p.count)
 );
 register("inventory.moveTarget", { schema: obj({ category: CAT, from: POS, to: POS }), rate: invRate }, (ctx, p) => moveInTarget(ctx.src, ctx.characterId, p.category, p.from, p.to));
 register("inventory.reload", { schema: empty, rate: { capacity: 3, refillPerSec: 1 } }, (ctx) => reload(ctx.src, ctx.characterId));
 register("jail.state", { schema: empty, rate: { capacity: 5, refillPerSec: 1 } }, (ctx) => state2(ctx.src));
 register("jail.surrender", { schema: obj({ up: bool() }), rate: { capacity: 6, refillPerSec: 1 } }, (ctx, p) => setSurrender(ctx.src, p.up));
-register("jail.workBegin", { schema: obj({ point: int({ min: 0, max: 20 }) }), rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => workBegin(ctx.src, p.point));
+register("jail.workBegin", { schema: obj({ point: int2({ min: 0, max: 20 }) }), rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx, p) => workBegin(ctx.src, p.point));
 register("jail.workFinish", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => workFinish(ctx.src));
 register("jail.escapeBegin", { schema: empty, rate: { capacity: 3, refillPerSec: 0.2 } }, (ctx) => escapeBegin(ctx.src));
 register("jail.escapeFinish", { schema: empty, rate: { capacity: 3, refillPerSec: 0.2 } }, (ctx) => escapeFinish(ctx.src));
 register("jail.escapeCancel", { schema: empty, rate: { capacity: 3, refillPerSec: 0.5 } }, (ctx) => escapeCancel(ctx.src));
 register(
   "staff.jail",
-  { schema: obj({ target: serverId(), minutes: int({ min: 1, max: 600 }), reason: REASON }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ target: serverId(), minutes: int2({ min: 1, max: 600 }), reason: REASON }), requireCharacter: false, rate: staffRate },
   (ctx, p) => staffJail(ctx.src, p.target, p.minutes, p.reason)
 );
-register("staff.unjail", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => staffUnjail(ctx.src, p.target));
+register("staff.unjail", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => staffUnjail(ctx.src, p.target));
 var OWNED = obj({ ownedId: id() });
 register("property.mine", { schema: empty, rate: { capacity: 6, refillPerSec: 1 } }, (ctx) => mine(ctx.characterId));
 var CUSTOM = obj({ style: optional(str({ min: 2, max: 30 })), upgrades: array(str({ min: 2, max: 30 }), { max: 8 }) });
@@ -7130,17 +8574,28 @@ register("board.launch", { schema: obj({ missionId: str({ min: 3, max: 40 }) }),
 register("heist.board", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => board(ctx.src, ctx.characterId, ctx.now));
 register(
   "heist.launch",
-  { schema: obj({ heistId: str({ min: 3, max: 40 }), missionId: str({ min: 3, max: 40 }) }), rate: { capacity: 3, refillPerSec: 0.2 } },
-  (ctx, p) => launch(ctx.src, ctx.characterId, p.heistId, p.missionId, ctx.now)
+  { schema: obj({ heistId: str({ min: 3, max: 40 }), missionId: str({ min: 3, max: 40 }), cuts: optional(json({ maxBytes: 400 })) }), rate: { capacity: 3, refillPerSec: 0.2 } },
+  (ctx, p) => launch(ctx.src, ctx.characterId, p.heistId, p.missionId, ctx.now, p.cuts)
+);
+register("heist.phone", { schema: empty, rate: { capacity: 4, refillPerSec: 0.5 } }, (ctx) => phoneStatus(ctx.src, ctx.characterId, ctx.now));
+register(
+  "heist.setup",
+  { schema: obj({ heistId: str({ min: 3, max: 40 }), requestId: requestId() }), rate: { capacity: 3, refillPerSec: 0.2 } },
+  (ctx, p) => setup(ctx.src, ctx.characterId, p.heistId, p.requestId, ctx.now)
+);
+register(
+  "heist.approach",
+  { schema: obj({ heistId: str({ min: 3, max: 40 }), approach: literal("stealth", "subterfuge", "aggressive") }), rate: { capacity: 6, refillPerSec: 1 } },
+  (ctx, p) => chooseApproach(ctx.src, ctx.characterId, p.heistId, p.approach)
 );
 register("death.respawn", { schema: empty, rate: { capacity: 3, refillPerSec: 0.2 } }, (ctx) => respawn(ctx.src, ctx.characterId));
 register("death.state", { schema: empty, rate: { capacity: 5, refillPerSec: 1 } }, (ctx) => state3(ctx.src));
 register(
   "inventory.bind",
-  { schema: obj({ at: POS, slot: int({ min: 0, max: 5 }) }), rate: invRate },
+  { schema: obj({ at: POS, slot: int2({ min: 0, max: 5 }) }), rate: invRate },
   (ctx, p) => bind(ctx.characterId, p.at, p.slot === 0 ? null : p.slot)
 );
-register("inventory.shortcut", { schema: obj({ slot: int({ min: 1, max: 5 }) }), rate: { capacity: 4, refillPerSec: 2 } }, (ctx, p) => useShortcut(ctx.src, ctx.characterId, p.slot));
+register("inventory.shortcut", { schema: obj({ slot: int2({ min: 1, max: 5 }) }), rate: { capacity: 4, refillPerSec: 2 } }, (ctx, p) => useShortcut(ctx.src, ctx.characterId, p.slot));
 register(
   "inventory.label",
   { schema: obj({ category: CAT, at: POS, field: literal("renamed", "note"), value: str({ min: 0, max: 120, trim: true }) }), rate: invRate },
@@ -7148,14 +8603,14 @@ register(
 );
 register(
   "inventory.drop",
-  { schema: obj({ category: CAT, at: POS, count: int({ min: 1, max: 1e5 }) }), rate: { capacity: 4, refillPerSec: 0.5 } },
+  { schema: obj({ category: CAT, at: POS, count: int2({ min: 1, max: 1e5 }) }), rate: { capacity: 4, refillPerSec: 0.5 } },
   (ctx, p) => drop(ctx.src, ctx.characterId, p.category, p.at, p.count)
 );
 register("inventory.drops", { schema: empty, rate: { capacity: 3, refillPerSec: 0.2 } }, () => listDrops());
-register("inventory.pickup", { schema: obj({ id: int({ min: 1, max: 2e9 }) }), rate: { capacity: 4, refillPerSec: 1 } }, (ctx, p) => pickup(ctx.src, ctx.characterId, p.id));
+register("inventory.pickup", { schema: obj({ id: int2({ min: 1, max: 2e9 }) }), rate: { capacity: 4, refillPerSec: 1 } }, (ctx, p) => pickup(ctx.src, ctx.characterId, p.id));
 register(
   "clothes.buy",
-  { schema: obj({ category: str({ min: 2, max: 20 }), drawable: int({ min: -1, max: 1023 }), texture: int({ min: 0, max: 63 }), requestId: requestId() }), rate: { capacity: 6, refillPerSec: 0.5 } },
+  { schema: obj({ category: str({ min: 2, max: 20 }), drawable: int2({ min: -1, max: 1023 }), texture: int2({ min: 0, max: 63 }), requestId: requestId() }), rate: { capacity: 6, refillPerSec: 0.5 } },
   (ctx, p) => buy2(ctx.src, ctx.characterId, p.category, p.drawable, p.texture, p.requestId)
 );
 register(
@@ -7165,22 +8620,22 @@ register(
 );
 register("clothes.current", { schema: empty, rate: { capacity: 6, refillPerSec: 1 } }, (ctx) => current(ctx.characterId));
 var CHAR = obj({ characterId: id() });
-register("staff.details", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => playerDetails(ctx.src, p.target));
+register("staff.details", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => playerDetails(ctx.src, p.target));
 register("staff.message", { schema: obj({ target: serverId(), text: str({ min: 2, max: 300, trim: true }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => message(ctx.src, p.target, p.text));
-register("staff.return", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => returnPlayer(ctx.src, p.target));
-register("staff.slay", { schema: target2, requireCharacter: false, rate: staffRate }, (ctx, p) => slay(ctx.src, p.target));
+register("staff.return", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => returnPlayer(ctx.src, p.target));
+register("staff.slay", { schema: target3, requireCharacter: false, rate: staffRate }, (ctx, p) => slay(ctx.src, p.target));
 register("staff.positions", { schema: empty, requireCharacter: false, rate: { capacity: 4, refillPerSec: 1 } }, (ctx) => positions(ctx.src));
 register("staff.list", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => staffList(ctx.src));
 register("staff.inventory", { schema: CHAR, requireCharacter: false, rate: staffRate }, (ctx, p) => inventoryOf(ctx.src, p.characterId));
 register(
   "staff.removeItem",
-  { schema: obj({ characterId: id(), category: CAT, at: POS, count: int({ min: 1, max: 1e5 }) }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ characterId: id(), category: CAT, at: POS, count: int2({ min: 1, max: 1e5 }) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => removeItem(ctx.src, p.characterId, p.category, p.at, p.count)
 );
 register("staff.clearInventory", { schema: CHAR, requireCharacter: false, rate: staffRate }, (ctx, p) => clearInventory(ctx.src, p.characterId));
 register(
   "staff.giveItemTo",
-  { schema: obj({ characterId: id(), item: str({ min: 1, max: 50 }), count: int({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ characterId: id(), item: str({ min: 1, max: 50 }), count: int2({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => giveItemTo(ctx.src, p.characterId, p.item, p.count)
 );
 register("staff.itemCatalogue", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => itemCatalogue(ctx.src));
@@ -7192,7 +8647,7 @@ register(
 );
 register("staff.car", { schema: obj({ model: str({ min: 2, max: 30, pattern: /^[a-z0-9_]+$/ }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => spawnCar(ctx.src, p.model));
 register("staff.dv", { schema: obj({ radius: num({ min: 1, max: 50 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => deleteVehicles(ctx.src, p.radius));
-register("staff.deleteVehicle", { schema: obj({ netId: int({ min: 1, max: 65535 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => deleteVehicle(ctx.src, p.netId));
+register("staff.deleteVehicle", { schema: obj({ netId: int2({ min: 1, max: 65535 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => deleteVehicle(ctx.src, p.netId));
 register(
   "staff.tp",
   { schema: obj({ x: num({ min: -1e4, max: 1e4 }), y: num({ min: -1e4, max: 1e4 }), z: num({ min: -500, max: 3e3 }) }), requireCharacter: false, rate: staffRate },
@@ -7200,18 +8655,18 @@ register(
 );
 register("staff.repair", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => repair(ctx.src));
 register("staff.weather", { schema: obj({ weather: str({ min: 3, max: 20 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => setWeather(ctx.src, p.weather));
-register("staff.time", { schema: obj({ hour: int({ min: 0, max: 23 }), minute: int({ min: 0, max: 59 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => setTime(ctx.src, p.hour, p.minute));
+register("staff.time", { schema: obj({ hour: int2({ min: 0, max: 23 }), minute: int2({ min: 0, max: 59 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => setTime(ctx.src, p.hour, p.minute));
 register("staff.worldToggle", { schema: obj({ field: literal("freezeTime", "blackout") }), requireCharacter: false, rate: staffRate }, (ctx, p) => toggleWorld(ctx.src, p.field));
 register("staff.offline", { schema: obj({ query: str({ min: 1, max: 40, trim: true }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => searchOffline(ctx.src, p.query));
 register("staff.commands", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => available(ctx.src));
 register(
   "staff.giveItem",
-  { schema: obj({ target: serverId(), item: str({ min: 1, max: 50 }), count: int({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ target: serverId(), item: str({ min: 1, max: 50 }), count: int2({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => staffGive2(ctx.src, p.target, p.item, p.count)
 );
 register(
   "gestion.itemGiveSelf",
-  { schema: obj({ item: str({ min: 1, max: 50 }), count: int({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
+  { schema: obj({ item: str({ min: 1, max: 50 }), count: int2({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
   (ctx, p) => staffGive2(ctx.src, ctx.src, p.item, p.count)
 );
 register("gestion.logs", { schema: empty, requireCharacter: false, rate: gRate }, (ctx) => list3(ctx.src));
@@ -7220,12 +8675,12 @@ register("gestion.players", { schema: empty, requireCharacter: false, rate: gRat
 register("gestion.player", { schema: CHARID, requireCharacter: false, rate: gRate }, (ctx, p) => detail(ctx.src, p.characterId));
 register(
   "gestion.playerItemSet",
-  { schema: obj({ characterId: id(), slot: int({ min: 0, max: 1e6 }), count: int({ min: 0, max: 1e5 }) }), requireCharacter: false, rate: gRate },
+  { schema: obj({ characterId: id(), slot: int2({ min: 0, max: 1e6 }), count: int2({ min: 0, max: 1e5 }) }), requireCharacter: false, rate: gRate },
   (ctx, p) => setItemAmount(ctx.src, p.characterId, p.slot, p.count)
 );
 register(
   "gestion.playerBan",
-  { schema: obj({ characterId: id(), reason: REASON, hours: int({ min: 0, max: 87600 }) }), requireCharacter: false, rate: gRate },
+  { schema: obj({ characterId: id(), reason: REASON, hours: int2({ min: 0, max: 87600 }) }), requireCharacter: false, rate: gRate },
   (ctx, p) => ban2(ctx.src, p.characterId, p.reason, p.hours === 0 ? null : p.hours, ctx.now)
 );
 register("gestion.playerUnban", { schema: CHARID, requireCharacter: false, rate: gRate }, (ctx, p) => unban2(ctx.src, p.characterId));
@@ -7242,9 +8697,9 @@ register("gestion.crewSave", {
     color: str({ min: 7, max: 7 }),
     description: str({ min: 0, max: 1e3, trim: true }),
     logo: str({ min: 0, max: 255, trim: true }),
-    level: int({ min: 1, max: 1e3 }),
-    xp: int({ min: 0, max: 1e9 }),
-    reputation: int({ min: -1e6, max: 1e6 })
+    level: int2({ min: 1, max: 1e3 }),
+    xp: int2({ min: 0, max: 1e9 }),
+    reputation: int2({ min: -1e6, max: 1e6 })
   }),
   requireCharacter: false,
   rate: gRate
@@ -7271,8 +8726,13 @@ register("gestion.itemSave", {
 }, (ctx, p) => save2(ctx.src, p));
 register("gestion.itemDisable", { schema: obj({ name: str({ min: 1, max: 50 }) }), requireCharacter: false, rate: { capacity: 10, refillPerSec: 1 } }, (ctx, p) => disable(ctx.src, p.name));
 register(
+  "police.crime",
+  { schema: obj({ kind: str({ min: 6, max: 20, pattern: /^(vehicle_theft|damage|shots_fired)$/ }), netId: int2({ min: 0, max: 65535 }) }), rate: { capacity: 20, refillPerSec: 5 } },
+  (ctx, p) => reportCrime(ctx.src, p.kind, p.netId)
+);
+register(
   "police.units",
-  { schema: obj({ incidentId: str({ min: 5, max: 20, pattern: /^inc-\d+$/ }), netIds: array(int({ min: 1, max: 65535 }), { max: 60 }) }), rate: { capacity: 10, refillPerSec: 1 } },
+  { schema: obj({ incidentId: str({ min: 5, max: 20, pattern: /^inc-\d+$/ }), netIds: array(int2({ min: 1, max: 65535 }), { max: 60 }) }), rate: { capacity: 10, refillPerSec: 1 } },
   (ctx, p) => registerUnits(ctx.src, p.incidentId, p.netIds)
 );
 register(
@@ -7303,6 +8763,17 @@ exports("RegisterRpc", (name, handler) => {
   register(`${caller().replace(/^fw-/, "").replace(/[^a-z]/g, "")}.${name}`, { schema: json({ maxBytes: 4e3 }) }, handler);
 });
 setCharacterLookup(characterOf2);
+setViolationReporter((src, route, reason) => {
+  var _a;
+  return audit({
+    actorType: "PLAYER",
+    actorId: ((_a = get(src)) == null ? void 0 : _a.accountId) ?? null,
+    action: "rpc.violation",
+    targetType: "PLAYER",
+    targetId: src,
+    details: { route, reason }
+  });
+});
 install();
 every("discord.roles", 5 * 6e4, async () => {
   if (isActive()) await reloadAll();
@@ -7333,7 +8804,7 @@ on("onResourceStart", async (name) => {
   await recoverAfterBoot2();
   await recoverAfterBoot3();
   start();
-  log24.info(`d\xE9marr\xE9 (env=${config.env})`);
+  log25.info(`d\xE9marr\xE9 (env=${config.env})`);
 });
 on("onResourceStop", async (name) => {
   if (name !== GetCurrentResourceName()) return;

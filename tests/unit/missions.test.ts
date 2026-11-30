@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrive, boardOfProperty, eliminateProgress, enemyCountOf, failureReason, interactBegin, interactFinish, rewardBase, splitMissionReward, start, type MissionDef } from '../../packages/domain/src/missions/missions.ts';
+import { arrive, boardOfProperty, escapeProgress, lootBegin, lootFinish, vehicleProgress, eliminateProgress, enemyCountOf, failureReason, interactBegin, interactFinish, rewardBase, splitMissionReward, start, type MissionDef } from '../../packages/domain/src/missions/missions.ts';
 
 const def: MissionDef = {
   id: 'livraison-docks', label: 'Livraison aux docks', description: '', enabled: true, contactModel: 'a_m_m_business_01',
@@ -79,4 +79,43 @@ test('étape « éliminer » : attend les ennemis, puis passe à la suite ; ordi
   assert.equal(boardOfProperty('bunker'), 'bunker');
   assert.equal(boardOfProperty('house'), 'apartment');
   assert.equal(boardOfProperty('lab'), null);
+});
+
+
+test('missions : véhicule à livrer, butin en sacs, fuite (constats serveur)', () => {
+  const st = (o: Record<string, unknown>) => ({ label: 'x', position: { x: 0, y: 0, z: 0 }, radius: 10, interactSeconds: 2, carriesGoods: false, wantedLevel: 0, ...o });
+  const d: MissionDef = { ...def, steps: [
+    st({ type: 'vehicle', position: { x: 500, y: 0, z: 0 }, vehicleModel: 'kuruma' }),
+    st({ type: 'loot', lootPoints: [{ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }, { x: 10, y: 0, z: 0 }], lootValue: 1000, bagCapacity: 1 }),
+    st({ type: 'escape', radius: 100 }),
+  ] as MissionDef['steps'] };
+  const s0 = start({ ...base, def: d, nearbyCrewMates: [2] });
+  assert.ok(s0.ok);
+  let run = s0.value;
+  assert.deepEqual(vehicleProgress(run, d, null, false), { ok: false, error: 'VEHICLE_LOST' });
+  assert.deepEqual(vehicleProgress(run, d, { x: 0, y: 0, z: 0 }, true), { ok: false, error: 'VEHICLE_LOST' });
+  assert.equal((vehicleProgress(run, d, { x: 400, y: 0, z: 0 }, false) as { value: { step: number } }).value.step, 0);
+  const v = vehicleProgress(run, d, { x: 495, y: 0, z: 0 }, false);
+  assert.ok(v.ok); run = v.value;
+  assert.equal(run.step, 1);
+  // Butin : 2 joueurs, 1 prise chacun, 3 points → l'étape se termine quand les deux sacs sont pleins.
+  assert.deepEqual(lootBegin(run, d, 1, { x: 50, y: 0, z: 0 }, 0, 0), { ok: false, error: 'TOO_FAR' });
+  let b = lootBegin(run, d, 1, { x: 0, y: 0, z: 0 }, 0, 0); assert.ok(b.ok); run = b.value;
+  assert.deepEqual(lootBegin(run, d, 2, { x: 0, y: 0, z: 0 }, 0, 0), { ok: false, error: 'BUSY' });
+  assert.deepEqual(lootFinish(run, d, 1, { x: 0, y: 0, z: 0 }, 0, 1999), { ok: false, error: 'TOO_SOON' });
+  let f = lootFinish(run, d, 1, { x: 0, y: 0, z: 0 }, 0, 2000, 25); assert.ok(f.ok); run = f.value;
+  assert.equal(run.loot, 1250);
+  assert.deepEqual(lootBegin(run, d, 1, { x: 5, y: 0, z: 0 }, 1, 3000), { ok: false, error: 'BAG_FULL' });
+  assert.deepEqual(lootBegin(run, d, 2, { x: 0, y: 0, z: 0 }, 0, 3000), { ok: false, error: 'ALREADY_LOOTED' });
+  b = lootBegin(run, d, 2, { x: 5, y: 0, z: 0 }, 1, 3000); assert.ok(b.ok); run = b.value;
+  f = lootFinish(run, d, 2, { x: 5, y: 0, z: 0 }, 1, 6000); assert.ok(f.ok); run = f.value;
+  assert.equal(run.step, 2, 'sacs pleins → étape suivante');
+  assert.equal(run.loot, 2250);
+  // Fuite : tout le monde hors zone ET sans étoile.
+  assert.equal((escapeProgress(run, d, [{ pos: { x: 200, y: 0, z: 0 }, wanted: 2 }]) as { value: { step: number } }).value.step, 2);
+  assert.equal((escapeProgress(run, d, [{ pos: { x: 50, y: 0, z: 0 }, wanted: 0 }]) as { value: { step: number } }).value.step, 2);
+  const e = escapeProgress(run, d, [{ pos: { x: 200, y: 0, z: 0 }, wanted: 0 }, { pos: { x: 0, y: 300, z: 0 }, wanted: 0 }]);
+  assert.ok(e.ok);
+  assert.equal(e.value.status, 'success');
+  assert.equal(failureReason({ ...run, timeLimitMs: 60_000 }, d, 61_000, [], [1]), 'TIMEOUT', 'temps limite allongé / raccourci par la run');
 });

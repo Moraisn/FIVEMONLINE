@@ -52,6 +52,21 @@
         "--console"
       ],
       "port": 3307
+    },
+    {
+      "name": "phone-apps",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "game-server/resources/[integrations]/fw-phone-bridge/ui",
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "4182",
+        "--strictPort"
+      ],
+      "port": 4182
     }
   ]
 }

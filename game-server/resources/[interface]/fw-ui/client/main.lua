@@ -85,11 +85,14 @@ end)
 
 -- Soldes poussés par le serveur après chaque mouvement (services/money.ts → pushBalances).
 RegisterNetEvent('fw:money:balances', function(b)
-  if type(b) == 'table' then send({ type = 'money:balances', cash = b.cash, bank = b.bank }) end
+  if type(b) == 'table' then send({ type = 'money:balances', cash = b.cash, bank = b.bank, crewBank = b.crewBank }) end
 end)
 
 RegisterNetEvent('fw:notify', function(n)
-  if type(n) == 'table' and type(n.key) == 'string' then send({ type = 'notify', notification = n }) end
+  if type(n) ~= 'table' or type(n.key) ~= 'string' then return end
+  -- Activités illégales (braquages, gros braquages) : notification « personnage » de Vision (missioninfo.lua).
+  if n.key:match('^robbery%.') or n.key:match('^heist%.') then return TriggerEvent('fw-ui:illegalNotify', n) end
+  send({ type = 'notify', notification = n })
 end)
 
 AddEventHandler('fw:client:wantedChanged', function(level)

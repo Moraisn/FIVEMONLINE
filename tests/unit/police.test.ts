@@ -66,9 +66,21 @@ test('directeur : vue par proximité, équipages, armement, réglages', () => {
   assert.equal(isSighted({ x: 0, y: 0 }, [{ x: 80, y: 0 }], 70), false);
   assert.equal(isSighted({ x: 0, y: 0 }, [], 70), false);
   assert.equal(vehiclesFor(5), 3);
-  assert.equal(weaponFor(1), 'WEAPON_PISTOL');
+  assert.equal(weaponFor(1), 'WEAPON_STUNGUN');
   assert.equal(weaponFor(4), 'WEAPON_CARBINERIFLE');
   assert.equal(validPoliceSettings(DEFAULT_POLICE), null);
   assert.notEqual(validPoliceSettings({ ...DEFAULT_POLICE, unitsPerLevel: [1, 4, 8, 12, 18, 24] }), null);
   assert.equal(wantedConfigOf(DEFAULT_POLICE).escapeMs[3], 55_000);
+});
+
+
+test('crimes de rue : vol et agression à 1 étoile, meurtre à 2, récidive progressive', () => {
+  assert.equal(reportOffense(CLEAR, OFFENSES.vehicle_theft, 0, P).level, 1);
+  assert.equal(reportOffense(CLEAR, OFFENSES.assault_civilian, 0, P).level, 1);
+  assert.equal(reportOffense(CLEAR, OFFENSES.kill_civilian, 0, P).level, 2);
+  let s = CLEAR;
+  for (let i = 0; i < 3; i++) s = reportOffense(s, OFFENSES.vehicle_theft, i, P);
+  assert.equal(s.level, 2);
+  assert.equal(weaponFor(1), 'WEAPON_STUNGUN');
+  for (const level of [2, 3, 4, 5] as const) assert.notEqual(weaponFor(level), 'WEAPON_STUNGUN');
 });

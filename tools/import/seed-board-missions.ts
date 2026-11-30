@@ -13,9 +13,19 @@ const goto = (label: string, position: P, radius = 6) => ({ ...base, type: 'goto
 const act = (label: string, position: P, interactSeconds: number, extra: Record<string, unknown> = {}) => ({ ...base, type: 'interact', label, position, radius: 4, interactSeconds, ...extra });
 const kill = (label: string, position: P, enemyCount: number, enemyModel: string, enemyWeapon: string, extra: Record<string, unknown> = {}) =>
   ({ ...base, type: 'eliminate', label, position, radius: 22, enemyCount, enemyModel, enemyWeapon, ...extra });
+// Contact qui parle dans les notifications (D-123) et réplique par type d'étape.
+const CONTACT: Record<string, { name: string; portrait: string }> = {
+  apartment: { name: 'Le cerveau', portrait: 'CHAR_LESTER' }, bunker: { name: 'L’agent', portrait: 'CHAR_AGENT14' }, arcade: { name: 'Le gérant', portrait: 'CHAR_LAMAR' },
+};
+const LINE: Record<string, (l: string) => string> = {
+  goto: (l) => `${l}. Je vous ai mis le point sur le GPS.`,
+  eliminate: (l) => `Ils sont armés et ils vous attendent. ${l}, pas de quartier.`,
+  interact: (l) => `${l}. Restez sur place le temps qu’il faut.`,
+};
+const withLines = (steps: Record<string, unknown>[]) => steps.map((x) => ({ ...x, message: LINE[String(x.type)]?.(String(x.label)) ?? '' }));
 const mission = (id: string, board: string, label: string, description: string, reward: number, minutes: number, cooldown: number, steps: ReturnType<typeof goto>[]) => ({
-  id, label, description, enabled: true, board, contactModel: 'a_m_m_business_01', contact: { ...steps[0].position, w: 0 }, instanced: false, heistOnly: false,
-  maxPlayers: 4, timeLimitMinutes: minutes, reward, crewShare: 0.3, cooldownMinutes: cooldown, steps,
+  id, label, description, enabled: true, board, contactName: CONTACT[board].name, portrait: CONTACT[board].portrait, contactModel: 'a_m_m_business_01', contact: { ...steps[0].position, w: 0 }, instanced: false, heistOnly: false,
+  maxPlayers: 4, timeLimitMinutes: minutes, reward, crewShare: 0.3, cooldownMinutes: cooldown, steps: withLines(steps),
 });
 
 const BUNKER_DROP = { x: 1572.0, y: 2224.6, z: 78.3 };
@@ -70,10 +80,21 @@ const MISSIONS = [
 const conn = await createConnection({ uri: url, timezone: 'Z', charset: 'utf8mb4' });
 const m = moduleByKey('missions')!;
 const [rows] = await conn.query("SELECT value, version FROM server_config WHERE config_key = 'missions'") as unknown as [{ value: string | object; version: number }[]];
-const current = rows[0] ? (typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value) as { list: { id: string }[] } : moduleDefaults(m) as { list: { id: string }[] };
+type Row = { id: string; contactName?: string; portrait?: string; steps?: { message?: string }[] };
+const current = rows[0] ? (typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value) as { list: Row[] } : moduleDefaults(m) as { list: Row[] };
 const have = new Set(current.list.map((x) => x.id));
 const added = MISSIONS.filter((x) => !have.has(x.id));
-if (added.length === 0) { console.log('missions d’ordinateur : déjà présentes'); await conn.end(); process.exit(0); }
+// Missions déjà présentes : contact et répliques ajoutés seulement s'ils sont encore à leur valeur par défaut.
+let patched = 0;
+for (const row of current.list) {
+  const ref = MISSIONS.find((x) => x.id === row.id);
+  if (!ref) continue;
+  let changed = false;
+  if (!row.contactName || row.contactName === 'Contact') { row.contactName = ref.contactName; row.portrait = ref.portrait; changed = true; }
+  (row.steps ?? []).forEach((st, i) => { if (!st.message && ref.steps[i]?.message) { st.message = ref.steps[i].message; changed = true; } });
+  if (changed) patched++;
+}
+if (added.length === 0 && patched === 0) { console.log('missions d’ordinateur : déjà à jour'); await conn.end(); process.exit(0); }
 const v = validateModule(m, { ...current, list: [...current.list, ...added] });
 if (!v.ok) { console.error(`invalide : ${v.error}`); process.exit(1); }
 const next = (rows[0]?.version ?? 0) + 1;
@@ -82,4 +103,4 @@ await conn.execute(`INSERT INTO server_config (config_key, value, version, updat
   ON DUPLICATE KEY UPDATE value = VALUES(value), version = VALUES(version), updated_by = NULL, updated_at = UTC_TIMESTAMP(3)`, [json, next]);
 await conn.execute("INSERT INTO server_config_history (config_key, version, value, updated_by) VALUES ('missions', ?, ?, NULL)", [next, json]);
 await conn.end();
-console.log(`missions d’ordinateur ajoutées : ${added.length} (module Missions version ${next})`);
+console.log(`missions d’ordinateur : ${added.length} ajoutée(s), ${patched} complétée(s) (module Missions version ${next})`);

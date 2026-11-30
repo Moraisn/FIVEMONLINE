@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { moduleByKey, moduleDefaults } from '../../packages/domain/src/config/modules.ts';
 
 const SOURCE = 'https://cdn.visionrp.fr/';
 const OUT = join(import.meta.dirname, '../../cdn-mirror');
@@ -160,6 +161,14 @@ async function main() {
     for (let z = 2; z <= 5; z++) for (let x = 0; x < 2 ** z; x++) for (let y = 0; y < 2 ** z; y++) tiles.push(`vision-cdn-v2/assets/map/satelite/${z}/${x}/${y}.jpg`);
     await pool(tiles, get);
     console.log(`carte : ${tiles.length} tuiles demandées`);
+  }
+  // Véhicules (concession, D-123) : vignettes assets/vehicules/<modèle>.webp du catalogue par défaut + modèles en argument.
+  if (process.argv.includes('--vehicles')) {
+    const cat = (moduleDefaults(moduleByKey('vehicles')!).catalogue as { id: string }[]).map((c) => c.id);
+    const extra = process.argv.filter((a) => /^[a-z0-9_]{2,30}$/.test(a));
+    const models = [...new Set([...cat, ...extra])];
+    await pool(models.map((m) => `vision-cdn-v2/assets/vehicules/${m}.webp`), get);
+    console.log(`véhicules : ${models.length} vignettes demandées`);
   }
   if (STATIC_ONLY) return writeManifestAndReport();
 

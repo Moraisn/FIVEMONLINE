@@ -8,6 +8,7 @@ import * as staff from './staff.ts';
 import * as tools from './staffTools.ts';
 import * as sessions from './sessions.ts';
 import * as jail from './jail.ts';
+import * as heists from './heists.ts';
 import type { StaffPermission } from '@domain/staff/permissions.ts';
 
 const log = logger('staff-cmd');
@@ -34,6 +35,8 @@ function who(src: number, v: string | undefined): number {
 }
 
 const COMMANDS: Record<string, Cmd> = {
+  braquagesolo: { perm: 'tools.heistbypass', usage: '/braquagesolo', help: 'Gros braquages : seul, sans niveau ni recharge (tests)', run: (src) =>
+    heists.toggleBypass(src) ? 'Mode test des braquages ACTIVÉ : joueurs minimum, niveau et recharge ignorés pour vous.' : 'Mode test des braquages désactivé.' },
   car: { perm: 'vehicles.spawn', usage: '/car <modèle>', help: 'Véhicule temporaire', run: async (src, a) => {
     if (!a[0] || !/^[a-z0-9_]{2,30}$/i.test(a[0])) return 'Utilisation : /car <modèle>';
     await tools.spawnCar(src, a[0].toLowerCase()); return `Véhicule ${a[0]} créé.`;

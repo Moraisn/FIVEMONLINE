@@ -21,11 +21,20 @@ local ERRORS = {
   NOT_LOOTING = 'Fouille interrompue.', RATE_LIMITED = 'Doucement…',
 }
 
+-- Notifications « personnage » de Vision (preset ILLEGAL, D-123) : le complice qui guide le braquage.
+local function money(n) return (tostring(math.floor(tonumber(n) or 0)):reverse():gsub('(%d%d%d)', '%1 '):reverse():gsub('^ ', '')) .. ' $' end
+local MESSAGES = {
+  ['robbery.started'] = function(d) return ('%s : le caissier panique. Videz les caisses et le coffre, vite.'):format(d.label or 'Braquage'), 'jaune' end,
+  ['robbery.loot'] = function(d) return ('%s dans le sac. Continuez.'):format(money(d.amount)), 'vert' end,
+  ['robbery.done'] = function() return 'Tout est vidé. Disparaissez avant l’arrivée des flics !', 'vert' end,
+  ['robbery.error'] = function(d) return tostring(d.reason or ''), 'rouge' end,
+  ['robbery.aborted'] = function() return 'Vous avez quitté les lieux : braquage abandonné.', 'rouge' end,
+}
 local function notify(key, data)
-  data = data or {}
-  data.kind = data.kind or 'heat'
-  data.key = key
-  TriggerEvent('fw:notify', data)
+  local f = MESSAGES[key]
+  if not f then return end
+  local message, color = f(data or {})
+  exports['fw-ui']:IllegalNotify({ name = 'Complice', portrait = 'CHAR_LESTER', label = 'Braquage', labelColor = '#c0392b', message = message, color = color, duration = 7 })
 end
 
 local function stateOf(id)

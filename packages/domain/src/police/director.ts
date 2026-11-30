@@ -44,8 +44,8 @@ export function vehiclesFor(agents: number): number {
 }
 
 /** Armement des agents selon le niveau. */
-export function weaponFor(level: WantedLevel): 'WEAPON_PISTOL' | 'WEAPON_PUMPSHOTGUN' | 'WEAPON_CARBINERIFLE' {
-  return level >= 4 ? 'WEAPON_CARBINERIFLE' : level >= 2 ? 'WEAPON_PUMPSHOTGUN' : 'WEAPON_PISTOL';
+export function weaponFor(level: WantedLevel): 'WEAPON_STUNGUN' | 'WEAPON_PUMPSHOTGUN' | 'WEAPON_CARBINERIFLE' {
+  return level >= 4 ? 'WEAPON_CARBINERIFLE' : level >= 2 ? 'WEAPON_PUMPSHOTGUN' : 'WEAPON_STUNGUN';
 }
 
 /** Validation des réglages (bornes et longueurs), utilisée par le module Gestion « police ». */

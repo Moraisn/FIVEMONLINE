@@ -1,5 +1,73 @@
 # CHANGELOG
 
+## [0.25.3] — 2026-11-30 — Correctif expulsion en mission
+### Corrigé
+- `police.units` : identifiants réseau nuls filtrés côté client (rapport refusé → expulsion « Trop de requêtes invalides »).
+### Modifié
+- Violations RPC sur fenêtre glissante d'une minute ; première violation par route journalisée (`rpc.violation`).
+
+## [0.25.2] — 2026-11-30 — Correctif applis téléphone
+### Corrigé
+- Les applis LB Phone affichaient les données d'aperçu en jeu : détection du jeu par l'adresse, appels NUI directs, une page par appli.
+
+## [0.25.1] — 2026-11-30 — Outils
+### Ajouté
+- Ressource `fw-cdn` (images servies par FXServer), `tools/db/demarrer-bdd.bat`, `tools/build-tout.bat`, scripts `build`, `build:phone`, `build:vui`.
+### Modifié
+- `server.cfg` : `fw_cdn_url` → `http://127.0.0.1:30120/fw-cdn/`, `ensure fw-cdn`.
+
+## [0.25.0] — 2026-11-30 — Téléphone : portefeuille, virements, garage, crew
+### Ajouté
+- `fw-core/services/phone.ts` : virements par compte de transit, véhicules pour l'appli Garage, route `crew.phone` ; appli téléphone « Crew ».
+- Solde bancaire en direct dans le portefeuille (adaptateur client `fw`).
+### Modifié
+- `fw-phone-bridge/server/bridge.lua` : appels à fw-core par événement local avec rappel (solde, argent, véhicules).
+
+## [0.24.0] — 2026-11-28 — Téléphone
+### Ajouté
+- Applications LB Phone « Braquages » et « Mécano » (`fw-phone-bridge/ui`), contacts joignables (cerveau, mécano, assurance), notifications de braquage sur le téléphone.
+- Routes `vehicle.deliver` (livraison près du joueur, payante), `vehicle.locate`, `heist.phone` ; champs `deliveryFee`, `deliveryCooldown` (module Atelier et assurance).
+### Modifié
+- `fw-phone-bridge/client/apps.lua` : les squelettes Crew / Business / Banque sont remplacés par les deux applications.
+
+## [0.23.2] — 2026-11-27 — Tableau de braquage interactif
+### Ajouté
+- Tableau de planification en liège (polaroïds avec photo satellite, ficelles, tampons, dossier, navigation clavier) ; `heist.board` renvoie le lieu et les objectifs de chaque mission.
+- Commande staff `/braquagesolo` (permission `tools.heistbypass`).
+
+## [0.23.1] — 2026-11-27 — Braquages refaits
+### Modifié
+- « Le casse du dépôt de Paleto » et « Le grand coffre de Vinewood » remplacés par « Le casse de la Route 68 » et « Le grand coffre de Hawick » (agences Fleeca, points Vision, vrais véhicules à voler) ; `npm run seed:heists` remplace les missions de braquage.
+- Points de véhicules / de chute des grands braquages recalés sur des points validés par Vision.
+
+## [0.23.0] — 2026-11-27 — Grands braquages v2
+### Ajouté
+- Domaine `missions/heists.ts` v2 (mise en place, repérage et cible tirée, approches, préparations obligatoires / facultatives à bonus, parts, frais, élite ; 3 tests) ; étapes `vehicle`, `loot`, `escape`, `interactKind`, `teleportTo` (1 test).
+- Routes `heist.setup`, `heist.approach`, `heist.launch` (parts), `mission.lootBegin`, `mission.lootFinish`, `mission.alarm` ; paiement des finales par le service des braquages ; écran de résultats (`fw:heist:summary`).
+- Migration 0011 ; `tools/import/seed-big-heists.ts` (`npm run seed:bigheists`) : 2 grands braquages, 26 missions.
+- fw-ui : salle de planification (`HeistBoard.tsx` refait), `HeistSummary.tsx`, mini-jeux (`MissionMinigame`, `client/minigame.lua`) ; fw-missions : `client/island.lua` (île, reprise de Vision), nouvelles étapes côté client.
+### Modifié
+- Module « Gros braquages » : nouveau format (anciens braquages convertis à la lecture) ; rayon d'étape jusqu'à 500 m (zone de fuite).
+
+## [0.22.0] — 2026-11-27 — Concession Vision, banque du crew au HUD, notifications et panneau de mission
+### Ajouté
+- fw-vehicles `client/dealer.lua` (catalogue Vision `cardealer`, aperçu, essai, achat livré) ; routes `vehicle.tryCheck`, `vehicle.buy` avec `deliver` ; champs concession (aperçu, livraison, essai, durée) ; `npm run cdn:vehicles`.
+- Solde de la banque du crew dans `fw:money:balances` (permission `bank.view`) et dans le HUD.
+- Preset de notification `ILLEGAL` (Vision), `fw-ui/client/missioninfo.lua` (exports `IllegalNotify`, `MissionInfo`, touche I), écran `vision/features/MissionInfo`.
+- Missions : `contactName`, `portrait`, réplique par étape (`message`).
+### Modifié
+- Catalogue véhicules par défaut : 43 modèles, 11 catégories. fw-vehicles sans fw-vui.
+- Notifications des missions, braquages et gros braquages au format Vision ; texte d'objectif à l'écran remplacé par le panneau.
+
+## [0.21.0] — 2026-11-27 — Atelier, état des véhicules, assurance
+### Ajouté
+- Domaine `vehicles/customs.ts` (devis, validation, réparation, destruction, franchise ; 3 tests) ; module de config `customs` (page 21).
+- Service `customs.ts` (`customs.open`, `customs.buy`, `customs.repair`) ; `vehicle.insurance` ; surveillance serveur des véhicules détruits.
+- fw-vehicles : `client/props.lua` (application de l'état publié, export `ApplyProps`), `client/customs.lua` (ateliers) ; commande `/assurance`.
+- fw-ui : écrans `src/vehicles/Customs.tsx` (atelier) et `Garage.tsx` (garage / assurance), `client/vehicles.lua`.
+### Modifié
+- Garage : écran fw-ui au lieu du menu VUI ; véhicules détruits listés avec la franchise ; santé enregistrée au rangement.
+
 ## [0.20.0] — 2026-11-27 — Missions depuis les biens, PNJ hostiles
 ### Ajouté
 - Étape de mission `eliminate` (PNJ hostiles créés par le serveur, 2 tests) et champ `board` des missions ; service `boards.ts` (`board.view`, `board.launch`) ; type de bien `arcade` + 2 salles.

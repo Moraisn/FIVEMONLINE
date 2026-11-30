@@ -8,6 +8,7 @@ import * as sessions from './sessions.ts';
 import { audit } from './audit.ts';
 import { loadMemberContext, withCrewLock } from './crews.ts';
 import { logger } from '../core/log.ts';
+import { subscribe } from '../core/bus.ts';
 
 const log = logger('money');
 
@@ -60,8 +61,23 @@ function expect(r: ledger.PostResult): { txId: string; replayed: boolean } {
 
 export async function balances(characterId: number) {
   const a = await personal(characterId);
-  return { cash: await ledger.balance(a.cash), bank: await ledger.balance(a.bank) };
+  // Banque du crew affichée dans le HUD seulement avec la permission bank.view du grade.
+  const ctx = await loadMemberContext(characterId);
+  const crewBank = ctx && ctx.can('bank.view') ? await ledger.balance(await crewAccount(ctx.crewId)) : null;
+  return { cash: await ledger.balance(a.cash), bank: await ledger.balance(a.bank), crewBank };
 }
+
+/** Tout mouvement sur la banque d'un crew → soldes repoussés aux membres en ligne (HUD). */
+subscribe('ledger:posted', async (e) => {
+  if (!e.accounts?.length || e.replayed) return;
+  const crews = await db.query<{ owner_id: number }>(
+    `SELECT owner_id FROM ledger_accounts WHERE owner_type = 'CREW' AND id IN (${e.accounts.map(() => '?').join(',')})`, e.accounts);
+  for (const c of crews) {
+    const members = await db.query<{ character_id: number }>('SELECT character_id FROM crew_members WHERE crew_id = ?', [c.owner_id]);
+    for (const m of members) pushBalances(Number(m.character_id));
+  }
+});
+for (const ev of ['crew:memberJoined', 'crew:memberLeft', 'crew:roleChanged'] as const) subscribe(ev, (e) => pushBalances(e.characterId));
 
 export async function history(characterId: number) {
   const a = await personal(characterId);

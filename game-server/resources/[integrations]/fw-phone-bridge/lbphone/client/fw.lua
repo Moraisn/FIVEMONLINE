@@ -17,6 +17,11 @@ end)
 while not loaded() do Wait(500) end
 
 FrameworkLoaded = true
+-- Portefeuille : solde bancaire poussé en direct (fw-core envoie fw:money:balances après chaque mouvement).
+RegisterNetEvent('fw:money:balances', function(b)
+  if type(b) == 'table' and tonumber(b.bank) then SendReactMessage('wallet:setBalance', math.floor(b.bank)) end
+end)
+
 
 function HasItem(itemName)
   return true -- Config.Item.Require = false

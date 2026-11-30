@@ -13,7 +13,7 @@ const resource = isNui ? window.GetParentResourceName!() : 'fw-ui';
 /** Messages envoyés par client/main.lua (SendNUIMessage). */
 export type NuiMessage =
   | { type: 'hud:visible'; visible: boolean }
-  | { type: 'money:balances'; cash: number; bank: number }
+  | { type: 'money:balances'; cash: number; bank: number; crewBank?: number | null }
   | { type: 'wanted'; level: number }
   | { type: 'crew'; crew: { id: number; name: string; tag: string; color: string } | null }
   | { type: 'notify'; notification: { kind: string; key: string; [k: string]: unknown } }

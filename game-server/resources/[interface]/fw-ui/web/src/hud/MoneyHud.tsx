@@ -10,6 +10,7 @@ export function MoneyHud() {
   const bank = useUi((s) => s.bank);
   const delta = useUi((s) => s.lastDelta);
   const crew = useUi((s) => s.crew);
+  const crewBank = useUi((s) => s.crewBank);
   const reduced = useUi((s) => s.reducedMotion);
   const [visibleDelta, setVisibleDelta] = useState<typeof delta>(null);
 
@@ -33,7 +34,7 @@ export function MoneyHud() {
 
       <div className="relative flex items-baseline gap-3">
         <AnimatePresence>
-          {visibleDelta && (
+          {visibleDelta && visibleDelta.field !== 'crew' && (
             <motion.span
               key={visibleDelta.at}
               initial={reduced ? { opacity: 0 } : { opacity: 0, x: 16 }}
@@ -53,6 +54,16 @@ export function MoneyHud() {
         <span className="font-display text-[11px] uppercase tracking-[0.22em] text-muted">Banque</span>
         <span className="tabular font-mono text-[15px] text-paper/90">{money(bank)}</span>
       </div>
+
+      {crew && crewBank !== null && (
+        <div className="flex items-baseline gap-2">
+          {visibleDelta?.field === 'crew' && (
+            <span className={`tabular font-mono text-[13px] font-semibold ${visibleDelta.amount >= 0 ? 'text-cash' : 'text-signal'}`}>{signedMoney(visibleDelta.amount)}</span>
+          )}
+          <span className="font-display text-[11px] uppercase tracking-[0.22em] text-crew">Crew</span>
+          <span className="tabular font-mono text-[15px] text-paper/90">{money(crewBank)}</span>
+        </div>
+      )}
     </div>
   );
 }

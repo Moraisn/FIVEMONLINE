@@ -14,6 +14,14 @@ export const VEHICLE_RULES = {
   plateLength: 7,
 } as const;
 
+/** Concession par défaut (Premium Deluxe Motorsport, positions approximatives, K-052) si la Gestion ne les fixe pas. */
+export const DEALER_DEFAULTS = {
+  entrance: { x: -56.7, y: -1096.6, z: 26.4, w: 25 } as Vec3,
+  preview: { x: -45.65, y: -1093.66, z: 26.4, w: 69.5 } as Vec3,
+  spawn: { x: -56.79, y: -1109.85, z: 26.43, w: 75.5 } as Vec3,
+  test: { x: -1657.47, y: -2958.14, z: 13.94, w: 238.29 } as Vec3,
+};
+
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q (confusion avec 1 et 0)
 const DIGITS = '0123456789';
 

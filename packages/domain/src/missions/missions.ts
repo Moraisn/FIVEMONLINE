@@ -9,8 +9,9 @@
 export interface Vec3 { x: number; y: number; z: number; w?: number }
 
 export interface MissionStep {
-  type: 'goto' | 'interact' | 'eliminate';
+  type: StepType;
   label: string;
+  message?: string;          // ce que dit le contact en arrivant à l'étape (notification)
   position: Vec3;
   radius: number;            // m (arrivée / interaction)
   interactSeconds: number;   // pour « interact »
@@ -22,7 +23,41 @@ export interface MissionStep {
   enemyWeapon?: string;      // arme (ex. WEAPON_SMG)
   enemyArmour?: number;      // 0..100
   enemyAccuracy?: number;    // 0..100
+  // « interact » : présentation côté client (animation / mini-jeu). Le serveur ne contrôle que la position et la durée.
+  interactKind?: InteractKind;
+  // Fin d'étape : les participants sont déplacés par le serveur (entrée dans un bâtiment, traversée vers l'île…).
+  teleportTo?: Vec3 | null;
+  // « vehicle » : véhicule créé par le serveur à `vehicleSpawn`, à amener à `position` (rayon `radius`).
+  vehicleModel?: string;
+  vehicleSpawn?: Vec3 | null;
+  // « loot » : points de butin (une prise chacun), valeur d'une prise, prises max. par sac (par joueur).
+  lootPoints?: Vec3[];
+  lootValue?: number;
+  bagCapacity?: number;
 }
+
+export type StepType = 'goto' | 'interact' | 'eliminate' | 'vehicle' | 'loot' | 'escape';
+export const STEP_TYPES: readonly { value: StepType; label: string }[] = [
+  { value: 'goto', label: 'Se rendre à un point' }, { value: 'interact', label: 'Rester sur place (pirater, percer, fouiller…)' },
+  { value: 'eliminate', label: 'Éliminer des PNJ hostiles' }, { value: 'vehicle', label: 'Voler un véhicule et l’amener au point' },
+  { value: 'loot', label: 'Ramasser le butin (sacs)' }, { value: 'escape', label: 'S’enfuir : semer la police et quitter la zone' },
+];
+export type InteractKind = 'search' | 'hack' | 'drill' | 'photo' | 'plant' | 'grab' | 'talk';
+export const INTERACT_KINDS: readonly { value: InteractKind; label: string }[] = [
+  { value: 'search', label: 'Fouiller' }, { value: 'hack', label: 'Pirater (mini-jeu)' }, { value: 'drill', label: 'Percer' },
+  { value: 'photo', label: 'Photographier' }, { value: 'plant', label: 'Poser (explosif, mouchard…)' }, { value: 'grab', label: 'Ramasser' },
+  { value: 'talk', label: 'Parler / négocier' },
+];
+
+/** Portraits des notifications de mission (textures du jeu, affichées via nui-img). */
+export const MISSION_PORTRAITS = [
+  { value: 'CHAR_MP_FM_CONTACT', label: 'Contact (générique)' }, { value: 'CHAR_LESTER', label: 'Le cerveau (Lester)' },
+  { value: 'CHAR_AGENT14', label: 'L’agent (Agent 14)' }, { value: 'CHAR_MARTIN', label: 'Le parrain (Martin)' },
+  { value: 'CHAR_GERALD', label: 'Le dealer (Gerald)' }, { value: 'CHAR_SIMEON', label: 'Le concessionnaire (Simeon)' },
+  { value: 'CHAR_LAMAR', label: 'Le pote du quartier (Lamar)' }, { value: 'CHAR_RON', label: 'Le paranoïaque (Ron)' },
+  { value: 'CHAR_MP_MERRYWEATHER', label: 'Mercenaires (Merryweather)' }, { value: 'CHAR_MP_GERALD', label: 'Le fournisseur' },
+  { value: 'CHAR_BLOCKED', label: 'Numéro masqué' },
+] as const;
 
 /** Où se lance une mission : contact PNJ (défaut) ou ordinateur d'un bien (D-121). */
 export const MISSION_BOARDS = [
@@ -54,6 +89,8 @@ export interface MissionDef {
   cooldownMinutes: number;   // par joueur meneur
   steps: MissionStep[];
   heistOnly?: boolean;
+  contactName?: string;
+  portrait?: string;         // texture GTA CHAR_* affichée dans les notifications
   board?: MissionBoard;      // « contact » par défaut       // lancée seulement depuis le tableau d'une planque (gros braquage, D-120)
 }
 
@@ -78,6 +115,12 @@ export interface MissionRun {
   interacting: { by: number; since: number } | null;
   carrier: number | null;            // personnage portant la marchandise
   status: Status;
+  // Butin (étapes « loot ») : points pris dans l'étape courante, prises par joueur, total ramassé, prise en cours.
+  loot: number;
+  looted: number[];
+  bags: Record<number, number>;
+  lootBy: { by: number; point: number; since: number }[];
+  timeLimitMs: number | null;        // remplace le temps limite de la mission (bonus de préparation)
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -110,6 +153,7 @@ export function start(i: StartInput): Result<MissionRun> {
     value: {
       runId: i.runId, missionId: d.id, leader: i.leader, participants: [i.leader, ...mates], crewId: i.crewId,
       startedAt: i.now, step: 0, interacting: null, carrier: null, status: 'active',
+      loot: 0, looted: [], bags: {}, lootBy: [], timeLimitMs: null,
     },
   };
 }
@@ -118,7 +162,7 @@ function completeStep(run: MissionRun, def: MissionDef, by: number): MissionRun 
   const s = def.steps[run.step];
   const carrier = s.carriesGoods ? (run.carrier ?? by) : run.carrier;
   const step = run.step + 1;
-  return { ...run, step, interacting: null, carrier, status: step >= def.steps.length ? 'success' : 'active' };
+  return { ...run, step, interacting: null, carrier, looted: [], lootBy: [], status: step >= def.steps.length ? 'success' : 'active' };
 }
 
 /** Arrivée sur une étape « goto » (position lue côté serveur). */
@@ -159,13 +203,75 @@ export function eliminateProgress(run: MissionRun, def: MissionDef, spawned: num
   return { ok: true, value: completeStep(run, def, run.leader) };
 }
 
+// ── Véhicule à voler et livrer ───────────────────────────────────────────────
+/** Constat serveur : véhicule de mission détruit → échec ; amené dans le rayon du point → étape suivante. */
+export function vehicleProgress(run: MissionRun, def: MissionDef, vehiclePos: Vec3 | null, wrecked: boolean): Result<MissionRun> {
+  if (run.status !== 'active') return fail('NOT_ACTIVE');
+  const s = def.steps[run.step];
+  if (s.type !== 'vehicle') return fail('WRONG_STEP');
+  if (wrecked || !vehiclePos) return fail('VEHICLE_LOST');
+  if (distance(vehiclePos, s.position) > s.radius) return { ok: true, value: run };
+  return { ok: true, value: completeStep(run, def, run.leader) };
+}
+
+// ── Butin ────────────────────────────────────────────────────────────────────
+export const bagCapacityOf = (s: MissionStep) => Math.max(1, Math.min(20, Math.floor(s.bagCapacity ?? 4)));
+const lootPointsOf = (s: MissionStep) => (s.lootPoints ?? []).slice(0, 30);
+
+/** Le butin de l'étape est terminé : tous les points pris, ou tous les sacs des participants pleins. */
+function lootDone(run: MissionRun, s: MissionStep): boolean {
+  const cap = bagCapacityOf(s);
+  return run.looted.length >= lootPointsOf(s).length || run.participants.every((c) => (run.bags[c] ?? 0) >= cap);
+}
+
+export function lootBegin(run: MissionRun, def: MissionDef, by: number, pos: Vec3, point: number, now: number): Result<MissionRun> {
+  if (run.status !== 'active') return fail('NOT_ACTIVE');
+  if (!run.participants.includes(by)) return fail('NOT_PARTICIPANT');
+  const s = def.steps[run.step];
+  if (s.type !== 'loot') return fail('WRONG_STEP');
+  const pts = lootPointsOf(s);
+  if (!Number.isInteger(point) || point < 0 || point >= pts.length) return fail('NOT_FOUND');
+  if (run.looted.includes(point)) return fail('ALREADY_LOOTED');
+  if (run.lootBy.some((l) => l.point === point && l.by !== by)) return fail('BUSY');
+  if ((run.bags[by] ?? 0) >= bagCapacityOf(s)) return fail('BAG_FULL');
+  if (distance(pos, pts[point]) > 2.5) return fail('TOO_FAR');
+  return { ok: true, value: { ...run, lootBy: [...run.lootBy.filter((l) => l.by !== by), { by, point, since: now }] } };
+}
+
+/** Prise terminée (durée vérifiée par l'horloge serveur) : valeur ajoutée (bonus de préparation en %). */
+export function lootFinish(run: MissionRun, def: MissionDef, by: number, pos: Vec3, point: number, now: number, bonusPercent = 0): Result<MissionRun> {
+  if (run.status !== 'active') return fail('NOT_ACTIVE');
+  const s = def.steps[run.step];
+  if (s.type !== 'loot') return fail('WRONG_STEP');
+  const cur = run.lootBy.find((l) => l.by === by && l.point === point);
+  if (!cur) return fail('NOT_LOOTING');
+  const pts = lootPointsOf(s);
+  if (distance(pos, pts[point]) > 2.5) return fail('TOO_FAR');
+  if (now - cur.since < Math.max(1, s.interactSeconds) * 1000) return fail('TOO_SOON');
+  const value = Math.floor(Math.max(0, s.lootValue ?? 0) * (100 + Math.max(0, bonusPercent)) / 100);
+  const next: MissionRun = { ...run, loot: run.loot + value, looted: [...run.looted, point], bags: { ...run.bags, [by]: (run.bags[by] ?? 0) + 1 },
+    lootBy: run.lootBy.filter((l) => l.by !== by) };
+  return { ok: true, value: lootDone(next, s) ? completeStep(next, def, by) : next };
+}
+
+// ── Fuite ────────────────────────────────────────────────────────────────────
+/** Constat serveur : chaque participant en ligne hors du rayon autour du point et sans étoile → étape suivante. */
+export function escapeProgress(run: MissionRun, def: MissionDef, states: { pos: Vec3 | null; wanted: number }[]): Result<MissionRun> {
+  if (run.status !== 'active') return fail('NOT_ACTIVE');
+  const s = def.steps[run.step];
+  if (s.type !== 'escape') return fail('WRONG_STEP');
+  if (states.length === 0) return { ok: true, value: run };
+  const clear = states.every((x) => x.wanted === 0 && !!x.pos && distance(x.pos, s.position) > s.radius);
+  return { ok: true, value: clear ? completeStep(run, def, run.leader) : run };
+}
+
 /** Nombre d'ennemis d'une étape, borné (budget d'entités). */
 export const enemyCountOf = (s: MissionStep) => Math.max(1, Math.min(12, Math.floor(s.enemyCount ?? 4)));
 
 /** Échec : délai dépassé, porteur mort (marchandise perdue), plus aucun participant en ligne. */
 export function failureReason(run: MissionRun, def: MissionDef, now: number, deadCharacters: number[], onlineParticipants: number[]): string | null {
   if (run.status !== 'active') return null;
-  if (now - run.startedAt > def.timeLimitMinutes * 60_000) return 'TIMEOUT';
+  if (now - run.startedAt > (run.timeLimitMs ?? def.timeLimitMinutes * 60_000)) return 'TIMEOUT';
   if (run.carrier !== null && deadCharacters.includes(run.carrier)) return 'GOODS_LOST';
   if (onlineParticipants.length === 0) return 'ALL_LEFT';
   return null;
