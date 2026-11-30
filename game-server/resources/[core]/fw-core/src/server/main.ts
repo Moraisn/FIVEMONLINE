@@ -37,6 +37,7 @@ import * as progression from './services/progression.ts';
 import * as boards from './services/boards.ts';
 import * as customs from './services/customs.ts';
 import * as phone from './services/phone.ts';
+import * as surveillance from './services/surveillance.ts';
 import * as staffCommands from './services/staffCommands.ts';
 import { readIdentifiers, resolveAccount, activeBan, ipHash } from './services/identity.ts';
 import { audit } from './services/audit.ts';
@@ -482,6 +483,7 @@ on('onResourceStart', async (name: string) => {
   death.start();
   jail.start();
   heists.start();
+  surveillance.start();
   progression.start();
   staffCommands.register();
   await staff.bootstrapDiscordAdmin();

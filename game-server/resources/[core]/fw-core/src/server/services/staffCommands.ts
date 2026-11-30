@@ -9,6 +9,7 @@ import * as tools from './staffTools.ts';
 import * as sessions from './sessions.ts';
 import * as jail from './jail.ts';
 import * as heists from './heists.ts';
+import * as surveillance from './surveillance.ts';
 import type { StaffPermission } from '@domain/staff/permissions.ts';
 
 const log = logger('staff-cmd');
@@ -35,6 +36,24 @@ function who(src: number, v: string | undefined): number {
 }
 
 const COMMANDS: Record<string, Cmd> = {
+  surveillance: { perm: 'tools.heistbypass', usage: '/surveillance <id joueur|me> [valeur 0-1000]', help: 'Voir / régler la surveillance policière (tests)', run: async (src, a) => {
+    const t = who(src, a[0]);
+    const c = sessions.characterOf(t);
+    if (!c) throw new RpcError('NO_CHARACTER');
+    if (a[1] !== undefined) {
+      const v = Math.max(0, Math.min(1000, int(a[1])));
+      if (!Number.isInteger(v)) return 'Valeur 0 à 1000.';
+      await surveillance.add('PLAYER', c, v - (await surveillance.heatOf('PLAYER', c)).heat, 'staff');
+    }
+    const h = await surveillance.heatOf('PLAYER', c);
+    return `Surveillance : ${h.heat}/1000 (${h.label}).`;
+  } },
+  descente: { perm: 'tools.heistbypass', usage: '/descente <id du bien>', help: 'Déclencher une descente de police sur un bien (tests)', run: async (_src, a) => {
+    const id = int(a[0]);
+    if (!Number.isInteger(id) || id <= 0) return 'Utilisation : /descente <id du bien> (identifiant dans Gestion → Propriétés).';
+    const r = await surveillance.raid(id, 'staff');
+    return r ? `Descente sur « ${r.label} » : ${r.seized.length ? r.seized.map((x) => `${x.count} × ${x.label}`).join(', ') : 'rien saisi'}.` : 'Bien introuvable.';
+  } },
   braquagesolo: { perm: 'tools.heistbypass', usage: '/braquagesolo', help: 'Gros braquages : seul, sans niveau ni recharge (tests)', run: (src) =>
     heists.toggleBypass(src) ? 'Mode test des braquages ACTIVÉ : joueurs minimum, niveau et recharge ignorés pour vous.' : 'Mode test des braquages désactivé.' },
   car: { perm: 'vehicles.spawn', usage: '/car <modèle>', help: 'Véhicule temporaire', run: async (src, a) => {

@@ -16,6 +16,7 @@ import * as police from './police.ts';
 import * as missions from './missions.ts';
 import * as staff from './staff.ts';
 import { audit } from './audit.ts';
+import * as surveillance from './surveillance.ts';
 import * as properties from './properties.ts';
 import { arrestProgress, escapeFailedRemaining, fine, sentenceMs, workReduce } from '@domain/police/arrest.ts';
 import { splitPayment } from '@domain/character/death.ts';
@@ -116,8 +117,31 @@ async function arrest(src: number, characterId: number, level: number) {
   await missions.failForArrest(characterId, Date.now()).catch(() => undefined);
   await imprison(src, characterId, ms, 'arrest', level, null);
   audit({ actorType: 'SYSTEM', action: 'police.arrest', targetType: 'CHARACTER', targetId: characterId, details: { level, sentenceMs: ms, fine: amount, paid } });
+  void surveillance.onArrest(characterId);
   emitNet('fw:jail:arrested', src, { level, minutes: Math.round(ms / 60_000), fine: paid });
 }
+
+/**
+ * Tué par la police pendant une recherche (D-128) : au lieu de l'hôpital, prison avec la peine et l'amende de la
+ * Gestion (niveau au moment de la mort), mission échouée. Appelé par death.respawn.
+ */
+export async function arrestAfterDeath(src: number, characterId: number, level: number) {
+  const s = settings();
+  const lvl = Math.max(1, Math.min(5, level));
+  const ms = sentenceMs(lvl, s);
+  const amount = fine(lvl, s);
+  const key = `arrest-dead:${characterId}:${Date.now()}`;
+  const paid = await payFine(characterId, amount, key).catch((e) => { log.warn('fine failed', { characterId, err: String(e) }); return 0; });
+  await missions.failForArrest(characterId, Date.now()).catch(() => undefined);
+  await imprison(src, characterId, ms, 'police.kill', lvl, null);
+  void surveillance.onArrest(characterId);
+  audit({ actorType: 'SYSTEM', action: 'police.arrest.dead', targetType: 'CHARACTER', targetId: characterId, details: { level: lvl, sentenceMs: ms, fine: amount, paid } });
+  emitNet('fw:jail:arrested', src, { level: lvl, minutes: Math.round(ms / 60_000), fine: paid, dead: true });
+  return { minutes: Math.round(ms / 60_000), fine: paid };
+}
+
+export function prisonEnabled() { return settings().enabled; }
+export function insidePoint() { return settings().inside; }
 
 async function release(src: number, reason: string, escaped = false) {
   const m = inmates.get(src);

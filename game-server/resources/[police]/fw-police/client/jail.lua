@@ -70,6 +70,11 @@ RegisterNetEvent('fw:jail:arresting', function(seconds)
   end)
 end)
 
+-- Tué par la police pendant une recherche (D-128) : la réapparition se fera en prison.
+RegisterNetEvent('fw:police:downed', function()
+  notify('ROUGE', 'Neutralisé par la police : à la réapparition, direction la prison (amende et peine selon vos étoiles).')
+end)
+
 RegisterNetEvent('fw:jail:arrested', function(a)
   handsUp = false
   ClearPedTasksImmediately(PlayerPedId())

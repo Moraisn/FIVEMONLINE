@@ -11,6 +11,7 @@ declare function GetPlayerPed(src: string | number): number;
 declare function GetPlayers(): string[];
 declare function GetEntityCoords(entity: number): number[];
 declare function GetEntityHeading(entity: number): number;
+declare function GetPedSourceOfDeath(ped: number): number;
 declare function GetAllVehicles(): number[];
 declare function GetEntityVelocity(entity: number): number[];
 declare function GetPedInVehicleSeat(vehicle: number, seat: number): number;

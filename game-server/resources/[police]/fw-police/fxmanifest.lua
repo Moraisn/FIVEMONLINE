@@ -12,5 +12,6 @@ client_scripts {
   'client/units.lua',
   'client/crimes.lua',
   'client/radar.lua',
+  'client/roadblock.lua',
   'client/jail.lua',
 }

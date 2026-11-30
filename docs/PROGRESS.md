@@ -1,5 +1,21 @@
 # PROGRESS — Reprise du développement
 
+## État au 2026-11-30 (session 28 — barrages, surveillance, descentes, D-129)
+- **Barrages routiers** (3 ★ et plus) : en fuite en voiture, la police place un barrage ~200 m devant vous — deux voitures en travers, agents à pied (qui tirent à partir de 2 ★), **herse** qui crève les pneus. Un barrage toutes les 45 s au plus.
+- **Surveillance policière** (0–1000, joueur et crew, baisse de moitié en 72 h) : étoiles reçues, policier tué, arrestation, braquage de magasin, gros braquages (une part va au crew). Visible dans l'appli téléphone Braquages.
+- **Descentes** : au-dessus du palier (800 par défaut), vos biens peuvent être perquisitionnés : **contrebande seulement**, **30 % maximum** de chaque objet, **une fois par 48 h au plus** par bien ; occupants expulsés avec 2 ★ ; notification de « l'indic » (écran et téléphone) ; surveillance réduite ensuite.
+- Gestion → **Surveillance et descentes** (page 22, permission `gestion.surveillance`). Commandes staff de test : `/surveillance <id|me> [valeur]`, `/descente <id du bien>`.
+- Domaine `police/raid.ts` (2 tests), service `surveillance.ts`, migration 0012 (`police_raids`) appliquée. Tests 110/110, build complet OK, Lua OK, carte « Surveillance » vérifiée dans l'aperçu (taille téléphone). **Rien testé en jeu** (K-058).
+
+## État au 2026-11-30 (session 27 — police, D-128)
+- **Cause de l'expulsion confirmée** par `txData/default/logs/fxserver.log` : 50 × `invalid:police.units:netIds[0]` (corrigé juste avant).
+- **1 ★** : les agents sortent l'arme de poing et vous tiennent en joue **sans tirer** (plus de taser) ; restez immobile / levez les mains → arrestation. Ils tirent à partir de 2 ★.
+- **Tué par la police** pendant une recherche → à la réapparition, **prison** directement (peine et amende de Gestion → Arrestation et prison selon les étoiles au moment de la mort), mission échouée, pas d'hôpital ni de frais médicaux ; message « Neutralisé par la police ».
+- **Hélicoptère** avec projecteur à partir de 3 ★ (prévu au cahier des charges, jamais codé).
+- **Moins de réseau** : relevé des unités seulement quand il change, signalements de tir/dégâts toutes les 5 s au plus (= déduplication serveur), messages serveur → client seulement quand leur contenu change.
+- **Config Gros braquages** : la version stockée (ancien format, 2 braquages remplacés, ignorée par le serveur) remplacée par les 4 braquages actuels (version 3) ; l'ancienne reste dans l'historique.
+- Tests 108/108, build fw-core OK, Lua OK. **Rien testé en jeu** (K-057).
+
 ## 2026-11-30 — Correctif : expulsion « Trop de requêtes invalides » en mission
 - **Retour en jeu** : expulsé en pleine mission. Cause la plus probable : `fw-police/client/units.lua` signalait toutes les 2 s les unités de police autour du joueur recherché, avec l'identifiant réseau 0 pour une unité pas encore partagée → rapport entier refusé (schéma `netIds` ≥ 1) → violation → expulsion au bout de 50 (compteur jamais remis à zéro).
 - Corrigé : seuls les identifiants réseau valides sont envoyés (60 max) ; violations comptées sur 1 min glissante (40 → expulsion, un client malveillant en envoie bien plus) ; la **première** violation de chaque route par joueur est écrite dans le journal (`rpc.violation`, Gestion → Logs) pour diagnostiquer directement. **À revérifier en jeu** (mission avec étoiles).

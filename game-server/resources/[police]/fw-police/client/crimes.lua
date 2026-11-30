@@ -13,7 +13,7 @@ local function report(kind, entity)
   local now = GetGameTimer()
   for k, untilAt in pairs(recent) do if untilAt <= now then recent[k] = nil end end
   if recent[key] then return end
-  recent[key] = now + (kind == 'vehicle_theft' and 60000 or 1500)
+  recent[key] = now + (kind == 'vehicle_theft' and 60000 or 5000) -- = déduplication serveur : pas de requête inutile
   CreateThread(function() core:Rpc('police.crime', { kind = kind, netId = netId }) end)
 end
 

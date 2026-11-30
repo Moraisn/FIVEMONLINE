@@ -91,7 +91,7 @@ end)
 RegisterNetEvent('fw:notify', function(n)
   if type(n) ~= 'table' or type(n.key) ~= 'string' then return end
   -- Activités illégales (braquages, gros braquages) : notification « personnage » de Vision (missioninfo.lua).
-  if n.key:match('^robbery%.') or n.key:match('^heist%.') then return TriggerEvent('fw-ui:illegalNotify', n) end
+  if n.key:match('^robbery%.') or n.key:match('^heist%.') or n.key == 'police.raid' then return TriggerEvent('fw-ui:illegalNotify', n) end
   send({ type = 'notify', notification = n })
 end)
 

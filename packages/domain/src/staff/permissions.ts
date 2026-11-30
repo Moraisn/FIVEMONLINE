@@ -48,6 +48,7 @@ export const STAFF_PERMISSIONS = [
   'gestion.prison',
   'gestion.properties',   // propriétés
   'gestion.heists',
+  'gestion.surveillance', // surveillance policière et descentes
   'gestion.progression',  // XP et niveaux       // gros braquages       // arrestation et prison      // mort et hôpital
   'gestion.world',        // météo / heure (module Monde)
   'gestion.crews',        // administration des crews

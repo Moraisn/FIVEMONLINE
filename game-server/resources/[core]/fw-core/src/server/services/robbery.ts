@@ -7,6 +7,7 @@ import { randomInt } from 'node:crypto';
 import { RpcError } from '../core/rpc.ts';
 import { logger } from '../core/log.ts';
 import * as progression from './progression.ts';
+import * as surveillance from './surveillance.ts';
 import { ulid } from '@domain/util/ulid.ts';
 import {
   RULES, beginLoot, cooldownAfter, distance, finishLoot, shouldAbort, start as startRun,
@@ -108,7 +109,7 @@ export async function lootFinish(src: number, characterId: number, siteId: strin
     throw new RpcError('INTERNAL_ERROR');
   }
   raiseWanted(src, s.wantedLevel);
-  if (r.value.done) { end(siteId, 'DONE', now); void progression.robberyDone(characterId).catch(() => undefined); } else broadcast(siteId);
+  if (r.value.done) { end(siteId, 'DONE', now); void progression.robberyDone(characterId).catch(() => undefined); void surveillance.onRobbery(characterId); } else broadcast(siteId);
   return { reward: r.value.reward, done: r.value.done };
 }
 

@@ -179,6 +179,8 @@ RegisterNetEvent('fw:notify', function(n)
     local left = tonumber(n.left) or 0
     notifyPhone('fw-heists', 'Le cerveau', left > 0 and ('Préparation terminée pour « %s ». Encore %d.'):format(n.label or '?', left)
       or ('« %s » : toutes les préparations sont faites. La finale t’attend au tableau.'):format(n.label or '?'), call)
+  elseif n.key == 'police.raid' then
+    notifyPhone('fw-heists', 'Indic', ('Descente de police à « %s ». Saisi : %s. Faites-vous discrets.'):format(n.label or '?', n.seized or 'rien'))
   elseif n.key == 'heist.done' then
     notifyPhone('fw-heists', 'Le cerveau', ('« %s » : beau travail. Faites-vous oublier quelque temps.'):format(n.label or '?'))
   end

@@ -16,6 +16,8 @@ import * as money from './money.ts';
 import { audit } from './audit.ts';
 import * as progression from './progression.ts';
 import * as staff from './staff.ts';
+import * as surveillance from './surveillance.ts';
+import { loadMemberContext } from './crews.ts';
 import {
   APPROACHES, EMPTY_PROGRESS, approachOf, canChooseApproach, canLaunch, canStart, defaultCuts, finaleModifiers, finalePayout, heistsOfMission,
   isFinale, needsScope, normalizeHeist, readProgress, recordSuccess, remainingPreps, validateCuts,
@@ -83,7 +85,8 @@ export async function phoneStatus(src: number, characterId: number, now: number)
   }
   const hideouts = (await properties.mine(characterId)).filter((o) => o.type === 'hideout' && o.entrance).map((o) => ({ label: o.label, entrance: o.entrance }));
   void src;
-  return { heists: out, hideouts };
+  const ctx = await loadMemberContext(characterId);
+  return { heists: out, hideouts, surveillance: { me: await surveillance.heatOf('PLAYER', characterId), crew: ctx ? await surveillance.heatOf('CREW', ctx.crewId) : null } };
 }
 
 // ── Mode test staff (/braquagesolo, permission tools.heistbypass) ──────────────
