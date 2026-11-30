@@ -1,7 +1,7 @@
 // Gestion → Joueurs (écran repris de Vision) : liste des personnages, fiche (comptes liés, argent, sanctions,
 // inventaire modifiable, véhicules, instance, logs), sanctions. Permissions : players.view (lecture),
 // players.inventory (inventaire), sanctions.* (sanctions). STATUT : compilé, non exécuté avec un client.
-import { db } from '../core/db.ts';
+import { db, toIso } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import * as sessions from './sessions.ts';
 import * as staff from './staff.ts';
@@ -38,7 +38,7 @@ const LIST_SQL = `
   FROM characters c JOIN user_accounts a ON a.id = c.account_id
   WHERE c.deleted_at IS NULL`;
 
-const day = (v: string | Date | null) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : '');
+const day = (v: unknown) => toIso(v).slice(0, 10);
 
 function online(characterId: number) {
   const src = sessions.srcOf(characterId);
@@ -81,7 +81,7 @@ export async function detail(src: number, characterId: number) {
     inventory: inv.items.map((i) => ({ slot: slotNumber(i.type, i.position.x, i.position.y), name: i.label, count: i.count, type: i.type })),
     vehicles: vehs.map((v) => ({ model: `${v.label} · ${v.plate}`, plate: v.plate })),
     instances: bucket !== 0 ? [{ id: bucket, name: `Instance ${bucket}`, canTp: staff.has(src, 'players.teleport') }] : [],
-    serverLogs: logs.map((l) => ({ date: (l.at instanceof Date ? l.at.toISOString() : String(l.at)).slice(0, 16).replace('T', ' '), action: l.action })),
+    serverLogs: logs.map((l) => ({ date: toIso(l.at).slice(0, 16).replace('T', ' '), action: l.action })),
   };
 }
 

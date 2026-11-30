@@ -1,5 +1,14 @@
 # PROGRESS — Reprise du développement
 
+## 2026-11-30 — Cause du crash FXServer : fw-cdn ; retour au serveur d'images séparé
+- Vidage analysé (`minidump`, installé avec l'accord des porteurs) : violation d'accès à l'adresse 0, dans le thread du **serveur web intégré** (`net-tcp-server`, `citizen-server-impl`) qui appelle le **moteur JavaScript** (`libnode22`) — « mono » n'est que le module qui affiche le rapport. C'est le chemin de `fw-cdn` (`SetHttpHandler`) qui renvoyait des images (binaire) : très probable cause du plantage.
+- `fw-cdn` désactivé (`server.cfg`), images de nouveau servies par le serveur local (`fw_cdn_url` = `http://127.0.0.1:4180/`). Nouveau lanceur **`tools/demarrer-tout.bat`** : base de données + serveur d'images en un double clic (deux fenêtres à laisser ouvertes).
+
+## 2026-11-30 — Correctif : dates lues en base (oxmysql) ; crash serveur
+- **Retour serveur** : `UPDATE crew_activity_periods … Truncated incorrect datetime value: '1796074459176'` au démarrage. Cause : dans FiveM, **oxmysql renvoie les DATETIME en nombre (ms)** (les outils hors jeu, via mysql2, reçoivent des Date) ; plusieurs services supposaient du texte. Conséquences corrigées : fin des périodes d'activité après un crash (erreur au démarrage), **surveillance** (date `NaN` → c'était la cause des écritures `NaN`), **recharges** des gros braquages, des missions et des ordinateurs (calculées `NaN` → jamais appliquées), dates des logs / banque / fiches joueurs. Nouveaux utilitaires `toMs` / `toIso` (`core/db.ts`) utilisés partout.
+- **Crash FXServer** (SIGSEGV « mono », 30/11 23:35) : unique, quelques secondes après le démarrage de fw-core, aucun joueur connecté ; txAdmin a relancé le serveur. Vidage mémoire dans `fxserver/crashes/` ; lecture non faite (outil d'analyse non installé). Cause non déterminée : à surveiller.
+- Build fw-core OK, tests 110/110. **À revérifier en jeu.**
+
 ## 2026-11-30 — Numéros de propriété (F10, /descente, joueur)
 - `/descente <numéro>` utilise le **numéro de la propriété du joueur** (identifiant du bien possédé, pas celui du catalogue) ; message d'aide explicite si le numéro n'existe pas.
 - F10 → Joueurs → (joueur) → **Propriétés du joueur** (aussi pour les personnages hors ligne) : « n° X · nom », type, personnelle / crew, surveillance ; avec la permission `tools.heistbypass`, **Descente** (confirmation « OUI ») ; GPS vers la propriété. Routes `staff.propertiesOf`, `staff.raid`.

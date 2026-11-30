@@ -3,7 +3,7 @@
 // récompense calculée à la fin (décroissance de répétition), payée via le registre avec une clé par bénéficiaire.
 // Instance privée optionnelle (routing bucket dédié). Historique : table mission_runs.
 // STATUT : compilé, non exécuté sur FXServer.
-import { db, sqlTime } from '../core/db.ts';
+import { db, sqlTime, toMs } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import { logger } from '../core/log.ts';
 import { ulid } from '@domain/util/ulid.ts';
@@ -245,7 +245,7 @@ export async function startMission(src: number, characterId: number, missionId: 
   // Recharge : dernière fin (réussie ou non) de cette mission par ce meneur.
   const last = await db.single<{ ended_at: string }>(
     'SELECT ended_at FROM mission_runs WHERE leader_character = ? AND mission_id = ? AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1', [characterId, missionId]);
-  const cooldownUntil = last ? Date.parse(`${last.ended_at}Z`) + d.cooldownMinutes * 60_000 : 0;
+  const cooldownUntil = last ? toMs(last.ended_at) + d.cooldownMinutes * 60_000 : 0;
   const mates: number[] = [];
   if (crewId !== null) {
     for (const s of sessions.all()) {

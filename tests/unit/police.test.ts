@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLEAR, OFFENSES, reportOffense, sighted, evaluate } from '../../packages/domain/src/police/wanted.ts';
 import { addHeat, currentHeat, tierOf, raidAllowed, seizureAmount } from '../../packages/domain/src/police/heat.ts';
-import { planSeizure, raidRoll } from '../../packages/domain/src/police/raid.ts';
+import { planSeizure, raidRoll, assaultStep, shouldPostpone } from '../../packages/domain/src/police/raid.ts';
 import { planDispatch, clusterSuspects, DEFAULT_DISPATCH } from '../../packages/domain/src/police/dispatch.ts';
 
 const P = { x: 0, y: 0 };
@@ -119,4 +119,18 @@ test('descente : seuil, 48 h minimum entre deux descentes, chance', () => {
   assert.equal(currentHeat(r, 72 * H), 450);
   assert.equal(tierOf(850), 'raid');
   assert.equal(tierOf(450), 'investigation');
+});
+
+test('assaut de descente : vagues, timer, repoussée ou saisie', () => {
+  const r = { durationMs: 120_000, wave2AtMs: 60_000 };
+  const s = { startedAt: 0, wave2Spawned: false };
+  assert.equal(assaultStep(s, 10_000, 6, r), 'continue');
+  assert.equal(assaultStep(s, 60_000, 3, r), 'spawn_wave2', 'renforts à 1 min');
+  assert.equal(assaultStep(s, 20_000, 0, r), 'spawn_wave2', 'vague 1 éliminée : renforts tout de suite');
+  const w2 = { ...s, wave2Spawned: true };
+  assert.equal(assaultStep(w2, 90_000, 2, r), 'continue');
+  assert.equal(assaultStep(w2, 90_000, 0, r), 'repelled', 'tous éliminés → descente annulée');
+  assert.equal(assaultStep(w2, 120_000, 1, r), 'seize', 'un policier debout à la fin → saisie');
+  assert.equal(shouldPostpone(0), true);
+  assert.equal(shouldPostpone(2), false);
 });

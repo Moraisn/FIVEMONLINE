@@ -6,7 +6,7 @@
 //   peut subir une descente (chance réglable). Saisie de la CONTREBANDE du coffre, jamais plus de 30 % d'un stock,
 //   jamais deux descentes sur le même bien en moins de 48 h. Occupants expulsés et recherchés ; surveillance réduite.
 // STATUT : compilé, non exécuté avec un client.
-import { db, sqlTime } from '../core/db.ts';
+import { db, sqlTime, toMs } from '../core/db.ts';
 import { logger } from '../core/log.ts';
 import * as sessions from './sessions.ts';
 import * as cfg from './config.ts';
@@ -36,7 +36,7 @@ const TIER_LABEL: Record<HeatTier, string> = { none: 'Aucune', checks: 'Contrôl
 async function read(type: Subject, id: number) {
   const r = await db.single<{ heat: number; updated_at: string | Date }>('SELECT heat, updated_at FROM police_heat WHERE subject_type = ? AND subject_id = ?', [type, id]);
   if (!r) return { heat: 0, updatedAt: Date.now() };
-  const at = r.updated_at instanceof Date ? r.updated_at.getTime() : Date.parse(`${String(r.updated_at).replace(' ', 'T')}Z`);
+  const at = toMs(r.updated_at) || Date.now();
   return { heat: Number(r.heat), updatedAt: at };
 }
 
@@ -84,7 +84,7 @@ export const onRobbery = (characterId: number) => addForCharacter(characterId, s
 async function lastRaid(ownedId: number): Promise<number | null> {
   const r = await db.single<{ at: string | Date }>('SELECT at FROM police_raids WHERE property_id = ? ORDER BY at DESC LIMIT 1', [ownedId]);
   if (!r) return null;
-  return r.at instanceof Date ? r.at.getTime() : Date.parse(`${String(r.at).replace(' ', 'T')}Z`);
+  return toMs(r.at) || null;
 }
 
 function notifyOwners(type: Subject, ownerId: number, payload: Record<string, unknown>) {

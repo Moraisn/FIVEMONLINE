@@ -43,3 +43,21 @@ export function raidRoll(heat: number, threshold: number, chancePercent: number,
   if (lastRaidAt !== null && now - lastRaidAt < Math.max(cooldownMs, RAID_RULES.cooldownMs)) return false;
   return rng * 100 < Math.max(0, Math.min(100, chancePercent));
 }
+
+// ── Assaut d'une descente (D-130) : les policiers arrivent au bien, les défenseurs ont un temps limité ──────────
+// Vague 1 au début, vague 2 (renforts) à `wave2AtMs` ou dès que la vague 1 est éliminée. Tous éliminés après la
+// vague 2 → descente repoussée (annulée pour le moment) ; un policier encore debout à la fin du temps → saisie.
+export interface AssaultRules { durationMs: number; wave2AtMs: number }
+export interface AssaultState { startedAt: number; wave2Spawned: boolean }
+export type AssaultStep = 'continue' | 'spawn_wave2' | 'repelled' | 'seize';
+
+export function assaultStep(s: AssaultState, now: number, alive: number, r: AssaultRules): AssaultStep {
+  const elapsed = now - s.startedAt;
+  if (!s.wave2Spawned) return alive === 0 || elapsed >= Math.min(r.wave2AtMs, r.durationMs) ? 'spawn_wave2' : 'continue';
+  if (alive === 0) return 'repelled';
+  if (elapsed >= r.durationMs) return 'seize';
+  return 'continue';
+}
+
+/** Personne pour défendre (propriétaire / crew hors ligne) : la descente attend. */
+export const shouldPostpone = (defendersOnline: number) => defendersOnline <= 0;

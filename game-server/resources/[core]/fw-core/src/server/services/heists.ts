@@ -4,7 +4,7 @@
 // La finale est payée ici (crochet du moteur de missions) : cible + butin ramassé − frais, réparti selon les parts,
 // prime élite ; chaque versement passe par le registre avec une clé par run et bénéficiaire.
 // STATUT : compilé, non exécuté avec un client.
-import { db, sqlTime } from '../core/db.ts';
+import { db, sqlTime, toMs } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import { logger } from '../core/log.ts';
 import * as ledger from '../repo/ledger.ts';
@@ -34,7 +34,7 @@ async function load(leader: number, heistId: string): Promise<HeistProgress> {
   const r = await db.single<{ preps_done: string; setup: string | object | null; cooldown_until: string | Date | null }>(
     'SELECT preps_done, setup, cooldown_until FROM heist_progress WHERE leader_character = ? AND heist_id = ?', [leader, heistId]);
   if (!r) return EMPTY_PROGRESS;
-  const until = r.cooldown_until ? (r.cooldown_until instanceof Date ? r.cooldown_until.getTime() : Date.parse(`${String(r.cooldown_until).replace(' ', 'T')}Z`)) : 0;
+  const until = toMs(r.cooldown_until);
   const raw = r.setup !== null && r.setup !== undefined ? (typeof r.setup === 'string' ? JSON.parse(r.setup) : r.setup) : JSON.parse(String(r.preps_done));
   return { ...readProgress(raw), cooldownUntil: until };
 }

@@ -21,6 +21,19 @@ var db = {
     return ox().update_async(sql, params);
   }
 };
+function toMs(v) {
+  if (v === null || v === void 0 || v === "") return 0;
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.getTime() : 0;
+  const s = String(v).trim();
+  if (/^\d{10,}$/.test(s)) return Number(s);
+  const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s.replace(" ", "T") : `${s.replace(" ", "T")}Z`);
+  return Number.isFinite(t) ? t : 0;
+}
+function toIso(v) {
+  const ms = toMs(v);
+  return ms > 0 ? new Date(ms).toISOString() : "";
+}
 function sqlTime(ms) {
   return new Date(ms).toISOString().replace("T", " ").replace("Z", "");
 }
@@ -517,7 +530,8 @@ async function recoverAfterBoot() {
   if (hb) {
     await db.query(
       "UPDATE crew_activity_periods SET ended_at = GREATEST(started_at, ?), end_reason = 'recovered_after_crash' WHERE ended_at IS NULL",
-      [hb.last_beat_at]
+      [sqlTime(toMs(hb.last_beat_at) || Date.now())]
+      // oxmysql renvoie un nombre : reconverti en DATETIME
     );
   }
   const bootId = ulid();
@@ -4194,7 +4208,7 @@ async function startMission(src, characterId, missionId, now, fromBoard = false,
     "SELECT ended_at FROM mission_runs WHERE leader_character = ? AND mission_id = ? AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1",
     [characterId, missionId]
   );
-  const cooldownUntil = last ? Date.parse(`${last.ended_at}Z`) + d.cooldownMinutes * 6e4 : 0;
+  const cooldownUntil = last ? toMs(last.ended_at) + d.cooldownMinutes * 6e4 : 0;
   const mates = [];
   if (crewId !== null) {
     for (const s of all()) {
@@ -6624,7 +6638,7 @@ var TIER_LABEL = { none: "Aucune", checks: "Contr\xF4les", investigation: "Enqu\
 async function read(type, id2) {
   const r = await db.single("SELECT heat, updated_at FROM police_heat WHERE subject_type = ? AND subject_id = ?", [type, id2]);
   if (!r) return { heat: 0, updatedAt: Date.now() };
-  const at2 = r.updated_at instanceof Date ? r.updated_at.getTime() : Date.parse(`${String(r.updated_at).replace(" ", "T")}Z`);
+  const at2 = toMs(r.updated_at) || Date.now();
   return { heat: Number(r.heat), updatedAt: at2 };
 }
 async function heatOf(type, id2) {
@@ -6668,7 +6682,7 @@ var onRobbery = (characterId) => addForCharacter(characterId, settings8().robber
 async function lastRaid(ownedId) {
   const r = await db.single("SELECT at FROM police_raids WHERE property_id = ? ORDER BY at DESC LIMIT 1", [ownedId]);
   if (!r) return null;
-  return r.at instanceof Date ? r.at.getTime() : Date.parse(`${String(r.at).replace(" ", "T")}Z`);
+  return toMs(r.at) || null;
 }
 function notifyOwners(type, ownerId, payload) {
   for (const sess of all()) {
@@ -6950,7 +6964,7 @@ var LABELS = {
 };
 var DAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 var DAY_MS = 864e5;
-var stamp = (at2) => at2 instanceof Date ? at2 : /* @__PURE__ */ new Date(`${String(at2).replace(" ", "T")}Z`);
+var stamp = (at2) => new Date(toMs(at2));
 function transactions(history5) {
   return history5.map((h) => {
     const [label2, status] = LABELS[h.reason] ?? [h.reason, h.amount >= 0 ? "deposit" : "payment"];
@@ -7273,7 +7287,7 @@ async function list3(src) {
     for (const [k, v] of Object.entries(details)) if (k !== "slots") metadata[k] = typeof v === "string" ? v : JSON.stringify(v);
     if (r.target_type) metadata.cible = `${r.target_type} ${r.target_id ?? ""}`.trim();
     const actorName = r.actor_type === "PLAYER" ? names2.get(Number(r.actor_id)) ?? `Personnage #${r.actor_id}` : r.actor_type === "ADMIN" ? `Staff (compte #${r.actor_id})` : r.actor_type === "SYSTEM" ? "Syst\xE8me" : "Service";
-    const at2 = r.at instanceof Date ? r.at.toISOString() : `${String(r.at).replace(" ", "T")}Z`;
+    const at2 = toIso(r.at);
     return {
       id: String(r.id),
       category: categoryOf2(r.action),
@@ -7491,7 +7505,7 @@ var LIST_SQL = `
     (SELECT SUM(TIMESTAMPDIFF(MINUTE, started_at, COALESCE(ended_at, UTC_TIMESTAMP(3)))) FROM game_sessions WHERE account_id = c.account_id) AS playtime
   FROM characters c JOIN user_accounts a ON a.id = c.account_id
   WHERE c.deleted_at IS NULL`;
-var day = (v) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : "";
+var day = (v) => toIso(v).slice(0, 10);
 function online(characterId) {
   const src = srcOf(characterId);
   return { online: src !== null, source: src ?? void 0 };
@@ -7548,7 +7562,7 @@ async function detail(src, characterId) {
     inventory: inv.items.map((i) => ({ slot: slotNumber(i.type, i.position.x, i.position.y), name: i.label, count: i.count, type: i.type })),
     vehicles: vehs.map((v) => ({ model: `${v.label} \xB7 ${v.plate}`, plate: v.plate })),
     instances: bucket !== 0 ? [{ id: bucket, name: `Instance ${bucket}`, canTp: has(src, "players.teleport") }] : [],
-    serverLogs: logs.map((l) => ({ date: (l.at instanceof Date ? l.at.toISOString() : String(l.at)).slice(0, 16).replace("T", " "), action: l.action }))
+    serverLogs: logs.map((l) => ({ date: toIso(l.at).slice(0, 16).replace("T", " "), action: l.action }))
   };
 }
 async function setItemAmount(src, characterId, slot, count) {
@@ -7758,7 +7772,7 @@ async function load4(leader, heistId) {
     [leader, heistId]
   );
   if (!r) return EMPTY_PROGRESS;
-  const until = r.cooldown_until ? r.cooldown_until instanceof Date ? r.cooldown_until.getTime() : Date.parse(`${String(r.cooldown_until).replace(" ", "T")}Z`) : 0;
+  const until = toMs(r.cooldown_until);
   const raw = r.setup !== null && r.setup !== void 0 ? typeof r.setup === "string" ? JSON.parse(r.setup) : r.setup : JSON.parse(String(r.preps_done));
   return { ...readProgress(raw), cooldownUntil: until };
 }
@@ -8059,7 +8073,7 @@ async function view3(src, characterId, now) {
       "SELECT ended_at FROM mission_runs WHERE leader_character = ? AND mission_id = ? AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1",
       [characterId, m.id]
     );
-    const ended = last ? last.ended_at instanceof Date ? last.ended_at.getTime() : Date.parse(`${String(last.ended_at).replace(" ", "T")}Z`) : 0;
+    const ended = last ? toMs(last.ended_at) : 0;
     const cooldown = Math.max(0, Math.ceil((ended + m.cooldownMinutes * 6e4 - now) / 1e3));
     out.push({
       id: m.id,

@@ -1,5 +1,5 @@
 // Présence de crew → périodes d'activité persistées (D-103), battement serveur, récupération après crash.
-import { db, sqlTime } from '../core/db.ts';
+import { db, sqlTime, toMs } from '../core/db.ts';
 import { publish } from '../core/bus.ts';
 import { CrewPresenceTracker, isAfk, type PresenceEvent } from '@domain/production/production.ts';
 import { ulid } from '@domain/util/ulid.ts';
@@ -59,7 +59,7 @@ export async function recoverAfterBoot(): Promise<void> {
   if (hb) {
     await db.query(
       "UPDATE crew_activity_periods SET ended_at = GREATEST(started_at, ?), end_reason = 'recovered_after_crash' WHERE ended_at IS NULL",
-      [hb.last_beat_at],
+      [sqlTime(toMs(hb.last_beat_at) || Date.now())], // oxmysql renvoie un nombre : reconverti en DATETIME
     );
   }
   const bootId = ulid();
