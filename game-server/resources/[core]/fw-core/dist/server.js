@@ -2771,7 +2771,19 @@ MODULES.push({
     wave2Count: { type: "int", label: "Assaut : agents d\u2019intervention de la 2e vague", min: 1, max: 12, default: 6 },
     copAccuracy: { type: "int", label: "Assaut : pr\xE9cision des policiers", min: 5, max: 100, default: 35, unit: "%" },
     retryMinutes: { type: "int", label: "Assaut repouss\xE9 : nouvelle descente possible apr\xE8s", min: 5, max: 1440, default: 60, unit: "min" },
-    cordon: { type: "bool", label: "Assaut : quartier boucl\xE9 (barrages autour de la planque)", default: true }
+    cordon: { type: "bool", label: "Assaut : quartier boucl\xE9 (barrages autour de la planque)", default: true },
+    investigationBonus: { type: "int", label: "Enqu\xEAte : \xE9toiles en plus au premier signalement", min: 0, max: 2, default: 1, unit: "\u2605" },
+    checksEnabled: { type: "bool", label: "Contr\xF4les routiers actifs (palier \xAB contr\xF4les \xBB et plus)", default: true },
+    checkChancePercent: { type: "int", label: "Contr\xF4les : chance par minute de conduite", min: 0, max: 100, default: 8, unit: "%" },
+    checkCooldownMinutes: { type: "int", label: "Contr\xF4les : d\xE9lai minimum entre deux contr\xF4les d\u2019un joueur", min: 5, max: 720, default: 30, unit: "min" },
+    checkSearchPercent: { type: "int", label: "Contr\xF4les : chance de trouver la contrebande port\xE9e", min: 0, max: 100, default: 40, unit: "%" },
+    checkFleeLevel: { type: "int", label: "Contr\xF4les : \xE9toiles en cas de fuite", min: 1, max: 5, default: 2, unit: "\u2605" },
+    checkFoundLevel: { type: "int", label: "Contr\xF4les : \xE9toiles si contrebande trouv\xE9e", min: 1, max: 5, default: 2, unit: "\u2605" },
+    interceptEnabled: { type: "bool", label: "Interceptions actives (palier \xAB interceptions \xBB et plus)", default: true },
+    interceptChancePercent: { type: "int", label: "Interceptions : chance \xE0 la sortie d\u2019un bien", min: 0, max: 100, default: 35, unit: "%" },
+    interceptCooldownMinutes: { type: "int", label: "Interceptions : d\xE9lai minimum entre deux interceptions d\u2019un joueur", min: 5, max: 720, default: 45, unit: "min" },
+    interceptDelaySeconds: { type: "int", label: "Interceptions : temps pour rentrer avant d\u2019\xEAtre rep\xE9r\xE9", min: 3, max: 60, default: 8, unit: "s" },
+    interceptLevel: { type: "int", label: "Interceptions : \xE9toiles une fois rep\xE9r\xE9", min: 1, max: 5, default: 1, unit: "\u2605" }
   }
 });
 var CONFIG_MODULES = MODULES;
@@ -3592,6 +3604,24 @@ var crimeCooldowns = /* @__PURE__ */ new Map();
 var unitOwner = /* @__PURE__ */ new Map();
 var downed = /* @__PURE__ */ new Map();
 var POLICE_KILL_RADIUS = 60;
+var extraCops = /* @__PURE__ */ new Map();
+var isCop = (netId) => unitOwner.has(netId) || (extraCops.get(netId) ?? 0) > Date.now();
+function registerPatrolUnits(src, netIds) {
+  const p = serverPosition(src);
+  if (!p) return { units: 0 };
+  const now = Date.now();
+  for (const [id2, until] of extraCops) if (until <= now) extraCops.delete(id2);
+  let n = 0;
+  for (const netId of netIds) {
+    const ent = NetworkGetEntityFromNetworkId(netId);
+    if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) === 1 && IsPedAPlayer(ent)) continue;
+    const [x, y, z] = GetEntityCoords(ent);
+    if (Math.hypot(x - p.x, y - p.y, z - p.z) > 200) continue;
+    extraCops.set(netId, now + 15 * 6e4);
+    n++;
+  }
+  return { units: n };
+}
 function recordDown(src, level) {
   var _a;
   if (level <= 0 || downed.has(src)) return;
@@ -3600,7 +3630,7 @@ function recordDown(src, level) {
   const killer = ped ? GetPedSourceOfDeath(ped) : 0;
   if (killer && DoesEntityExist(killer)) {
     const owner = GetEntityType(killer) === 2 ? GetPedInVehicleSeat(killer, -1) : killer;
-    byPolice = unitOwner.has(NetworkGetNetworkIdFromEntity(killer)) || !!owner && unitOwner.has(NetworkGetNetworkIdFromEntity(owner));
+    byPolice = isCop(NetworkGetNetworkIdFromEntity(killer)) || !!owner && isCop(NetworkGetNetworkIdFromEntity(owner));
   }
   if (!byPolice) {
     const d = nearestUnitDistance(src);
@@ -3838,7 +3868,7 @@ function recordCrime(src, key, target4, now = Date.now()) {
 function damageCrime(src, netId, killed) {
   const ent = NetworkGetEntityFromNetworkId(netId);
   if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1 || IsPedAPlayer(ent)) return;
-  const cop = unitOwner.has(netId);
+  const cop = isCop(netId);
   recordCrime(src, cop ? killed ? "kill_police" : "attack_police" : killed ? "kill_civilian" : "assault_civilian", netId);
 }
 function reportCrime(src, kind, netId) {
@@ -4425,6 +4455,7 @@ function forgetCharacter(characterId) {
 async function recoverAfterBoot2() {
   await db.update("UPDATE mission_runs SET status = 'failed', fail_reason = 'SERVER_RESTART', ended_at = UTC_TIMESTAMP(3) WHERE status = 'active'");
 }
+var inRun = (characterId) => byCharacter.has(characterId);
 function myRun(characterId) {
   const runId = byCharacter.get(characterId);
   const run = runId ? runs.get(runId) : void 0;
@@ -4754,6 +4785,10 @@ async function enter(src, characterId, ownedId) {
   emitNet("fw:property:inside", src, { ownedId, label: d.label, type: d.type, exit: exit2, stash: d.stashWeight > 0, heists: d.type === "hideout", board: boardOfProperty(d.type) });
   return { ok: true };
 }
+var exitListeners = [];
+function onExit(fn) {
+  exitListeners.push(fn);
+}
 function exit(src, force = false) {
   const i = inside.get(src);
   if (!i) throw new RpcError("NOT_INSIDE");
@@ -4765,6 +4800,13 @@ function exit(src, force = false) {
   SetPlayerRoutingBucket(String(src), 0);
   if (d) teleport(src, d.entrance);
   emitNet("fw:property:inside", src, null);
+  for (const fn of exitListeners) {
+    try {
+      fn(src, i.ownedId, force);
+    } catch (e) {
+      log13.error("exit listener failed", String(e));
+    }
+  }
   return { ok: true };
 }
 function insideOf(src) {
@@ -6545,6 +6587,17 @@ async function openStash(src, characterId, ownedId) {
   openTargets.set(src, { type: "STASH", id: ownedId, netId: 0, label: info2.label, maxWeight: info2.maxWeight });
   return view(characterId);
 }
+async function contrabandOf(characterId, types) {
+  const inv = await loadInv(characterId);
+  const defs3 = defs2();
+  return inv.slots.filter((s) => {
+    var _a;
+    return types.has(((_a = defs3.get(s.name)) == null ? void 0 : _a.type) ?? "");
+  }).map((s) => {
+    var _a;
+    return { name: s.name, label: ((_a = defs3.get(s.name)) == null ? void 0 : _a.label) ?? s.name, count: s.count };
+  });
+}
 async function seizeStash(ownedId, maxWeight, types, ratio) {
   const t = { type: "STASH", id: ownedId, netId: 0, label: "", maxWeight };
   const seized = await mutateTarget(t, async (inv) => {
@@ -6688,6 +6741,7 @@ async function addForCharacter(characterId, delta, reason) {
   const ctx = await loadMemberContext(characterId);
   if (ctx) await add2("CREW", ctx.crewId, Math.round(delta * s.crewSharePercent / 100), reason);
 }
+var starGainSuppressed = /* @__PURE__ */ new Set();
 var bySrc3 = (src, delta, reason) => {
   const c = characterOf2(src);
   if (c) addForCharacter(c, delta, reason).catch((e) => log20.warn("heat failed", String(e)));
@@ -6766,6 +6820,10 @@ function spawnWave(a, wave, count) {
       a.cars.push(car2);
     }
   }
+}
+function isDefending(src) {
+  for (const a of assaults.values()) if (defendersOf(a.ownerType, a.ownerId).includes(src)) return true;
+  return false;
 }
 var aliveCops = (a) => a.cops.filter((e) => DoesEntityExist(e) && GetEntityHealth(e) > 0).length;
 function pushAssault(a, now) {
@@ -6873,6 +6931,7 @@ async function raidCheck(now) {
 }
 function start6() {
   onWantedRaised((src, from, to) => {
+    if (starGainSuppressed.has(src)) return;
     const s = settings8();
     bySrc3(src, s.perStar * Math.max(0, to - from), "wanted");
   });
@@ -7131,8 +7190,8 @@ function transactions(history5) {
 }
 function weekly(history5, now) {
   const days = Array.from({ length: 7 }, (_, i) => {
-    const start10 = Math.floor((now - (6 - i) * DAY_MS) / DAY_MS) * DAY_MS;
-    return { start: start10, name: DAYS[new Date(start10).getUTCDay()], deposit: 0, withdraw: 0 };
+    const start11 = Math.floor((now - (6 - i) * DAY_MS) / DAY_MS) * DAY_MS;
+    return { start: start11, name: DAYS[new Date(start11).getUTCDay()], deposit: 0, withdraw: 0 };
   });
   for (const h of history5) {
     const t = stamp(h.at).getTime();
@@ -8466,8 +8525,228 @@ on("fw:phone:op", (op, a, b, cb) => {
   });
 });
 
+// ../../../../packages/domain/src/police/patrol.ts
+var ORDER2 = ["none", "checks", "investigation", "interception", "raid"];
+var tierRank = (t) => ORDER2.indexOf(t);
+var tierAtLeast = (t, min) => tierRank(t) >= tierRank(min);
+function effectiveTier(playerHeat, crewHeat, cfg) {
+  return tierOf(Math.max(playerHeat, crewHeat ?? 0), cfg);
+}
+function investigationStart(from, to, tier, bonusStars) {
+  if (from !== 0 || to <= 0 || !tierAtLeast(tier, "investigation")) return to;
+  return Math.max(to, Math.min(5, to + Math.max(0, Math.floor(bonusStars))));
+}
+function rollWithCooldown(lastAt, now, cooldownMs, chancePercent, rng) {
+  if (lastAt !== null && now - lastAt < cooldownMs) return false;
+  return rng * 100 < Math.max(0, Math.min(100, chancePercent));
+}
+var DEFAULT_STOP = { pulloverMs: 3e4, stillMs: 3e3, inspectMs: 12e3, stopSpeed: 1.5, leaveRadius: 40 };
+var newStop = (now) => ({ phase: "pullover", startedAt: now, stillSince: null, inspectAt: null, at: null });
+function stopStep(s, now, speed, pos3, r = DEFAULT_STOP) {
+  if (s.phase === "pullover") {
+    if (speed <= r.stopSpeed) {
+      const since = s.stillSince ?? now;
+      if (now - since >= r.stillMs) return { state: { ...s, phase: "inspection", stillSince: since, inspectAt: now, at: { ...pos3 } }, event: "stopped" };
+      return { state: { ...s, stillSince: since }, event: "continue" };
+    }
+    if (now - s.startedAt >= r.pulloverMs) return { state: s, event: "fled" };
+    return { state: { ...s, stillSince: null }, event: "continue" };
+  }
+  const at2 = s.at ?? pos3;
+  if (Math.hypot(pos3.x - at2.x, pos3.y - at2.y) > r.leaveRadius) return { state: s, event: "fled" };
+  if (now - (s.inspectAt ?? now) >= r.inspectMs) return { state: s, event: "done" };
+  return { state: s, event: "continue" };
+}
+var searchFinds = (contrabandCount, searchChancePercent, rng) => contrabandCount > 0 && rng * 100 < Math.max(0, Math.min(100, searchChancePercent));
+
+// src/server/services/patrols.ts
+var log25 = logger("patrols");
+var settings11 = () => get2("surveillance");
+var tierCache = /* @__PURE__ */ new Map();
+async function tierOfCharacter(characterId) {
+  const c = tierCache.get(characterId);
+  if (c && Date.now() - c.at < 6e4) return c.tier;
+  const s = settings11();
+  const p = await heatOf("PLAYER", characterId);
+  const ctx = await loadMemberContext(characterId);
+  const crew = ctx ? (await heatOf("CREW", ctx.crewId)).heat : null;
+  const hc = { max: 1e3, halfLifeMs: 1, thresholds: { checks: s.checks, investigation: s.investigation, interception: s.interception, raid: s.raid } };
+  const tier = effectiveTier(p.heat, crew, hc);
+  tierCache.set(characterId, { tier, at: Date.now() });
+  return tier;
+}
+var contrabandTypes = (s) => /* @__PURE__ */ new Set([...s.seizeDrugs ? ["drugs"] : [], ...s.seizeWeapons ? ["weapon"] : [], ...s.seizeAmmo ? ["ammo"] : []]);
+function available(src) {
+  const c = characterOf2(src);
+  if (!c || levelOf(src) > 0 || isJailed(src) || inRun(c) || isDefending(src)) return null;
+  const ped = GetPlayerPed(String(src));
+  if (!ped || GetEntityHealth(ped) <= 0) return null;
+  return c;
+}
+function onWanted(src, from, to) {
+  const s = settings11();
+  if (!s.enabled || from !== 0 || s.investigationBonus <= 0) return;
+  const c = characterOf2(src);
+  if (!c) return;
+  void tierOfCharacter(c).then((tier) => {
+    var _a;
+    const level = investigationStart(0, to, tier, s.investigationBonus);
+    if (level <= levelOf(src) || levelOf(src) === 0) return;
+    starGainSuppressed.add(src);
+    try {
+      raise(src, level);
+    } finally {
+      starGainSuppressed.delete(src);
+    }
+    emitNet("fw:police:investigation", src, { level });
+    audit({ actorType: "SYSTEM", action: "police.investigation", targetType: "PLAYER", targetId: (_a = get(src)) == null ? void 0 : _a.accountId, details: { from: to, to: level, tier } });
+  }).catch((e) => log25.warn("investigation failed", String(e)));
+}
+var stops = /* @__PURE__ */ new Map();
+var lastCheckAt = /* @__PURE__ */ new Map();
+var lastRollAt = /* @__PURE__ */ new Map();
+function drivenVehicle(src) {
+  const ped = GetPlayerPed(String(src));
+  const veh = ped ? GetVehiclePedIsIn(ped, false) : 0;
+  if (!veh || GetPedInVehicleSeat(veh, -1) !== ped) return null;
+  return veh;
+}
+var speedOf = (ent) => {
+  const [x, y] = GetEntityVelocity(ent);
+  return Math.hypot(x, y);
+};
+function endStop(src, result, extra = {}) {
+  var _a;
+  const st2 = stops.get(src);
+  stops.delete(src);
+  emitNet("fw:police:stopEnd", src, { result, ...extra });
+  if (st2) audit({ actorType: "SYSTEM", action: "police.stop", targetType: "PLAYER", targetId: (_a = get(src)) == null ? void 0 : _a.accountId, details: { result, ...extra } });
+}
+async function rollChecks(now) {
+  const s = settings11();
+  if (!s.enabled || !s.checksEnabled) return;
+  for (const sess of all()) {
+    const src = sess.src;
+    if (stops.has(src) || now - (lastRollAt.get(src) ?? 0) < 6e4) continue;
+    const c = available(src);
+    const veh = c ? drivenVehicle(src) : null;
+    if (!c || !veh || speedOf(veh) < 6 || insideOf(src)) continue;
+    lastRollAt.set(src, now);
+    if (!tierAtLeast(await tierOfCharacter(c), "checks")) continue;
+    if (!rollWithCooldown(lastCheckAt.get(c) ?? null, now, s.checkCooldownMinutes * 6e4, s.checkChancePercent, Math.random())) continue;
+    lastCheckAt.set(c, now);
+    stops.set(src, { characterId: c, state: newStop(now) });
+    emitNet("fw:police:stop", src, { seconds: 30 });
+    log25.info("traffic stop", { src });
+  }
+}
+async function tickStops(now) {
+  const s = settings11();
+  for (const [src, st2] of [...stops]) {
+    if (!get(src) || characterOf2(src) !== st2.characterId) {
+      stops.delete(src);
+      continue;
+    }
+    if (levelOf(src) > 0 || isJailed(src)) {
+      endStop(src, "aborted");
+      continue;
+    }
+    const ped = GetPlayerPed(String(src));
+    const p = serverPosition(src);
+    if (!ped || !p) continue;
+    const veh = GetVehiclePedIsIn(ped, false);
+    const speed = veh ? speedOf(veh) : 0;
+    const r = stopStep(st2.state, now, speed, { x: p.x, y: p.y });
+    st2.state = r.state;
+    if (r.event === "stopped") emitNet("fw:police:stopUpdate", src, { phase: "inspection" });
+    else if (r.event === "fled") {
+      endStop(src, "fled");
+      raise(src, s.checkFleeLevel);
+    } else if (r.event === "done") {
+      const found = await contrabandOf(st2.characterId, contrabandTypes(s)).catch(() => []);
+      const count = found.reduce((a, x) => a + x.count, 0);
+      if (searchFinds(count, s.checkSearchPercent, Math.random())) {
+        endStop(src, "found", { items: found.slice(0, 4).map((x) => x.label) });
+        raise(src, s.checkFoundLevel);
+      } else endStop(src, "clear");
+    }
+  }
+}
+var intercepts = /* @__PURE__ */ new Map();
+var lastInterceptAt = /* @__PURE__ */ new Map();
+var INTERCEPT_HOLD_MS = 10 * 6e4;
+function arm(src, it, now) {
+  const s = settings11();
+  it.armedAt = now;
+  emitNet("fw:police:intercept", src, { entrance: it.entrance, seconds: s.interceptDelaySeconds });
+}
+function onExit2(src, ownedId, forced) {
+  if (forced) return;
+  const s = settings11();
+  if (!s.enabled || !s.interceptEnabled) return;
+  const now = Date.now();
+  const pending3 = intercepts.get(src);
+  if (pending3 && pending3.ownedId === ownedId && pending3.until > now) {
+    arm(src, pending3, now);
+    return;
+  }
+  const c = available(src);
+  if (!c) return;
+  void (async () => {
+    if (!tierAtLeast(await tierOfCharacter(c), "interception")) return;
+    if (!rollWithCooldown(lastInterceptAt.get(c) ?? null, now, s.interceptCooldownMinutes * 6e4, s.interceptChancePercent, Math.random())) return;
+    const info2 = await stashInfo(ownedId);
+    if (!(info2 == null ? void 0 : info2.entrance)) return;
+    lastInterceptAt.set(c, now);
+    const it = { characterId: c, ownedId, entrance: info2.entrance, armedAt: null, until: now + INTERCEPT_HOLD_MS };
+    intercepts.set(src, it);
+    arm(src, it, Date.now());
+    audit({ actorType: "SYSTEM", action: "police.intercept", targetType: "PROPERTY", targetId: ownedId, details: { characterId: c } });
+  })().catch((e) => log25.warn("intercept failed", String(e)));
+}
+function tickIntercepts(now) {
+  const s = settings11();
+  for (const [src, it] of [...intercepts]) {
+    if (!get(src) || characterOf2(src) !== it.characterId || now > it.until) {
+      intercepts.delete(src);
+      if (get(src)) emitNet("fw:police:interceptEnd", src, { result: "gone" });
+      continue;
+    }
+    if (it.armedAt === null) continue;
+    if (insideOf(src)) {
+      it.armedAt = null;
+      emitNet("fw:police:interceptEnd", src, { result: "hidden" });
+      continue;
+    }
+    if (now - it.armedAt < s.interceptDelaySeconds * 1e3) continue;
+    const p = serverPosition(src);
+    intercepts.delete(src);
+    if (p && levelOf(src) === 0 && Math.hypot(p.x - it.entrance.x, p.y - it.entrance.y) <= 150) {
+      raise(src, s.interceptLevel);
+      emitNet("fw:police:interceptEnd", src, { result: "spotted" });
+    } else emitNet("fw:police:interceptEnd", src, { result: levelOf(src) > 0 ? "spotted" : "gone" });
+  }
+}
+function forget7(src) {
+  stops.delete(src);
+  intercepts.delete(src);
+  lastRollAt.delete(src);
+}
+function start10() {
+  onWantedRaised(onWanted);
+  onExit(onExit2);
+  setInterval(() => {
+    void rollChecks(Date.now()).catch((e) => log25.error("check roll failed", String(e)));
+  }, 1e4);
+  setInterval(() => {
+    const now = Date.now();
+    void tickStops(now).catch((e) => log25.error("stop tick failed", String(e)));
+    tickIntercepts(now);
+  }, 1e3);
+}
+
 // src/server/services/staffCommands.ts
-var log25 = logger("staff-cmd");
+var log26 = logger("staff-cmd");
 var reply = (src, ok2, text) => emitNet("fw:staff:reply", src, { ok: ok2, text });
 var ERRORS = {
   NO_PERMISSION: "Permission insuffisante.",
@@ -8645,7 +8924,7 @@ var COMMANDS = {
   freezetime: { perm: "world.control", usage: "/freezetime", help: "Figer / reprendre l\u2019heure", run: async (src) => (await toggleWorld(src, "freezeTime")).freezeTime ? "Heure fig\xE9e." : "Heure reprise." },
   blackout: { perm: "world.control", usage: "/blackout", help: "Coupure de courant", run: async (src) => (await toggleWorld(src, "blackout")).blackout ? "Black-out activ\xE9." : "Black-out d\xE9sactiv\xE9." }
 };
-function available(src) {
+function available2(src) {
   return Object.entries(COMMANDS).filter(([, c]) => has(src, c.perm)).map(([name, c]) => ({ name, usage: c.usage, help: c.help }));
 }
 function register2() {
@@ -8655,12 +8934,12 @@ function register2() {
       if (!has(src, c.perm)) return reply(src, false, ERRORS.NO_PERMISSION);
       Promise.resolve().then(() => c.run(src, args)).then((text) => reply(src, true, text)).catch((e) => {
         const code = e instanceof RpcError ? e.code : "INTERNAL_ERROR";
-        if (!(e instanceof RpcError)) log25.error("command failed", { name, err: String(e) });
+        if (!(e instanceof RpcError)) log26.error("command failed", { name, err: String(e) });
         reply(src, false, ERRORS[code] ?? `Erreur : ${code}`);
       });
     }, false);
   }
-  log25.info("staff commands registered", { count: Object.keys(COMMANDS).length });
+  log26.info("staff commands registered", { count: Object.keys(COMMANDS).length });
 }
 
 // src/server/services/identity.ts
@@ -8728,7 +9007,7 @@ var identity_default = {
 };
 
 // src/server/main.ts
-var log26 = logger("main");
+var log27 = logger("main");
 var pendingByLicense = /* @__PURE__ */ new Map();
 var PENDING_TTL_MS = 5 * 6e4;
 var PRIVATE_BUCKET_BASE = 1e5;
@@ -8754,7 +9033,7 @@ on("playerConnecting", (_name, _setKick, deferrals) => {
     deferrals.handover({ fw: { displayName: identity_default.displayName, tagline: screen3.tagline || identity_default.tagline, shortName: identity_default.shortName, screen: screen3 } });
     deferrals.done();
   })().catch((e) => {
-    log26.error("connecting failed", e);
+    log27.error("connecting failed", e);
     deferrals.done("Erreur serveur temporaire, r\xE9essayez.");
   });
 });
@@ -8769,7 +9048,7 @@ on("playerJoining", async () => {
   const sessionId = await db.insert("INSERT INTO game_sessions (account_id, ip_hash) VALUES (?, ?)", [pending3.accountId, config.ipSalt ? ipHash(String(src), config.ipSalt) : null]);
   await db.query("UPDATE user_accounts SET last_seen_at = UTC_TIMESTAMP(3) WHERE id = ?", [pending3.accountId]);
   open(src, pending3.accountId, sessionId);
-  await load(src).catch((e) => log26.warn("staff load failed", String(e)));
+  await load(src).catch((e) => log27.warn("staff load failed", String(e)));
   SetPlayerRoutingBucket(String(src), PRIVATE_BUCKET_BASE + src);
 });
 on("playerDropped", async (reason) => {
@@ -8778,6 +9057,7 @@ on("playerDropped", async (reason) => {
   forget(src);
   forget2(src);
   forget3(src);
+  forget7(src);
   forget5(src);
   forget6(src);
   void forget4(src);
@@ -9190,7 +9470,7 @@ register("staff.weather", { schema: obj({ weather: str({ min: 3, max: 20 }) }), 
 register("staff.time", { schema: obj({ hour: int2({ min: 0, max: 23 }), minute: int2({ min: 0, max: 59 }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => setTime(ctx.src, p.hour, p.minute));
 register("staff.worldToggle", { schema: obj({ field: literal("freezeTime", "blackout") }), requireCharacter: false, rate: staffRate }, (ctx, p) => toggleWorld(ctx.src, p.field));
 register("staff.offline", { schema: obj({ query: str({ min: 1, max: 40, trim: true }) }), requireCharacter: false, rate: staffRate }, (ctx, p) => searchOffline(ctx.src, p.query));
-register("staff.commands", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => available(ctx.src));
+register("staff.commands", { schema: empty, requireCharacter: false, rate: staffRate }, (ctx) => available2(ctx.src));
 register(
   "staff.giveItem",
   { schema: obj({ target: serverId(), item: str({ min: 1, max: 50 }), count: int2({ min: 1, max: 1e3 }) }), requireCharacter: false, rate: staffRate },
@@ -9268,6 +9548,11 @@ register(
   (ctx, p) => registerUnits(ctx.src, p.incidentId, p.netIds)
 );
 register(
+  "police.patrolUnits",
+  { schema: obj({ netIds: array(int2({ min: 1, max: 65535 }), { max: 8 }) }), rate: { capacity: 4, refillPerSec: 0.2 } },
+  (ctx, p) => registerPatrolUnits(ctx.src, p.netIds)
+);
+register(
   "report.create",
   { schema: obj({ message: str({ min: 5, max: 500, trim: true }) }), requireCharacter: false, rate: { capacity: 2, refillPerSec: 0.01 } },
   (ctx, p) => createReport(ctx.src, p.message)
@@ -9331,13 +9616,14 @@ on("onResourceStart", async (name) => {
   start5();
   start9();
   start6();
+  start10();
   start3();
   register2();
   await bootstrapDiscordAdmin();
   await recoverAfterBoot2();
   await recoverAfterBoot3();
   start();
-  log26.info(`d\xE9marr\xE9 (env=${config.env})`);
+  log27.info(`d\xE9marr\xE9 (env=${config.env})`);
 });
 on("onResourceStop", async (name) => {
   if (name !== GetCurrentResourceName()) return;

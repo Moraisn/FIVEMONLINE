@@ -308,6 +308,15 @@ local function releaseAll()
   lastReported = ''
 end
 
+--- Rattache à la poursuite une unité déjà sur place (contrôle routier, interception : patrol.lua).
+--- Renvoie false tant que ce client n'est pas l'hôte d'un incident.
+function FwPoliceAdoptUnit(u)
+  if not incident or type(u) ~= 'table' or not u.veh then return false end
+  for _, p in ipairs(u.peds or {}) do if DoesEntityExist(p) then SetPedRelationshipGroupHash(p, COP) end end
+  units[#units + 1] = { veh = u.veh, peds = u.peds or {} }
+  return true
+end
+
 RegisterNetEvent('fw:police:assign', function(data)
   if type(data) ~= 'table' or type(data.id) ~= 'string' then return end
   if incident and incident.id ~= data.id then releaseAll() end

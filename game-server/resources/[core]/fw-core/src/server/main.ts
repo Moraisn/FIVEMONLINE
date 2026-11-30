@@ -38,6 +38,7 @@ import * as boards from './services/boards.ts';
 import * as customs from './services/customs.ts';
 import * as phone from './services/phone.ts';
 import * as surveillance from './services/surveillance.ts';
+import * as patrols from './services/patrols.ts';
 import * as staffCommands from './services/staffCommands.ts';
 import { readIdentifiers, resolveAccount, activeBan, ipHash } from './services/identity.ts';
 import { audit } from './services/audit.ts';
@@ -106,6 +107,7 @@ on('playerDropped', async (reason: string) => {
   rpc.forget(src);
   staff.forget(src);
   police.forget(src);
+  patrols.forget(src);
   inventory.forget(src);
   death.forget(src);
   void jail.forget(src);
@@ -428,6 +430,9 @@ rpc.register('police.crime', { schema: obj({ kind: str({ min: 6, max: 20, patter
 // ── Police (hôte d'incident : déclaration des unités créées) ─────────────────
 rpc.register('police.units', { schema: obj({ incidentId: str({ min: 5, max: 20, pattern: /^inc-\d+$/ }), netIds: array(int({ min: 1, max: 65535 }), { max: 60 }) }), rate: { capacity: 10, refillPerSec: 1 } },
   (ctx, p) => police.registerUnits(ctx.src, p.incidentId, p.netIds));
+// Agents d'un contrôle routier / d'une interception (créés par le client concerné) : reconnus comme policiers.
+rpc.register('police.patrolUnits', { schema: obj({ netIds: array(int({ min: 1, max: 65535 }), { max: 8 }) }), rate: { capacity: 4, refillPerSec: 0.2 } },
+  (ctx, p) => police.registerPatrolUnits(ctx.src, p.netIds));
 
 // Report : ouvert à tout joueur connecté (1 report ouvert à la fois).
 rpc.register('report.create', { schema: obj({ message: str({ min: 5, max: 500, trim: true }) }), requireCharacter: false, rate: { capacity: 2, refillPerSec: 0.01 } },
@@ -486,6 +491,7 @@ on('onResourceStart', async (name: string) => {
   jail.start();
   heists.start();
   surveillance.start();
+  patrols.start();
   progression.start();
   staffCommands.register();
   await staff.bootstrapDiscordAdmin();

@@ -23,6 +23,26 @@ const unitOwner = new Map<number, string>();                         // netId �
 // Suspects tombés pendant une recherche : niveau au moment de la mort et tué par la police ? (consommé à la réapparition).
 const downed = new Map<number, { level: number; byPolice: boolean; at: number }>();
 const POLICE_KILL_RADIUS = 60;
+const extraCops = new Map<number, number>();                         // netId → expiration (agents de contrôle / interception)
+const isCop = (netId: number) => unitOwner.has(netId) || (extraCops.get(netId) ?? 0) > Date.now();
+
+/** Agents d'un contrôle routier ou d'une interception (créés par le client du joueur concerné), vérifiés serveur. */
+export function registerPatrolUnits(src: number, netIds: number[]) {
+  const p = sessions.serverPosition(src);
+  if (!p) return { units: 0 };
+  const now = Date.now();
+  for (const [id, until] of extraCops) if (until <= now) extraCops.delete(id);
+  let n = 0;
+  for (const netId of netIds) {
+    const ent = NetworkGetEntityFromNetworkId(netId);
+    if (!ent || !DoesEntityExist(ent) || (GetEntityType(ent) === 1 && IsPedAPlayer(ent))) continue;
+    const [x, y, z] = GetEntityCoords(ent);
+    if (Math.hypot(x - p.x, y - p.y, z - p.z) > 200) continue;
+    extraCops.set(netId, now + 15 * 60_000);
+    n++;
+  }
+  return { units: n };
+}
 
 /** Mort d'un suspect recherché : tué par une unité de police (tueur = unité, ou unité à moins de 60 m). */
 function recordDown(src: number, level: number) {
@@ -32,7 +52,7 @@ function recordDown(src: number, level: number) {
   const killer = ped ? GetPedSourceOfDeath(ped) : 0;
   if (killer && DoesEntityExist(killer)) {
     const owner = GetEntityType(killer) === 2 ? GetPedInVehicleSeat(killer, -1) : killer;
-    byPolice = unitOwner.has(NetworkGetNetworkIdFromEntity(killer)) || (!!owner && unitOwner.has(NetworkGetNetworkIdFromEntity(owner)));
+    byPolice = isCop(NetworkGetNetworkIdFromEntity(killer)) || (!!owner && isCop(NetworkGetNetworkIdFromEntity(owner)));
   }
   if (!byPolice) { const d = nearestUnitDistance(src); byPolice = d !== null && d <= POLICE_KILL_RADIUS; }
   downed.set(src, { level, byPolice, at: Date.now() });
@@ -260,7 +280,7 @@ function recordCrime(src: number, key: OffenseKey, target: number, now = Date.no
 function damageCrime(src: number, netId: number, killed: boolean) {
   const ent = NetworkGetEntityFromNetworkId(netId);
   if (!ent || !DoesEntityExist(ent) || GetEntityType(ent) !== 1 || IsPedAPlayer(ent)) return;
-  const cop = unitOwner.has(netId);
+  const cop = isCop(netId);
   recordCrime(src, cop ? (killed ? 'kill_police' : 'attack_police') : (killed ? 'kill_civilian' : 'assault_civilian'), netId);
 }
 

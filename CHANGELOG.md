@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.28.0] — 2026-12-01 — Paliers de surveillance (D-131)
+### Ajouté
+- Contrôles routiers, départ à +1 ★ (« enquête ») et interceptions à la sortie des biens : `services/patrols.ts`, domaine `police/patrol.ts` (2 tests), client `fw-police/client/patrol.lua`.
+- Route `police.patrolUnits` : agents de contrôle / interception reconnus comme policiers (tués → « policier tué »).
+- 12 réglages dans Gestion → Surveillance et descentes.
+### Modifié
+- `properties.onExit`, `missions.inRun`, `inventory.contrabandOf`, `surveillance.isDefending` ; `FwPoliceAdoptUnit` (units.lua).
+
 ## [0.27.0] — 2026-11-30 — Barrages, surveillance, descentes
 ### Ajouté
 - Barrages routiers avec herse (`fw-police/client/units.lua`, `client/roadblock.lua`) ; `allowRoadblocks` transmis par le directeur.

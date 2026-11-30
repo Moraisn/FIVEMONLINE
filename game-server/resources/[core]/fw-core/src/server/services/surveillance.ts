@@ -73,6 +73,9 @@ export async function addForCharacter(characterId: number, delta: number, reason
   if (ctx) await add('CREW', ctx.crewId, Math.round(delta * s.crewSharePercent / 100), reason);
 }
 
+/** Joueurs dont la montée d'étoiles en cours ne rapporte pas de surveillance (étoiles « enquête »). */
+export const starGainSuppressed = new Set<number>();
+
 const bySrc = (src: number, delta: number, reason: string) => {
   const c = sessions.characterOf(src);
   if (c) addForCharacter(c, delta, reason).catch((e) => log.warn('heat failed', String(e)));
@@ -166,6 +169,12 @@ function spawnWave(a: Assault, wave: 1 | 2, count: number) {
   }
 }
 
+/** Le joueur défend-il un bien pendant un assaut ? (pas de contrôle routier ni d'interception en même temps) */
+export function isDefending(src: number): boolean {
+  for (const a of assaults.values()) if (defendersOf(a.ownerType, a.ownerId).includes(src)) return true;
+  return false;
+}
+
 const aliveCops = (a: Assault) => a.cops.filter((e) => DoesEntityExist(e) && GetEntityHealth(e) > 0).length;
 
 function pushAssault(a: Assault, now: number) {
@@ -256,7 +265,7 @@ async function raidCheck(now: number) {
 // ── Branchements ─────────────────────────────────────────────────────────────
 export function start() {
   // Étoiles reçues (montée de niveau) et policier tué.
-  police.onWantedRaised((src, from, to) => { const s = settings(); bySrc(src, s.perStar * Math.max(0, to - from), 'wanted'); });
+  police.onWantedRaised((src, from, to) => { if (starGainSuppressed.has(src)) return; const s = settings(); bySrc(src, s.perStar * Math.max(0, to - from), 'wanted'); });
   police.onOffense((src, key) => { if (key === 'kill_police') bySrc(src, settings().killPolice, 'kill_police'); });
   // Gros braquages : chaque participant.
   missions.onFinish(async (run, status) => {

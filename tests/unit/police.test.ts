@@ -134,3 +134,41 @@ test('assaut de descente : vagues, timer, repoussée ou saisie', () => {
   assert.equal(shouldPostpone(0), true);
   assert.equal(shouldPostpone(2), false);
 });
+
+test('paliers de surveillance : palier effectif, enquête, tirage avec délai', async () => {
+  const { effectiveTier, investigationStart, rollWithCooldown, tierAtLeast } = await import('../../packages/domain/src/police/patrol.ts');
+  const { DEFAULT_HEAT } = await import('../../packages/domain/src/police/heat.ts');
+  assert.equal(effectiveTier(100, 450, DEFAULT_HEAT), 'investigation', 'le crew compte');
+  assert.equal(effectiveTier(650, null, DEFAULT_HEAT), 'interception');
+  assert.equal(tierAtLeast('raid', 'checks'), true);
+  assert.equal(tierAtLeast('checks', 'interception'), false);
+  assert.equal(investigationStart(0, 1, 'investigation', 1), 2, 'enquête : une étoile de plus au départ');
+  assert.equal(investigationStart(0, 5, 'raid', 2), 5, 'plafond 5');
+  assert.equal(investigationStart(1, 2, 'raid', 1), 2, 'seulement au premier signalement');
+  assert.equal(investigationStart(0, 1, 'checks', 1), 1, 'palier insuffisant');
+  assert.equal(rollWithCooldown(null, 0, 60_000, 100, 0.99), true);
+  assert.equal(rollWithCooldown(0, 30_000, 60_000, 100, 0), false, 'délai');
+  assert.equal(rollWithCooldown(0, 60_000, 60_000, 10, 0.5), false, 'tirage raté');
+});
+
+test('contrôle routier : s’arrêter, inspection, fuite', async () => {
+  const { newStop, stopStep, searchFinds, DEFAULT_STOP } = await import('../../packages/domain/src/police/patrol.ts');
+  let s = newStop(0);
+  let r = stopStep(s, 1_000, 20, P);
+  assert.equal(r.event, 'continue');
+  r = stopStep(r.state, 2_000, 0.5, P); assert.equal(r.event, 'continue');
+  r = stopStep(r.state, 4_000, 3, P); assert.equal(r.state.stillSince, null, 'repartir remet le compteur');
+  r = stopStep(r.state, 5_000, 0.2, P);
+  r = stopStep(r.state, 5_000 + DEFAULT_STOP.stillMs, 0.2, P);
+  assert.equal(r.event, 'stopped');
+  assert.equal(r.state.phase, 'inspection');
+  const ins = r.state;
+  assert.equal(stopStep(ins, 10_000, 0, { x: 10, y: 0 }).event, 'continue', 'bouger un peu est toléré');
+  assert.equal(stopStep(ins, 10_000, 15, { x: 60, y: 0 }).event, 'fled', 'partir pendant l’inspection');
+  assert.equal(stopStep(ins, 8_000 + DEFAULT_STOP.inspectMs, 0, P).event, 'done');
+  s = newStop(0);
+  assert.equal(stopStep(s, DEFAULT_STOP.pulloverMs, 25, P).event, 'fled', 'ne pas s’arrêter à temps');
+  assert.equal(searchFinds(0, 100, 0), false);
+  assert.equal(searchFinds(2, 50, 0.3), true);
+  assert.equal(searchFinds(2, 50, 0.7), false);
+});

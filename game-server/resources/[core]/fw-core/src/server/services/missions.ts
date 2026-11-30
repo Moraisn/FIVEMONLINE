@@ -451,6 +451,9 @@ export async function recoverAfterBoot() {
   await db.update("UPDATE mission_runs SET status = 'failed', fail_reason = 'SERVER_RESTART', ended_at = UTC_TIMESTAMP(3) WHERE status = 'active'");
 }
 
+/** Le personnage participe-t-il à une mission en cours ? (sans effet de bord) */
+export const inRun = (characterId: number) => byCharacter.has(characterId);
+
 export function myRun(characterId: number) {
   const runId = byCharacter.get(characterId);
   const run = runId ? runs.get(runId) : undefined;

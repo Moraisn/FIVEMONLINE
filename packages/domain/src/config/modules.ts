@@ -658,6 +658,18 @@ MODULES.push({
     copAccuracy: { type: 'int', label: 'Assaut : précision des policiers', min: 5, max: 100, default: 35, unit: '%' },
     retryMinutes: { type: 'int', label: 'Assaut repoussé : nouvelle descente possible après', min: 5, max: 1440, default: 60, unit: 'min' },
     cordon: { type: 'bool', label: 'Assaut : quartier bouclé (barrages autour de la planque)', default: true },
+    investigationBonus: { type: 'int', label: 'Enquête : étoiles en plus au premier signalement', min: 0, max: 2, default: 1, unit: '★' },
+    checksEnabled: { type: 'bool', label: 'Contrôles routiers actifs (palier « contrôles » et plus)', default: true },
+    checkChancePercent: { type: 'int', label: 'Contrôles : chance par minute de conduite', min: 0, max: 100, default: 8, unit: '%' },
+    checkCooldownMinutes: { type: 'int', label: 'Contrôles : délai minimum entre deux contrôles d’un joueur', min: 5, max: 720, default: 30, unit: 'min' },
+    checkSearchPercent: { type: 'int', label: 'Contrôles : chance de trouver la contrebande portée', min: 0, max: 100, default: 40, unit: '%' },
+    checkFleeLevel: { type: 'int', label: 'Contrôles : étoiles en cas de fuite', min: 1, max: 5, default: 2, unit: '★' },
+    checkFoundLevel: { type: 'int', label: 'Contrôles : étoiles si contrebande trouvée', min: 1, max: 5, default: 2, unit: '★' },
+    interceptEnabled: { type: 'bool', label: 'Interceptions actives (palier « interceptions » et plus)', default: true },
+    interceptChancePercent: { type: 'int', label: 'Interceptions : chance à la sortie d’un bien', min: 0, max: 100, default: 35, unit: '%' },
+    interceptCooldownMinutes: { type: 'int', label: 'Interceptions : délai minimum entre deux interceptions d’un joueur', min: 5, max: 720, default: 45, unit: 'min' },
+    interceptDelaySeconds: { type: 'int', label: 'Interceptions : temps pour rentrer avant d’être repéré', min: 3, max: 60, default: 8, unit: 's' },
+    interceptLevel: { type: 'int', label: 'Interceptions : étoiles une fois repéré', min: 1, max: 5, default: 1, unit: '★' },
   },
 });
 

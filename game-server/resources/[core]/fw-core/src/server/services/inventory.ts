@@ -421,6 +421,13 @@ export async function openStash(src: number, characterId: number, ownedId: numbe
 }
 
 /** Descente de police (D-129) : saisie d'au plus 30 % de chaque objet de contrebande du coffre d'un bien. */
+/** Contrebande portée par un personnage (contrôles routiers) : lecture seule. */
+export async function contrabandOf(characterId: number, types: ReadonlySet<string>) {
+  const inv = await loadInv(characterId);
+  const defs = items.defs();
+  return inv.slots.filter((s) => types.has(defs.get(s.name)?.type ?? '')).map((s) => ({ name: s.name, label: defs.get(s.name)?.label ?? s.name, count: s.count }));
+}
+
 export async function seizeStash(ownedId: number, maxWeight: number, types: ReadonlySet<string>, ratio: number) {
   const t: OpenTarget = { type: 'STASH', id: ownedId, netId: 0, label: '', maxWeight };
   const seized = await mutateTarget(t, async (inv) => {

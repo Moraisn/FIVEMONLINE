@@ -1,5 +1,12 @@
 # PROGRESS — Reprise du développement
 
+## 2026-12-01 (session 30) — Paliers de surveillance actifs (D-131)
+- **Contrôles** (surveillance ≥ 200, joueur ou crew) : en conduisant, une patrouille peut te faire signe (sirène derrière toi) : 30 s pour te garer, puis un agent vient à la portière (12 s). Fuite → 2 ★. Fouille : contrebande portée trouvée (40 %) → 2 ★, sinon « rien à signaler ».
+- **Enquête** (≥ 400) : la première étoile arrive à 2 ★ (message « Tu es fiché »).
+- **Interceptions** (≥ 600) : en sortant de ta propriété, des agents peuvent t'attendre devant (35 %) : 8 s pour rentrer, sinon 1 ★ et ils te prennent en chasse ; rentrer les fait patienter jusqu'à 10 min.
+- Tout décidé par le serveur ; réglages dans Gestion → Surveillance et descentes. Tests 113/113, typecheck et build fw-core OK, Lua OK. **Non testé en jeu.**
+- Tester vite : `/surveillance me 650` puis conduire / sortir de sa propriété (monter les chances dans la Gestion pour ne pas attendre).
+
 ## 2026-11-30 (session 29) — Descente = assaut à défendre (D-130) ; crashs
 - **/descente** (et les descentes automatiques) : les policiers arrivent à la planque (1re vague, puis renforts d'intervention), voitures de police autour, **quartier bouclé** (voitures en travers des routes à ~150 m + herses), zone rouge et itinéraire sur la carte, blips rouges sur les policiers, panneau en bas à droite avec le **temps restant** (2 min) et les **policiers restants**. Tous éliminés → **descente annulée** (pas avant 1 h) ; un policier debout à la fin → saisie (contrebande, 30 % max). Occupants sortis au début de l'assaut. Personne du propriétaire / crew connecté → **reportée** jusqu'à sa connexion. F10 et `/descente` indiquent « lancée / reportée / déjà en cours ».
 - Domaine `assaultStep` (1 test), Gestion : durée, renforts, effectifs, précision, délai après un assaut repoussé, bouclage. Tests 111/111, build complet OK, Lua OK. **Non testé en jeu.**

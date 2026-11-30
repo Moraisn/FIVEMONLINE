@@ -224,6 +224,11 @@ export async function enter(src: number, characterId: number, ownedId: number) {
   return { ok: true };
 }
 
+type ExitListener = (src: number, ownedId: number, forced: boolean) => void;
+const exitListeners: ExitListener[] = [];
+/** Sortie d'un bien (surveillance : interceptions). */
+export function onExit(fn: ExitListener) { exitListeners.push(fn); }
+
 /** Sortie : depuis la porte intérieure (ou forcée par le serveur : lancement de braquage). */
 export function exit(src: number, force = false) {
   const i = inside.get(src);
@@ -236,6 +241,7 @@ export function exit(src: number, force = false) {
   SetPlayerRoutingBucket(String(src), 0);
   if (d) teleport(src, d.entrance);
   emitNet('fw:property:inside', src, null);
+  for (const fn of exitListeners) { try { fn(src, i.ownedId, force); } catch (e) { log.error('exit listener failed', String(e)); } }
   return { ok: true };
 }
 

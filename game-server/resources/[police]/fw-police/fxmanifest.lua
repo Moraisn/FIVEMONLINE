@@ -14,5 +14,6 @@ client_scripts {
   'client/radar.lua',
   'client/roadblock.lua',
   'client/raid.lua',
+  'client/patrol.lua',
   'client/jail.lua',
 }
