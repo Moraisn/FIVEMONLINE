@@ -6,6 +6,7 @@ import { db } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import { logger } from '../core/log.ts';
 import { KeyedMutex } from '@domain/util/keyed-mutex.ts';
+import { planSeizure } from '@domain/police/raid.ts';
 import { add, categoryOf, isConsistent, move, remove, slotAt, split, weightOf, type Category, type Slot } from '@domain/inventory/inventory.ts';
 import * as sessions from './sessions.ts';
 import * as items from './items.ts';
@@ -417,6 +418,19 @@ export async function openStash(src: number, characterId: number, ownedId: numbe
   const info = await properties.checkStash(src, characterId, ownedId);
   openTargets.set(src, { type: 'STASH', id: ownedId, netId: 0, label: info.label, maxWeight: info.maxWeight });
   return view(characterId);
+}
+
+/** Descente de police (D-129) : saisie d'au plus 30 % de chaque objet de contrebande du coffre d'un bien. */
+export async function seizeStash(ownedId: number, maxWeight: number, types: ReadonlySet<string>, ratio: number) {
+  const t: OpenTarget = { type: 'STASH', id: ownedId, netId: 0, label: '', maxWeight };
+  const seized = await mutateTarget(t, async (inv) => {
+    const defs = items.defs();
+    const r = planSeizure(inv.slots, (n) => defs.get(n)?.type, types, ratio);
+    if (r.seized.length > 0) await saveInv(inv, r.slots);
+    return r.seized.map((x) => ({ ...x, label: defs.get(x.name)?.label ?? x.name }));
+  });
+  pushTargetViewers(t);
+  return seized;
 }
 
 export function closeTarget(src: number) {

@@ -15,11 +15,16 @@ local FIRE_LEVEL = 2                       -- à partir de ce niveau, la police 
 local incident = nil                       -- données serveur
 local units = {}                           -- { veh, peds = {...} }
 local lastReportAt = 0
+local lastReported = ''                 -- dernier relevé envoyé (on n'envoie qu'en cas de changement)
+local heli = nil                           -- { veh, peds } : hélicoptère (3 ★ et plus, si le serveur l'autorise)
+local roadblock = nil                      -- { vehs, peds, stinger, pos, at } : barrage devant le suspect en fuite
+local lastRoadblockAt = 0
 
 local CARS = { [1] = { 'police', 'police2' }, [2] = { 'police', 'police2', 'police3' }, [3] = { 'police2', 'police3', 'sheriff' },
   [4] = { 'fbi2', 'police3', 'sheriff2' }, [5] = { 'riot', 'fbi2', 'police3' } }
 local PEDS = { [1] = 's_m_y_cop_01', [2] = 's_m_y_cop_01', [3] = 's_m_y_sheriff_01', [4] = 's_m_y_swat_01', [5] = 's_m_y_swat_01' }
-local WEAPONS = { [1] = 'WEAPON_STUNGUN', [2] = 'WEAPON_PUMPSHOTGUN', [3] = 'WEAPON_PUMPSHOTGUN', [4] = 'WEAPON_CARBINERIFLE', [5] = 'WEAPON_CARBINERIFLE' }
+-- 1 ★ : arme de poing dégainée mais JAMAIS utilisée (arrestation) ; tirs à partir de FIRE_LEVEL.
+local WEAPONS = { [1] = 'WEAPON_PISTOL', [2] = 'WEAPON_PUMPSHOTGUN', [3] = 'WEAPON_PUMPSHOTGUN', [4] = 'WEAPON_CARBINERIFLE', [5] = 'WEAPON_CARBINERIFLE' }
 
 local function load(model)
   local hash = joaat(model)
@@ -139,17 +144,168 @@ local function reportUnits()
     add(u.veh)
     for _, p in ipairs(u.peds) do add(p) end
   end
-  if not incident or GetGameTimer() - lastReportAt < 2000 then return end
+  if heli then
+    if #ids < 60 and DoesEntityExist(heli.veh) and NetworkGetEntityIsNetworked(heli.veh) then ids[#ids + 1] = NetworkGetNetworkIdFromEntity(heli.veh) end
+  end
+  if roadblock then
+    for _, e in ipairs(roadblock.vehs) do if #ids < 60 and DoesEntityExist(e) and NetworkGetEntityIsNetworked(e) then ids[#ids + 1] = NetworkGetNetworkIdFromEntity(e) end end
+    for _, e in ipairs(roadblock.peds) do if #ids < 60 and DoesEntityExist(e) and NetworkGetEntityIsNetworked(e) then ids[#ids + 1] = NetworkGetNetworkIdFromEntity(e) end end
+  end
+  if not incident then return end
+  table.sort(ids)
+  local key = incident.id .. ':' .. table.concat(ids, ',')
+  -- Le serveur nettoie lui-même les unités disparues : rien à renvoyer tant que la liste ne change pas.
+  if key == lastReported or GetGameTimer() - lastReportAt < 3000 then return end
   lastReportAt = GetGameTimer()
+  lastReported = key
   local id = incident.id
   CreateThread(function() core:Rpc('police.units', { incidentId = id, netIds = ids }) end)
+end
+
+-- ── Hélicoptère (GAME_DESIGN §6 : « 3 ★ plusieurs unités + hélico possible ») ─────────────
+local function deleteHeli()
+  if heli then deleteUnit(heli) end
+  heli = nil
+end
+
+local function spawnHeli(target)
+  local tpos = GetEntityCoords(target)
+  local hHash, pHash = load('polmav'), load('s_m_y_pilot_01')
+  if not hHash or not pHash then return end
+  local a = math.random() * math.pi * 2
+  local veh = CreateVehicle(hHash, tpos.x + math.cos(a) * 250.0, tpos.y + math.sin(a) * 250.0, tpos.z + 90.0, 0.0, true, true)
+  if veh == 0 then return end
+  SetEntityAsMissionEntity(veh, true, true)
+  SetVehicleEngineOn(veh, true, true, false)
+  SetHeliBladesFullSpeed(veh)
+  local pilot = CreatePedInsideVehicle(veh, 6, pHash, -1, true, true)
+  SetEntityAsMissionEntity(pilot, true, true)
+  SetPedRelationshipGroupHash(pilot, COP)
+  SetBlockingOfNonTemporaryEvents(pilot, true)
+  SetPedKeepTask(pilot, true)
+  SetModelAsNoLongerNeeded(hHash)
+  SetModelAsNoLongerNeeded(pHash)
+  SetVehicleSearchlight(veh, true, true)
+  TaskHeliChase(pilot, target, 0.0, 0.0, 45.0)
+  heli = { veh = veh, peds = { pilot }, at = GetGameTimer() }
+end
+
+local function tickHeli(target, level)
+  local wanted = incident and incident.allowHeli and level >= 3
+  if not wanted then if heli then deleteHeli() end return end
+  if heli and (not DoesEntityExist(heli.veh) or IsEntityDead(heli.veh) or not DoesEntityExist(heli.peds[1]) or IsEntityDead(heli.peds[1])) then deleteHeli() end
+  if not heli then spawnHeli(target) return end
+  if GetGameTimer() - (heli.at or 0) > 8000 then
+    heli.at = GetGameTimer()
+    TaskHeliChase(heli.peds[1], target, 0.0, 0.0, 45.0)
+    SetVehicleSearchlight(heli.veh, true, true)
+  end
+end
+
+-- ── Barrage routier (directeur : allowRoadblocks, 3 ★ et plus) ─────────────────────────────
+-- Deux voitures en travers de la route à ~200 m devant le suspect qui fuit en voiture, des agents à pied derrière,
+-- une herse (« fw:stinger ») qui crève les pneus (appliqué par le client du conducteur : roadblock.lua).
+local ROADBLOCK_AHEAD, ROADBLOCK_COOLDOWN, ROADBLOCK_TTL = 200.0, 45000, 120000
+
+local function deleteRoadblock()
+  if not roadblock then return end
+  for _, e in ipairs(roadblock.peds) do if DoesEntityExist(e) then DeleteEntity(e) end end
+  for _, e in ipairs(roadblock.vehs) do if DoesEntityExist(e) then DeleteEntity(e) end end
+  if roadblock.stinger and DoesEntityExist(roadblock.stinger) then DeleteEntity(roadblock.stinger) end
+  roadblock = nil
+end
+
+local function spawnRoadblock(target, level)
+  local veh = GetVehiclePedIsIn(target, false)
+  local tpos = GetEntityCoords(target)
+  local v = GetEntityVelocity(veh)
+  local speed = math.sqrt(v.x * v.x + v.y * v.y)
+  if speed < 1.0 then return end
+  local dir = vector3(v.x / speed, v.y / speed, 0.0)
+  local ahead = tpos + dir * ROADBLOCK_AHEAD
+  local found, node = GetClosestVehicleNodeWithHeading(ahead.x, ahead.y, ahead.z, 1, 3.0, 0)
+  if not found then return end
+  local toNode = node - tpos
+  local dist = #toNode
+  if dist < 120.0 or dist > 320.0 or (toNode.x * dir.x + toNode.y * dir.y) < dist * 0.6 then return end -- vraiment devant
+  local face = vector3(-dir.x, -dir.y, 0.0)                    -- vers le suspect
+  local right = vector3(-face.y, face.x, 0.0)
+  local heading = GetHeadingFromVector_2d(face.x, face.y)
+  local carHash = load(level >= 4 and 'fbi2' or 'police3')
+  local pedHash = load(PEDS[level] or PEDS[3])
+  local spikeHash = load('p_ld_stinger_s')
+  if not carHash or not pedHash then return end
+  local rb = { vehs = {}, peds = {}, pos = node, at = GetGameTimer() }
+  for _, side in ipairs({ -1, 1 }) do
+    local p = node + right * (2.8 * side)
+    local car = CreateVehicle(carHash, p.x, p.y, p.z + 0.3, heading + 90.0, true, true)
+    if car ~= 0 then
+      SetEntityAsMissionEntity(car, true, true)
+      SetVehicleOnGroundProperly(car)
+      SetVehicleSiren(car, true)
+      SetVehicleDoorsLocked(car, 2)
+      rb.vehs[#rb.vehs + 1] = car
+    end
+    local cp = node - face * 4.0 + right * (2.5 * side)
+    local cop = CreatePed(6, pedHash, cp.x, cp.y, cp.z, heading, true, true)
+    if cop ~= 0 then
+      SetEntityAsMissionEntity(cop, true, true)
+      SetPedRelationshipGroupHash(cop, COP)
+      GiveWeaponToPed(cop, joaat(WEAPONS[level] or WEAPONS[3]), 250, false, true)
+      SetPedArmour(cop, level >= 4 and 100 or 50)
+      SetPedAccuracy(cop, 25 + level * 6)
+      SetBlockingOfNonTemporaryEvents(cop, true)
+      SetPedKeepTask(cop, true)
+      TaskAimGunAtEntity(cop, target, -1, false)
+      rb.peds[#rb.peds + 1] = cop
+    end
+  end
+  if spikeHash then
+    local sp = node + face * 9.0
+    local spike = CreateObject(spikeHash, sp.x, sp.y, sp.z, true, true, false)
+    if spike ~= 0 then
+      SetEntityHeading(spike, heading + 90.0)
+      PlaceObjectOnGroundProperly(spike)
+      FreezeEntityPosition(spike, true)
+      SetEntityAsMissionEntity(spike, true, true)
+      Entity(spike).state:set('fw:stinger', true, true)
+      rb.stinger = spike
+    end
+    SetModelAsNoLongerNeeded(spikeHash)
+  end
+  SetModelAsNoLongerNeeded(carHash)
+  SetModelAsNoLongerNeeded(pedHash)
+  roadblock = rb
+  lastRoadblockAt = GetGameTimer()
+end
+
+local function tickRoadblock(target, level)
+  local allowed = incident and incident.allowRoadblocks and level >= 3
+  if roadblock then
+    local tpos = GetEntityCoords(target)
+    local d = #(tpos - roadblock.pos)
+    -- Fin : suspect passé loin derrière, durée écoulée, plus autorisé.
+    if not allowed or GetGameTimer() - roadblock.at > ROADBLOCK_TTL or (d > 350.0 and GetGameTimer() - roadblock.at > 15000) then deleteRoadblock() return end
+    if d < 60.0 and level >= FIRE_LEVEL and not roadblock.engaged then
+      roadblock.engaged = true
+      for _, cop in ipairs(roadblock.peds) do if DoesEntityExist(cop) and not IsEntityDead(cop) then TaskCombatPed(cop, target, 0, 16) end end
+    end
+    return
+  end
+  if not allowed or not IsPedInAnyVehicle(target, false) or GetEntitySpeed(target) < 12.0 then return end
+  if GetGameTimer() - lastRoadblockAt < ROADBLOCK_COOLDOWN then return end
+  lastRoadblockAt = GetGameTimer() -- même en cas d'échec : pas de nouvel essai à chaque tour
+  spawnRoadblock(target, level)
 end
 
 local function releaseAll()
   for _, u in ipairs(units) do deleteUnit(u) end
   units = {}
+  deleteRoadblock()
+  deleteHeli()
   incident = nil
   lastReportAt = 0
+  lastReported = ''
 end
 
 RegisterNetEvent('fw:police:assign', function(data)
@@ -214,7 +370,8 @@ CreateThread(function()
                   if level >= FIRE_LEVEL then
                     TaskCombatPed(p, target, 0, 16)
                   else
-                    TaskGoToEntity(p, target, -1, 1.4, 3.0, 0.0, 0)
+                    -- 1 ★ : on avance arme pointée SANS tirer (shoot = false) jusqu'au contact : arrestation.
+                    TaskGoToEntityWhileAimingAtEntity(p, target, target, 1.6, false, 1.5, 4.0, true, false, joaat('FIRING_PATTERN_SINGLE_SHOT'))
                   end
                 elseif mode == 'enter' then
                   TaskEnterVehicle(p, u.veh, 6000, i - 2, 3.0, 1, 0)
@@ -229,20 +386,19 @@ CreateThread(function()
                   TaskCombatPed(p, target, 0, 16)
                 end
               end
-              -- À une étoile, seulement le taser : pas de balle, et approche pendant l'étourdissement.
-              if level < FIRE_LEVEL and not inCar and onFoot and not IsPedBeingStunned(target, 0)
-                and not IsEntityPlayingAnim(target, 'missminuteman_1ig_2', 'handsup_enter', 3)
-                and #(GetEntityCoords(p) - tpos) < 10.0 and HasEntityClearLosToEntity(p, target, 17)
-                and now - (u.lastTaser or 0) > 6000 then
-                TaskShootAtEntity(p, target, 800, joaat('FIRING_PATTERN_SINGLE_SHOT'))
-                u.lastTaser = now
-                u.orders[i].at = now - 5000
+              -- 1 ★ : au contact, on tient le suspect en joue (jamais de tir) ; le serveur décide de l'arrestation.
+              if level < FIRE_LEVEL and not inCar and onFoot and #(GetEntityCoords(p) - tpos) < 3.0 and now - (u.lastAim or 0) > 4000 then
+                TaskAimGunAtEntity(p, target, -1, false)
+                u.lastAim = now
+                u.orders[i].at = now - 4000
               end
             end
           end
           u.weaponLevel = level
         end
       end
+      tickHeli(target, level)
+      tickRoadblock(target, level)
       reportUnits()
       end
       Wait(500)

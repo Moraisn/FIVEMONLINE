@@ -33,3 +33,6 @@ game-server/resources/\[mapping\]/
 # Historique de la console FXServer
 .replxx_history
 
+
+# Jonction locale vers cdn-mirror (tools/cdn/lier-cdn.bat)
+game-server/resources/[[]core]/fw-cdn/files

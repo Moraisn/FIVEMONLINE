@@ -37,6 +37,7 @@ export default function PropertyInterior() {
           <button onClick={close} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-paper" aria-label="Fermer"><LuX /></button>
           <span className="rounded-full px-2.5 py-0.5 text-xs font-medium text-ink-950" style={{ background: color }}>{TYPE_LABEL[info.type]}</span>
           <h2 className="mt-2 font-display text-xl font-semibold leading-tight">{info.label}</h2>
+          <div className="mt-1 font-mono text-xs text-muted">Propriété n° {info.ownedId}</div>
         </div>
         <div className="flex flex-col gap-1.5 p-3">
           {items.map((it) => (

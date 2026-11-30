@@ -1,6 +1,6 @@
 // Gestion → Logs (écran repris de Vision) : lecture de audit_logs, catégorisée comme dans Vision.
 // Lecture seule, permission gestion.logs. STATUT : compilé, non exécuté avec un client.
-import { db } from '../core/db.ts';
+import { db, toIso } from '../core/db.ts';
 import * as staff from './staff.ts';
 
 type Category = 'players' | 'economy' | 'inventory' | 'vehicles' | 'staff' | 'society' | 'illegal' | 'chat' | 'anticheat';
@@ -40,7 +40,7 @@ export async function list(src: number) {
     if (r.target_type) metadata.cible = `${r.target_type} ${r.target_id ?? ''}`.trim();
     const actorName = r.actor_type === 'PLAYER' ? names.get(Number(r.actor_id)) ?? `Personnage #${r.actor_id}`
       : r.actor_type === 'ADMIN' ? `Staff (compte #${r.actor_id})` : r.actor_type === 'SYSTEM' ? 'Système' : 'Service';
-    const at = r.at instanceof Date ? r.at.toISOString() : `${String(r.at).replace(' ', 'T')}Z`;
+    const at = toIso(r.at);
     return {
       id: String(r.id), category: categoryOf(r.action), level: (WARN.test(r.action) ? 'warning' : 'info') as Level, timestamp: at,
       playerName: actorName, playerId: String(r.actor_id ?? ''), action: r.action,

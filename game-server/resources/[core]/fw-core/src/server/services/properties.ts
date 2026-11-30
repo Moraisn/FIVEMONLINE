@@ -245,6 +245,15 @@ export function insideOf(src: number): (Inside & { def: PropertyDef | undefined 
 }
 
 /** Joueurs présents dans le même bien (lancement de braquage). */
+/** Coffre d'un bien possédé (descentes) : capacité, nom, propriétaire. */
+export async function stashInfo(ownedId: number) {
+  const r = await db.single<Row>('SELECT id, catalog_key, owner_type, owner_id, purchase_price, customization FROM owned_properties WHERE id = ?', [ownedId]);
+  if (!r) return null;
+  const d = defOf(r.catalog_key);
+  if (!d) return null;
+  return { label: d.label, maxWeight: stashWeightOf(d, customOf(r, d)), ownerType: r.owner_type, ownerId: Number(r.owner_id) };
+}
+
 export function occupants(ownedId: number): number[] {
   return [...inside].filter(([, i]) => i.ownedId === ownedId).map(([src]) => src);
 }

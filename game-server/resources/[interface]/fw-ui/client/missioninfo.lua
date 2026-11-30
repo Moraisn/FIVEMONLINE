@@ -52,6 +52,8 @@ local SERVER_TEXT = {
     (tonumber(n.left) or 0) > 0 and ('Préparation terminée. Encore %d avant la finale.'):format(tonumber(n.left)) or 'Toutes les préparations sont faites : la finale est prête au tableau.', 'vert' end,
   ['heist.scoped'] = function(n) return 'Le cerveau', 'CHAR_LESTER', n.label or 'Braquage', '#c0392b',
     ('Repérage terminé. La cible principale : %s, environ %s $. Choisis ton approche au tableau.'):format(n.target or '?', math.floor(tonumber(n.value) or 0)), 'jaune' end,
+  ['police.raid'] = function(n) return 'Indic', 'CHAR_BLOCKED', 'Descente', '#c0392b',
+    ('Les flics ont fait une descente à « %s ». Saisi : %s.'):format(n.label or '?', n.seized or 'rien'), 'rouge' end,
   ['heist.done'] = function(n) return 'Le cerveau', 'CHAR_LESTER', n.label or 'Braquage', '#c0392b', 'Le coup est réussi. Faites-vous oublier quelque temps.', 'vert' end,
 }
 AddEventHandler('fw-ui:illegalNotify', function(n)

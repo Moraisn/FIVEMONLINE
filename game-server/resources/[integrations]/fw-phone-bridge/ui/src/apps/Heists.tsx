@@ -9,10 +9,12 @@ interface HeistStatus {
   id: string; label: string; location: string; started: boolean; scoped: boolean; approach: string | null; target: { label: string; value: number } | null;
   cooldownSeconds: number; next: string; ready: boolean; preps: { label: string; required: boolean; done: boolean }[];
 }
-interface Data { heists: HeistStatus[]; hideouts: { label: string; entrance: { x: number; y: number; z: number } }[] }
+interface Heat { heat: number; tier: string; label: string }
+interface Data { heists: HeistStatus[]; hideouts: { label: string; entrance: { x: number; y: number; z: number } }[]; surveillance?: { me: Heat; crew: Heat | null } }
 
 const APPROACH: Record<string, string> = { stealth: 'Discrète', subterfuge: 'Ruse', aggressive: 'Force' };
 const MOCK: Data = {
+  surveillance: { me: { heat: 460, tier: 'investigation', label: 'Enquête' }, crew: { heat: 820, tier: 'raid', label: 'Descente possible' } },
   hideouts: [{ label: 'Planque de Grapeseed', entrance: { x: 2242, y: 5154, z: 57 } }],
   heists: [
     { id: 'grand-chelem', label: 'Opération Grand Chelem', location: 'Casino de Vinewood', started: true, scoped: true, approach: 'stealth', target: { label: 'Diamants', value: 800_000 },
@@ -70,6 +72,31 @@ export default function Heists() {
           </div>
           {data && data.hideouts.length === 0 && <div style={{ fontSize: '0.8rem', opacity: 0.75, marginTop: '0.6rem' }}>Aucune planque : achetez-en une à l’agence immobilière (/immobilier).</div>}
         </div>
+
+        {data?.surveillance && (
+          <>
+            <div className="section">Surveillance policière</div>
+            <div className="card">
+              {[['Vous', data.surveillance.me] as const, ...(data.surveillance.crew ? [['Votre crew', data.surveillance.crew] as const] : [])].map(([who, h]) => {
+                const color = h.tier === 'raid' ? '#ff453a' : h.tier === 'interception' ? '#ff9f0a' : h.tier === 'investigation' ? '#ffd60a' : h.tier === 'checks' ? '#64d2ff' : '#30d158';
+                return (
+                  <div key={who} className="row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span className="name">{who}</span>
+                      <span className="pill" style={{ background: `${color}26`, color }}>{h.label}</span>
+                    </div>
+                    <div className="progress"><span style={{ width: `${h.heat / 10}%`, background: color }} /></div>
+                  </div>
+                );
+              })}
+            </div>
+            {(data.surveillance.me.tier === 'raid' || data.surveillance.crew?.tier === 'raid') && (
+              <div className="sub" style={{ margin: '0.5rem 0.3rem 0', whiteSpace: 'normal', color: 'var(--red)' }}>
+                Les flics vous ont dans le viseur : une descente peut tomber sur vos biens (contrebande saisie). Faites-vous oublier quelques jours.
+              </div>
+            )}
+          </>
+        )}
 
         <div className="section">Gros braquages</div>
         {!data && <div className="empty">Chargement…</div>}

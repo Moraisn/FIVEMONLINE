@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLEAR, OFFENSES, reportOffense, sighted, evaluate } from '../../packages/domain/src/police/wanted.ts';
 import { addHeat, currentHeat, tierOf, raidAllowed, seizureAmount } from '../../packages/domain/src/police/heat.ts';
+import { planSeizure, raidRoll, assaultStep, shouldPostpone } from '../../packages/domain/src/police/raid.ts';
 import { planDispatch, clusterSuspects, DEFAULT_DISPATCH } from '../../packages/domain/src/police/dispatch.ts';
 
 const P = { x: 0, y: 0 };
@@ -83,4 +84,53 @@ test('crimes de rue : vol et agression à 1 étoile, meurtre à 2, récidive pro
   assert.equal(s.level, 2);
   assert.equal(weaponFor(1), 'WEAPON_STUNGUN');
   for (const level of [2, 3, 4, 5] as const) assert.notEqual(weaponFor(level), 'WEAPON_STUNGUN');
+});
+
+
+test('descente : jamais plus de 30 % de la contrebande, seulement la contrebande', () => {
+  const slots = [
+    { name: 'weed', count: 10, category: 'items' as const, x: 0, y: 0, meta: {} },
+    { name: 'weed', count: 5, category: 'items' as const, x: 1, y: 0, meta: {} },
+    { name: 'pistol', count: 1, category: 'weapons' as const, x: 0, y: 0, meta: { serial: 'A' } },
+    { name: 'pistol', count: 1, category: 'weapons' as const, x: 1, y: 0, meta: { serial: 'B' } },
+    { name: 'pistol', count: 1, category: 'weapons' as const, x: 2, y: 0, meta: { serial: 'C' } },
+    { name: 'bread', count: 20, category: 'items' as const, x: 2, y: 0, meta: {} },
+  ];
+  const types: Record<string, string> = { weed: 'drugs', pistol: 'weapon', bread: 'consumable' };
+  const r = planSeizure(slots, (n) => types[n], new Set(['drugs', 'weapon']), 0.9);
+  assert.deepEqual(r.seized, [{ name: 'weed', count: 4 }], '15 × 30 % = 4 ; 3 armes × 30 % = 0 ; le pain n’est pas saisi ; ratio plafonné à 30 %');
+  const weed = r.slots.filter((s) => s.name === 'weed').reduce((a, s) => a + s.count, 0);
+  assert.equal(weed, 11);
+  assert.equal(r.slots.filter((s) => s.name === 'pistol').length, 3);
+  assert.equal(r.slots.find((s) => s.name === 'bread')?.count, 20);
+});
+
+test('descente : seuil, 48 h minimum entre deux descentes, chance', () => {
+  const H = 3_600_000;
+  assert.equal(raidRoll(799, 800, 100, null, 0, 0), false);
+  assert.equal(raidRoll(800, 800, 100, null, 0, 0.5), true);
+  assert.equal(raidRoll(900, 800, 100, 0, 47 * H, 0), false, 'moins de 48 h');
+  assert.equal(raidRoll(900, 800, 100, 0, 49 * H, 0), true);
+  assert.equal(raidRoll(900, 800, 100, 0, 49 * H, 0, 10 * H), true, 'un délai configuré plus court ne descend jamais sous 48 h');
+  assert.equal(raidRoll(900, 800, 100, 0, 20 * H, 0, 10 * H), false);
+  assert.equal(raidRoll(900, 800, 25, null, 0, 0.3), false);
+  // Surveillance : décroissance de moitié en 72 h, paliers.
+  const r = addHeat({ heat: 0, updatedAt: 0 }, 900, 0);
+  assert.equal(currentHeat(r, 72 * H), 450);
+  assert.equal(tierOf(850), 'raid');
+  assert.equal(tierOf(450), 'investigation');
+});
+
+test('assaut de descente : vagues, timer, repoussée ou saisie', () => {
+  const r = { durationMs: 120_000, wave2AtMs: 60_000 };
+  const s = { startedAt: 0, wave2Spawned: false };
+  assert.equal(assaultStep(s, 10_000, 6, r), 'continue');
+  assert.equal(assaultStep(s, 60_000, 3, r), 'spawn_wave2', 'renforts à 1 min');
+  assert.equal(assaultStep(s, 20_000, 0, r), 'spawn_wave2', 'vague 1 éliminée : renforts tout de suite');
+  const w2 = { ...s, wave2Spawned: true };
+  assert.equal(assaultStep(w2, 90_000, 2, r), 'continue');
+  assert.equal(assaultStep(w2, 90_000, 0, r), 'repelled', 'tous éliminés → descente annulée');
+  assert.equal(assaultStep(w2, 120_000, 1, r), 'seize', 'un policier debout à la fin → saisie');
+  assert.equal(shouldPostpone(0), true);
+  assert.equal(shouldPostpone(2), false);
 });

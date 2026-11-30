@@ -1,5 +1,42 @@
 # PROGRESS — Reprise du développement
 
+## 2026-11-30 — Cause du crash FXServer : fw-cdn ; retour au serveur d'images séparé
+- Vidage analysé (`minidump`, installé avec l'accord des porteurs) : violation d'accès à l'adresse 0, dans le thread du **serveur web intégré** (`net-tcp-server`, `citizen-server-impl`) qui appelle le **moteur JavaScript** (`libnode22`) — « mono » n'est que le module qui affiche le rapport. C'est le chemin de `fw-cdn` (`SetHttpHandler`) qui renvoyait des images (binaire) : très probable cause du plantage.
+- `fw-cdn` désactivé (`server.cfg`), images de nouveau servies par le serveur local (`fw_cdn_url` = `http://127.0.0.1:4180/`). Nouveau lanceur **`tools/demarrer-tout.bat`** : base de données + serveur d'images en un double clic (deux fenêtres à laisser ouvertes).
+
+## 2026-11-30 — Correctif : dates lues en base (oxmysql) ; crash serveur
+- **Retour serveur** : `UPDATE crew_activity_periods … Truncated incorrect datetime value: '1796074459176'` au démarrage. Cause : dans FiveM, **oxmysql renvoie les DATETIME en nombre (ms)** (les outils hors jeu, via mysql2, reçoivent des Date) ; plusieurs services supposaient du texte. Conséquences corrigées : fin des périodes d'activité après un crash (erreur au démarrage), **surveillance** (date `NaN` → c'était la cause des écritures `NaN`), **recharges** des gros braquages, des missions et des ordinateurs (calculées `NaN` → jamais appliquées), dates des logs / banque / fiches joueurs. Nouveaux utilitaires `toMs` / `toIso` (`core/db.ts`) utilisés partout.
+- **Crash FXServer** (SIGSEGV « mono », 30/11 23:35) : unique, quelques secondes après le démarrage de fw-core, aucun joueur connecté ; txAdmin a relancé le serveur. Vidage mémoire dans `fxserver/crashes/` ; lecture non faite (outil d'analyse non installé). Cause non déterminée : à surveiller.
+- Build fw-core OK, tests 110/110. **À revérifier en jeu.**
+
+## 2026-11-30 — Numéros de propriété (F10, /descente, joueur)
+- `/descente <numéro>` utilise le **numéro de la propriété du joueur** (identifiant du bien possédé, pas celui du catalogue) ; message d'aide explicite si le numéro n'existe pas.
+- F10 → Joueurs → (joueur) → **Propriétés du joueur** (aussi pour les personnages hors ligne) : « n° X · nom », type, personnelle / crew, surveillance ; avec la permission `tools.heistbypass`, **Descente** (confirmation « OUI ») ; GPS vers la propriété. Routes `staff.propertiesOf`, `staff.raid`.
+- Le joueur voit « Propriété n° X » devant la porte de sa propriété, à la porte intérieure et dans le panneau intérieur.
+- Build complet OK, tests 110/110, Lua OK. **Non testé en jeu.**
+
+## 2026-11-30 — « Plus aucun braquage dispo » : diagnostic et correctifs
+- Logs + base : la Route 68 a été **terminée en entier** (repérage → finale discrète) → remise à zéro + **recharge 2 h** (normal). Grand Chelem et Hawick demandent 2 joueurs ; le mode `/braquagesolo` était perdu à chaque redémarrage du serveur → seul, ils redevenaient indisponibles.
+- `/braquagesolo` désormais **mémorisé par compte** (stockage clé-valeur du serveur : survit aux reconnexions et redémarrages ; la commande l'active / le désactive).
+- Surveillance : 3 écritures refusées (`NaN`) pendant une fusillade de mission → valeurs invalides rejetées et journalisées en détail, demi-vie protégée. Cause exacte non identifiée (à surveiller dans les logs : `invalid heat`).
+- **fw-cdn ne démarrait pas** (« Access to this API has been restricted ») : FXServer interdit la lecture hors du dossier de la ressource → les images sont lues via `fw-cdn/files`, jonction Windows vers `cdn-mirror` (créée ; `tools/cdn/lier-cdn.bat` pour un autre PC). Simulation Node OK. **À revérifier en jeu.**
+
+## État au 2026-11-30 (session 28 — barrages, surveillance, descentes, D-129)
+- **Barrages routiers** (3 ★ et plus) : en fuite en voiture, la police place un barrage ~200 m devant vous — deux voitures en travers, agents à pied (qui tirent à partir de 2 ★), **herse** qui crève les pneus. Un barrage toutes les 45 s au plus.
+- **Surveillance policière** (0–1000, joueur et crew, baisse de moitié en 72 h) : étoiles reçues, policier tué, arrestation, braquage de magasin, gros braquages (une part va au crew). Visible dans l'appli téléphone Braquages.
+- **Descentes** : au-dessus du palier (800 par défaut), vos biens peuvent être perquisitionnés : **contrebande seulement**, **30 % maximum** de chaque objet, **une fois par 48 h au plus** par bien ; occupants expulsés avec 2 ★ ; notification de « l'indic » (écran et téléphone) ; surveillance réduite ensuite.
+- Gestion → **Surveillance et descentes** (page 22, permission `gestion.surveillance`). Commandes staff de test : `/surveillance <id|me> [valeur]`, `/descente <id du bien>`.
+- Domaine `police/raid.ts` (2 tests), service `surveillance.ts`, migration 0012 (`police_raids`) appliquée. Tests 110/110, build complet OK, Lua OK, carte « Surveillance » vérifiée dans l'aperçu (taille téléphone). **Rien testé en jeu** (K-058).
+
+## État au 2026-11-30 (session 27 — police, D-128)
+- **Cause de l'expulsion confirmée** par `txData/default/logs/fxserver.log` : 50 × `invalid:police.units:netIds[0]` (corrigé juste avant).
+- **1 ★** : les agents sortent l'arme de poing et vous tiennent en joue **sans tirer** (plus de taser) ; restez immobile / levez les mains → arrestation. Ils tirent à partir de 2 ★.
+- **Tué par la police** pendant une recherche → à la réapparition, **prison** directement (peine et amende de Gestion → Arrestation et prison selon les étoiles au moment de la mort), mission échouée, pas d'hôpital ni de frais médicaux ; message « Neutralisé par la police ».
+- **Hélicoptère** avec projecteur à partir de 3 ★ (prévu au cahier des charges, jamais codé).
+- **Moins de réseau** : relevé des unités seulement quand il change, signalements de tir/dégâts toutes les 5 s au plus (= déduplication serveur), messages serveur → client seulement quand leur contenu change.
+- **Config Gros braquages** : la version stockée (ancien format, 2 braquages remplacés, ignorée par le serveur) remplacée par les 4 braquages actuels (version 3) ; l'ancienne reste dans l'historique.
+- Tests 108/108, build fw-core OK, Lua OK. **Rien testé en jeu** (K-057).
+
 ## 2026-11-30 — Correctif : expulsion « Trop de requêtes invalides » en mission
 - **Retour en jeu** : expulsé en pleine mission. Cause la plus probable : `fw-police/client/units.lua` signalait toutes les 2 s les unités de police autour du joueur recherché, avec l'identifiant réseau 0 pour une unité pas encore partagée → rapport entier refusé (schéma `netIds` ≥ 1) → violation → expulsion au bout de 50 (compteur jamais remis à zéro).
 - Corrigé : seuls les identifiants réseau valides sont envoyés (60 max) ; violations comptées sur 1 min glissante (40 → expulsion, un client malveillant en envoie bien plus) ; la **première** violation de chaque route par joueur est écrite dans le journal (`rpc.violation`, Gestion → Logs) pour diagnostiquer directement. **À revérifier en jeu** (mission avec étoiles).

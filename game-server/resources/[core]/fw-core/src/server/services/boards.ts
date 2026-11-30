@@ -2,7 +2,7 @@
 // Liste des missions de l'ordinateur du bien où l'on se trouve (module Missions, champ « Lancement »),
 // recharge restante, lancement (le groupe présent ressort devant la porte, puis la mission démarre).
 // STATUT : compilé, non exécuté avec un client.
-import { db } from '../core/db.ts';
+import { db, toMs } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import * as cfg from './config.ts';
 import * as properties from './properties.ts';
@@ -29,7 +29,7 @@ export async function view(src: number, characterId: number, now: number) {
   for (const m of listFor(board)) {
     const last = await db.single<{ ended_at: string | Date }>(
       'SELECT ended_at FROM mission_runs WHERE leader_character = ? AND mission_id = ? AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1', [characterId, m.id]);
-    const ended = last ? (last.ended_at instanceof Date ? last.ended_at.getTime() : Date.parse(`${String(last.ended_at).replace(' ', 'T')}Z`)) : 0;
+    const ended = last ? toMs(last.ended_at) : 0;
     const cooldown = Math.max(0, Math.ceil((ended + m.cooldownMinutes * 60_000 - now) / 1000));
     out.push({
       id: m.id, label: m.label, description: m.description, reward: m.reward, maxPlayers: m.maxPlayers, timeLimitMinutes: m.timeLimitMinutes,

@@ -622,6 +622,38 @@ MODULES.push({
   },
 });
 
+// Surveillance policière et descentes (GAME_DESIGN §6, D-129).
+MODULES.push({
+  key: 'surveillance', page: 22, category: 'illegal', icon: 'police', public: false,
+  label: 'Surveillance et descentes',
+  description: 'Surveillance policière (0–1000) des joueurs et des crews, gains par activité, paliers, et descentes sur les biens (saisie de contrebande, 30 % maximum, une fois par 48 h au plus).',
+  fields: {
+    enabled: { type: 'bool', label: 'Surveillance active', default: true },
+    halfLifeHours: { type: 'int', label: 'Décroissance : la surveillance diminue de moitié en', min: 1, max: 720, default: 72, unit: 'h' },
+    checks: { type: 'int', label: 'Palier « contrôles »', min: 0, max: 1000, default: 200 },
+    investigation: { type: 'int', label: 'Palier « enquête »', min: 0, max: 1000, default: 400 },
+    interception: { type: 'int', label: 'Palier « interceptions »', min: 0, max: 1000, default: 600 },
+    raid: { type: 'int', label: 'Palier « descentes possibles »', min: 0, max: 1000, default: 800 },
+    perStar: { type: 'int', label: 'Gain par étoile reçue', min: 0, max: 500, default: 15 },
+    killPolice: { type: 'int', label: 'Gain : policier tué', min: 0, max: 1000, default: 120 },
+    arrest: { type: 'int', label: 'Gain : arrestation', min: 0, max: 1000, default: 80 },
+    robbery: { type: 'int', label: 'Gain : braquage de magasin', min: 0, max: 1000, default: 60 },
+    heistPrep: { type: 'int', label: 'Gain : préparation de gros braquage (par participant)', min: 0, max: 1000, default: 30 },
+    heistFinale: { type: 'int', label: 'Gain : finale de gros braquage (par participant)', min: 0, max: 1000, default: 150 },
+    crewSharePercent: { type: 'int', label: 'Part reportée sur le crew du joueur', min: 0, max: 100, default: 50, unit: '%' },
+    raidsEnabled: { type: 'bool', label: 'Descentes actives', default: true },
+    raidCheckMinutes: { type: 'int', label: 'Descentes : vérification toutes les', min: 5, max: 1440, default: 30, unit: 'min' },
+    raidChancePercent: { type: 'int', label: 'Descentes : chance à chaque vérification (au-dessus du palier)', min: 0, max: 100, default: 15, unit: '%' },
+    raidCooldownHours: { type: 'int', label: 'Descentes : délai minimum entre deux descentes sur un bien', min: 48, max: 720, default: 48, unit: 'h' },
+    seizePercent: { type: 'int', label: 'Descentes : part saisie de chaque objet de contrebande', min: 0, max: 30, default: 30, unit: '%' },
+    seizeDrugs: { type: 'bool', label: 'Saisir les drogues', default: true },
+    seizeWeapons: { type: 'bool', label: 'Saisir les armes', default: true },
+    seizeAmmo: { type: 'bool', label: 'Saisir les munitions', default: true },
+    raidRelief: { type: 'int', label: 'Surveillance retirée après une descente', min: 0, max: 1000, default: 350 },
+    raidWantedLevel: { type: 'int', label: 'Étoiles des occupants surpris', min: 0, max: 5, default: 2, unit: '★' },
+  },
+});
+
 export const CONFIG_MODULES: readonly ConfigModule[] = MODULES;
 
 export function moduleByKey(key: string): ConfigModule | undefined {

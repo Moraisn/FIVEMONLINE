@@ -1,7 +1,7 @@
 // Écran Banque (repris de Vision) : vue du compte personnel et du compte de crew, virement par IBAN.
 // Les mouvements restent ceux de money.ts (registre en partie double, idempotence) ; ici : lecture et présentation.
 // STATUT : compilé, non exécuté avec un client.
-import { db } from '../core/db.ts';
+import { db, toMs } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import * as ledger from '../repo/ledger.ts';
 import * as sessions from './sessions.ts';
@@ -21,7 +21,7 @@ const DAY_MS = 86_400_000;
 
 type Entry = { amount: number; reason: string; at: string | Date };
 
-const stamp = (at: string | Date) => (at instanceof Date ? at : new Date(`${String(at).replace(' ', 'T')}Z`));
+const stamp = (at: unknown) => new Date(toMs(at));
 
 function transactions(history: Entry[]) {
   return history.map((h) => {

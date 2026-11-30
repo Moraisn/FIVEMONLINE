@@ -21,10 +21,11 @@ local function refreshOwned()
   local r = core:Rpc('property.mine', {})
   if r.ok then owned = r.data end
 end
-local function isOwned(key)
-  for _, o in ipairs(owned) do if o.catalogKey == key then return true end end
-  return false
+local function ownedOf(key)
+  for _, o in ipairs(owned) do if o.catalogKey == key then return o end end
+  return nil
 end
+local function isOwned(key) return ownedOf(key) ~= nil end
 
 local function applyCfg(v)
   for _, b in ipairs(blips) do RemoveBlip(b) end
@@ -69,7 +70,7 @@ CreateThread(function()
         sleep = 0
         DrawMarker(1, e.x, e.y, e.z - 1.0, 0, 0, 0, 0, 0, 0, 0.9, 0.9, 0.3, 242, 240, 234, 90, false, false, 2, false, nil, nil, false)
         if d < 2.0 and not ui:HasFocus() then
-          help('~INPUT_CONTEXT~ ' .. (insideInfo.label or 'Propriété'))
+          help(('~INPUT_CONTEXT~ %s~n~Propriété n° %s'):format(insideInfo.label or 'Propriété', tostring(insideInfo.ownedId or '?')))
           if IsControlJustPressed(0, 38) then
             local catalogKey = nil
             for _, o in ipairs(owned) do if o.id == insideInfo.ownedId then catalogKey = o.catalogKey end end
@@ -86,7 +87,9 @@ CreateThread(function()
             sleep = 0
             DrawMarker(1, p.entrance.x, p.entrance.y, p.entrance.z - 1.0, 0, 0, 0, 0, 0, 0, 0.9, 0.9, 0.3, 255, 61, 110, 110, false, false, 2, false, nil, nil, false)
             if d < 2.0 and not ui:HasFocus() then
-              help(isOwned(p.id) and ('~INPUT_CONTEXT~ %s'):format(p.label) or ('~INPUT_CONTEXT~ %s — %s'):format(p.label, money(p.price)))
+              local mine = ownedOf(p.id)
+              -- Numéro de la propriété affiché à son propriétaire (identifiant utilisé par le staff, ex. /descente).
+              help(mine and ('~INPUT_CONTEXT~ %s~n~Propriété n° %d'):format(p.label, mine.id) or ('~INPUT_CONTEXT~ %s — %s'):format(p.label, money(p.price)))
               if IsControlJustPressed(0, 38) then
                 CreateThread(refreshOwned)
                 ui:PropertyScreen('agency', { focus = p.id, atDoor = p.id })

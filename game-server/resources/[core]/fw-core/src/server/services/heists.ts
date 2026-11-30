@@ -4,7 +4,7 @@
 // La finale est payée ici (crochet du moteur de missions) : cible + butin ramassé − frais, réparti selon les parts,
 // prime élite ; chaque versement passe par le registre avec une clé par run et bénéficiaire.
 // STATUT : compilé, non exécuté avec un client.
-import { db, sqlTime } from '../core/db.ts';
+import { db, sqlTime, toMs } from '../core/db.ts';
 import { RpcError } from '../core/rpc.ts';
 import { logger } from '../core/log.ts';
 import * as ledger from '../repo/ledger.ts';
@@ -16,6 +16,8 @@ import * as money from './money.ts';
 import { audit } from './audit.ts';
 import * as progression from './progression.ts';
 import * as staff from './staff.ts';
+import * as surveillance from './surveillance.ts';
+import { loadMemberContext } from './crews.ts';
 import {
   APPROACHES, EMPTY_PROGRESS, approachOf, canChooseApproach, canLaunch, canStart, defaultCuts, finaleModifiers, finalePayout, heistsOfMission,
   isFinale, needsScope, normalizeHeist, readProgress, recordSuccess, remainingPreps, validateCuts,
@@ -32,7 +34,7 @@ async function load(leader: number, heistId: string): Promise<HeistProgress> {
   const r = await db.single<{ preps_done: string; setup: string | object | null; cooldown_until: string | Date | null }>(
     'SELECT preps_done, setup, cooldown_until FROM heist_progress WHERE leader_character = ? AND heist_id = ?', [leader, heistId]);
   if (!r) return EMPTY_PROGRESS;
-  const until = r.cooldown_until ? (r.cooldown_until instanceof Date ? r.cooldown_until.getTime() : Date.parse(`${String(r.cooldown_until).replace(' ', 'T')}Z`)) : 0;
+  const until = toMs(r.cooldown_until);
   const raw = r.setup !== null && r.setup !== undefined ? (typeof r.setup === 'string' ? JSON.parse(r.setup) : r.setup) : JSON.parse(String(r.preps_done));
   return { ...readProgress(raw), cooldownUntil: until };
 }
@@ -83,20 +85,23 @@ export async function phoneStatus(src: number, characterId: number, now: number)
   }
   const hideouts = (await properties.mine(characterId)).filter((o) => o.type === 'hideout' && o.entrance).map((o) => ({ label: o.label, entrance: o.entrance }));
   void src;
-  return { heists: out, hideouts };
+  const ctx = await loadMemberContext(characterId);
+  return { heists: out, hideouts, surveillance: { me: await surveillance.heatOf('PLAYER', characterId), crew: ctx ? await surveillance.heatOf('CREW', ctx.crewId) : null } };
 }
 
 // ── Mode test staff (/braquagesolo, permission tools.heistbypass) ──────────────
 // Ignore le nombre de joueurs minimum, le niveau requis et la recharge pour CE joueur (préparations toujours exigées).
-const bypass = new Set<number>();
+// Mémorisé par COMPTE dans le stockage clé-valeur du serveur (survit aux reconnexions et aux redémarrages).
+const kvpKey = (src: number) => { const acc = sessions.get(src)?.accountId; return acc ? `fw:heistbypass:${acc}` : null; };
 export function toggleBypass(src: number): boolean {
-  if (bypass.delete(src)) return false;
-  bypass.add(src);
-  audit({ actorType: 'ADMIN', actorId: sessions.get(src)?.accountId ?? null, action: 'heist.bypass', targetType: 'PLAYER', targetId: src, details: { on: true } });
-  return true;
+  const k = kvpKey(src);
+  if (!k) return false;
+  const on = GetResourceKvpInt(k) !== 1;
+  SetResourceKvpInt(k, on ? 1 : 0);
+  audit({ actorType: 'ADMIN', actorId: sessions.get(src)?.accountId ?? null, action: 'heist.bypass', targetType: 'PLAYER', targetId: src, details: { on } });
+  return on;
 }
-const bypassing = (src: number) => bypass.has(src) && staff.has(src, 'tools.heistbypass');
-on('playerDropped', () => { bypass.delete(Number(source)); });
+const bypassing = (src: number) => { const k = kvpKey(src); return !!k && GetResourceKvpInt(k) === 1 && staff.has(src, 'tools.heistbypass'); };
 
 // ── Tableau ──────────────────────────────────────────────────────────────────
 

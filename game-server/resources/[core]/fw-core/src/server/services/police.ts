@@ -20,6 +20,42 @@ interface Live { level: WantedLevel; host: number; suspects: number[]; allocated
 const incidents = new Map<string, Live>();                           // id → incident en cours
 const crimeCooldowns = new Map<number, Map<string, number>>();
 const unitOwner = new Map<number, string>();                         // netId → incident
+// Suspects tombés pendant une recherche : niveau au moment de la mort et tué par la police ? (consommé à la réapparition).
+const downed = new Map<number, { level: number; byPolice: boolean; at: number }>();
+const POLICE_KILL_RADIUS = 60;
+
+/** Mort d'un suspect recherché : tué par une unité de police (tueur = unité, ou unité à moins de 60 m). */
+function recordDown(src: number, level: number) {
+  if (level <= 0 || downed.has(src)) return;
+  const ped = GetPlayerPed(String(src));
+  let byPolice = false;
+  const killer = ped ? GetPedSourceOfDeath(ped) : 0;
+  if (killer && DoesEntityExist(killer)) {
+    const owner = GetEntityType(killer) === 2 ? GetPedInVehicleSeat(killer, -1) : killer;
+    byPolice = unitOwner.has(NetworkGetNetworkIdFromEntity(killer)) || (!!owner && unitOwner.has(NetworkGetNetworkIdFromEntity(owner)));
+  }
+  if (!byPolice) { const d = nearestUnitDistance(src); byPolice = d !== null && d <= POLICE_KILL_RADIUS; }
+  downed.set(src, { level, byPolice, at: Date.now() });
+  if (byPolice) emitNet('fw:police:downed', src, { level });
+  audit({ actorType: 'SYSTEM', action: 'police.downed', targetType: 'PLAYER', targetId: sessions.get(src)?.accountId, details: { level, byPolice } });
+}
+
+/** Réapparition : la mort était-elle due à la police (→ prison) ? Consommé une seule fois. */
+export function consumeDown(src: number): { level: number; byPolice: boolean } | null {
+  const d = downed.get(src);
+  downed.delete(src);
+  return d && Date.now() - d.at < 30 * 60_000 ? d : null;
+}
+
+// Envois serveur → client seulement si le contenu change (ou toutes les 10 s, au cas où le client a redémarré).
+const lastSent = new Map<string, { key: string; at: number }>();
+function sendIfChanged(channel: string, target: number, event: string, payload: unknown, key: string, now = Date.now()) {
+  const id = `${channel}:${target}`;
+  const prev = lastSent.get(id);
+  if (prev && prev.key === key && now - prev.at < 10_000) return;
+  lastSent.set(id, { key, at: now });
+  emitNet(event, target, payload);
+}
 
 function settings(): PoliceSettings {
   const v = cfg.get<Record<string, number | boolean>>('police');
@@ -41,6 +77,15 @@ function pos2(src: number) {
   return p ? { x: p.x, y: p.y } : null;
 }
 
+type WantedListener = (src: number, from: number, to: number) => void;
+type OffenseListener = (src: number, key: OffenseKey) => void;
+const wantedListeners: WantedListener[] = [];
+const offenseListeners: OffenseListener[] = [];
+/** Montée du niveau de recherche (surveillance). */
+export function onWantedRaised(fn: WantedListener) { wantedListeners.push(fn); }
+/** Infraction enregistrée (surveillance : policier tué…). */
+export function onOffense(fn: OffenseListener) { offenseListeners.push(fn); }
+
 /** Infraction constatée par le serveur. */
 export function report(src: number, offense: Offense, reason: string) {
   const s = settings();
@@ -51,6 +96,7 @@ export function report(src: number, offense: Offense, reason: string) {
   const next = reportOffense(before, offense, Date.now(), p, wantedConfigOf(s));
   states.set(src, next);
   publishLevel(src, next);
+  if (next.level > before.level) for (const fn of wantedListeners) { try { fn(src, before.level, next.level); } catch (e) { log.error('wanted listener failed', String(e)); } }
   if (next.level !== before.level) audit({ actorType: 'SYSTEM', action: 'police.wanted', targetType: 'PLAYER', targetId: sessions.get(src)?.accountId, details: { reason, from: before.level, to: next.level } });
 }
 
@@ -62,11 +108,13 @@ export function raise(src: number, level: number) {
 
 export function offense(src: number, key: OffenseKey) {
   report(src, OFFENSES[key], key);
+  for (const fn of offenseListeners) { try { fn(src, key); } catch (e) { log.error('offense listener failed', String(e)); } }
 }
 
 export function clear(src: number, reason: string) {
   if (!states.has(src)) return;
   states.delete(src);
+  lastSent.delete(`radar:${src}`);
   Player(src).state.set('fw:wanted', 0, true);
   emitNet('fw:police:radar', src, null);
   log.info('wanted cleared', { src, reason });
@@ -97,6 +145,8 @@ export function nearestUnitDistance(src: number): number | null {
 
 export function forget(src: number) {
   states.delete(src);
+  downed.delete(src);
+  lastSent.delete(`radar:${src}`);
   crimeCooldowns.delete(src);
 }
 
@@ -123,6 +173,7 @@ function release(id: string) {
     unitOwner.delete(netId);
   }
   incidents.delete(id);
+  lastSent.delete(`assign:${inc.host}`);
   for (const src of inc.suspects) emitNet('fw:police:release', src, id);
   emitNet('fw:police:release', inc.host, id);
 }
@@ -159,7 +210,10 @@ export function tick(now: number) {
     const p = pos2(src);
     if (!p) continue;
     const ped = GetPlayerPed(String(src));
-    if (s.clearOnDeath && ped && GetEntityHealth(ped) <= 0) { clear(src, 'death'); continue; }
+    if (ped && GetEntityHealth(ped) <= 0) {
+      recordDown(src, st.level);           // avant d'effacer : la prison dépend du niveau au moment de la mort
+      if (s.clearOnDeath) { clear(src, 'death'); continue; }
+    }
     const inc = [...incidents.values()].find((i) => i.suspects.includes(src));
     let next = st;
     if (inc && isSighted(p, unitPositions(inc), s.sightRadius)) next = sighted(next, now, p);
@@ -167,10 +221,9 @@ export function tick(now: number) {
     if (next.level === 0) { clear(src, 'escaped'); continue; }
     states.set(src, next);
     publishLevel(src, next);
-    emitNet('fw:police:radar', src, {
-      center: next.lastKnown, radius: wcfg.searchRadius[next.level],
-      searching: next.lastSeenAt !== now, units: inc ? [...inc.units] : [],
-    });
+    const radar = { center: next.lastKnown, radius: wcfg.searchRadius[next.level], searching: next.lastSeenAt !== now, units: inc ? [...inc.units] : [] };
+    const c = radar.center;
+    sendIfChanged('radar', src, 'fw:police:radar', radar, `${c ? Math.round(c.x / 10) : ''}:${c ? Math.round(c.y / 10) : ''}:${radar.radius}:${radar.searching}:${radar.units.join(',')}`, now);
   }
   // 2. Incidents : regroupement et budget.
   const suspects = [...states].map(([src, st]) => ({ playerId: src, level: st.level, ...(st.lastKnown ?? pos2(src) ?? { x: 0, y: 0 }) }));
@@ -184,10 +237,11 @@ export function tick(now: number) {
     const prev = incidents.get(id);
     const live: Live = { level: i.level, host, suspects: i.suspects, allocated: i.allocatedUnits, units: prev?.units ?? new Set() };
     incidents.set(id, live);
-    emitNet('fw:police:assign', host, {
-      id, level: i.level, agents: i.allocatedUnits, allowHeli: i.allowHeli, suspects: i.suspects, suspectLevels: Object.fromEntries(i.suspects.map((src) => [src, levelOf(src)])),
-      center: i.center, units: [...live.units],
-    });
+    const assign = {
+      id, level: i.level, agents: i.allocatedUnits, allowHeli: i.allowHeli, allowRoadblocks: i.allowRoadblocks, suspects: i.suspects, suspectLevels: Object.fromEntries(i.suspects.map((src) => [src, levelOf(src)])),
+      center: { x: Math.round(i.center.x / 25) * 25, y: Math.round(i.center.y / 25) * 25 }, units: [...live.units],
+    };
+    sendIfChanged('assign', host, 'fw:police:assign', assign, JSON.stringify(assign), now);
   }
   for (const id of [...incidents.keys()]) if (!wanted.has(id)) release(id);
 }

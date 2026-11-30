@@ -10,6 +10,8 @@ import * as cfg from './config.ts';
 import * as money from './money.ts';
 import { audit } from './audit.ts';
 import * as properties from './properties.ts';
+import * as police from './police.ts';
+import * as jail from './jail.ts';
 import { medicalFee, nearestHospital, respawnRemaining, splitPayment, type Hospital } from '@domain/character/death.ts';
 
 const log = logger('death');
@@ -57,6 +59,17 @@ export async function respawn(src: number, characterId: number) {
   const s = settings();
   if (respawnRemaining(d.at, Date.now(), s.respawnSeconds) > 0) throw new RpcError('TOO_EARLY');
   dead.delete(src);
+
+  // Tué par la police pendant une recherche (D-128) : prison (peine + amende de la Gestion), pas d'hôpital ni de frais.
+  const down = police.consumeDown(src);
+  if (down?.byPolice && jail.prisonEnabled()) {
+    const p = jail.insidePoint();
+    emitNet('fw:death:state', src, { dead: false });
+    emitNet('fw:death:respawn', src, { x: p.x, y: p.y, z: p.z, w: p.w ?? 0, protection: 0, fee: 0, hospital: 'Prison' });
+    const r = await jail.arrestAfterDeath(src, characterId, down.level);
+    audit({ actorType: 'SYSTEM', action: 'player.respawn', targetType: 'CHARACTER', targetId: characterId, details: { prison: true, level: down.level, fine: r.fine } });
+    return { ok: true, fee: 0, prison: true };
+  }
 
   const bal = await money.balances(characterId);
   const fee = medicalFee(bal.cash, s);

@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.27.0] — 2026-11-30 — Barrages, surveillance, descentes
+### Ajouté
+- Barrages routiers avec herse (`fw-police/client/units.lua`, `client/roadblock.lua`) ; `allowRoadblocks` transmis par le directeur.
+- Surveillance policière (`services/surveillance.ts`, `police_heat`) et descentes sur les biens (`police/raid.ts`, migration 0012, saisie dans `inventory.seizeStash`).
+- Module Gestion « Surveillance et descentes » ; permission `gestion.surveillance` ; commandes `/surveillance`, `/descente` ; carte « Surveillance policière » dans l'appli Braquages.
+
+## [0.26.0] — 2026-11-30 — Police
+### Ajouté
+- Mort par la police → prison (peine + amende de la Gestion) ; hélicoptère de police à partir de 3 ★.
+### Modifié
+- 1 ★ : agents arme pointée sans tir (plus de taser) ; relevé des unités, signalements et messages police envoyés seulement quand nécessaire.
+### Corrigé
+- Config « Gros braquages » stockée à l'ancien format (ignorée) remplacée par la version actuelle.
+
 ## [0.25.3] — 2026-11-30 — Correctif expulsion en mission
 ### Corrigé
 - `police.units` : identifiants réseau nuls filtrés côté client (rapport refusé → expulsion « Trop de requêtes invalides »).
